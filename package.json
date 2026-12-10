@@ -43,7 +43,7 @@
 		"lint-staged": "^17.6.0",
 		"markdownlint-cli2": "^0.24.2",
 		"typescript": "^7.0.2",
-		"vite": "^8.3.8",
+		"vite": "^8.4.1",
 		"vite-plugin-solid": "^2.11.17",
 		"vite-tsconfig-paths": "^6.1.1",
 		"vitest": "^5.1.2"
