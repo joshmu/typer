@@ -41,7 +41,7 @@
 		"husky": "^9.1.7",
 		"jsdom": "^31.0.1",
 		"lint-staged": "^17.6.0",
-		"markdownlint-cli2": "^0.24.0",
+		"markdownlint-cli2": "^0.24.2",
 		"typescript": "^7.0.2",
 		"vite": "^8.3.8",
 		"vite-plugin-solid": "^2.11.17",
