@@ -29,7 +29,7 @@
 		"tailwindcss": "^4.3.5"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "^2.6.8",
+		"@biomejs/biome": "^2.6.10",
 		"@commitlint/cli": "^21.3.0",
 		"@commitlint/config-conventional": "^21.3.0",
 		"@playwright/test": "^1.65.1",
