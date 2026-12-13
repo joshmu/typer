@@ -24,7 +24,7 @@
 		"@tailwindcss/vite": "^4.3.5",
 		"canvas-confetti": "1.9.4",
 		"dexie": "^4.4.7",
-		"motion": "^14.14.0",
+		"motion": "^15.0.2",
 		"solid-js": "^1.9.20",
 		"tailwindcss": "^4.3.5"
 	},
