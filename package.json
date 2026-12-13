@@ -32,7 +32,7 @@
 		"@biomejs/biome": "^2.6.8",
 		"@commitlint/cli": "^21.3.0",
 		"@commitlint/config-conventional": "^21.3.0",
-		"@playwright/test": "^1.65.1",
+		"@playwright/test": "^1.65.2",
 		"@solidjs/testing-library": "^0.8.10",
 		"@testing-library/jest-dom": "^7.0.1",
 		"@types/canvas-confetti": "1.9.0",
