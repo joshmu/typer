@@ -84,7 +84,7 @@ Every keystroke must process in **<16ms** (one frame at 60fps). See `docs/perfor
 
 ### Themes
 
-CSS custom properties (`--bg`, `--text`, `--primary`, `--error`, `--caret`) swapped via `data-theme` attribute. Dark mode is the default.
+CSS custom properties (`--bg`, `--text`, `--primary`, `--primary-text`, `--error`, `--caret`) swapped via `data-theme` attribute. Dark mode is the default. `themes.test.ts` holds every text role in every theme to WCAG AA.
 
 ## Development Practices
 
