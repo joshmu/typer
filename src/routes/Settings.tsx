@@ -186,7 +186,7 @@ export default function Settings() {
 				<Section title="Typing">
 					<Row
 						label="Stop on error"
-						description="Hold the cursor on a mistake until you fix it."
+						description="Letter holds the cursor on a mistake until you fix it, or press Space to skip the word. Word starts the word again."
 					>
 						<Segmented
 							label="stop on error"
