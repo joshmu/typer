@@ -2,6 +2,7 @@ import tailwindcss from "@tailwindcss/vite";
 import solidPlugin from "vite-plugin-solid";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { defineConfig, type Plugin } from "vitest/config";
+import { fontPreloads } from "./src/lib/font-preload";
 import { themeBootScript } from "./src/lib/theme-boot";
 
 /** Paints the stored theme from an inline head script, before first paint. */
@@ -14,8 +15,26 @@ function themeBoot(): Plugin {
 	};
 }
 
+/** Preloads the built fonts, whose names carry a hash only the bundle knows. */
+function fontPreload(): Plugin {
+	return {
+		name: "typer-font-preload",
+		apply: "build",
+		transformIndexHtml: {
+			order: "post",
+			handler: (_html, { bundle }) => fontPreloads(Object.keys(bundle ?? {})),
+		},
+	};
+}
+
 export default defineConfig({
-	plugins: [themeBoot(), tailwindcss(), tsconfigPaths(), solidPlugin()],
+	plugins: [
+		themeBoot(),
+		fontPreload(),
+		tailwindcss(),
+		tsconfigPaths(),
+		solidPlugin(),
+	],
 	server: {
 		port: 3000,
 	},

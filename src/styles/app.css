@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./fonts.css";
 
 /* Default theme: Lamplight. Mirrors themes.ts so first paint never flashes. */
 :root {

@@ -31,3 +31,34 @@ test("the page has an icon and a description to share", async ({ page }) => {
 		expect(response.headers()["content-type"], selector).toContain(type);
 	}
 });
+
+test("fonts come from this site, in the weights the design uses", async ({
+	page,
+}) => {
+	const elsewhere: string[] = [];
+	page.on("request", (request) => {
+		if (/fonts\.(googleapis|gstatic)\.com/.test(request.url())) {
+			elsewhere.push(request.url());
+		}
+	});
+	await page.goto("/");
+	await expect(page.getByTestId("typing-test")).toBeVisible();
+	const loaded = await page.evaluate(async () => {
+		const faces = await Promise.all(
+			[
+				'400 16px "Roboto Mono"',
+				'700 16px "Roboto Mono"',
+				"500 16px Urbanist",
+				"700 16px Urbanist",
+			].map((font) => document.fonts.load(font)),
+		);
+		return faces.map((f) => f[0] && `${f[0].family} ${f[0].weight}`);
+	});
+	expect(loaded.map((name) => name?.replaceAll('"', ""))).toEqual([
+		"Roboto Mono 400 500",
+		"Roboto Mono 700",
+		"Urbanist 400 500",
+		"Urbanist 700",
+	]);
+	expect(elsewhere).toEqual([]);
+});
