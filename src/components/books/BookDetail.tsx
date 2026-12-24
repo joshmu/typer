@@ -64,7 +64,6 @@ export default function BookDetail(props: BookDetailProps) {
 			...d,
 			title: props.book.title || d.title,
 			author: props.book.author || d.author,
-			coverUrl: props.book.coverUrl || d.coverUrl,
 		};
 	});
 
@@ -163,14 +162,7 @@ export default function BookDetail(props: BookDetailProps) {
 				<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-4 pb-6 sm:px-8 sm:pt-8">
 					<div class="grid grid-cols-[6.5rem_1fr] gap-x-5 gap-y-5 sm:grid-cols-[11rem_1fr] sm:grid-rows-[auto_1fr_auto] sm:gap-x-7 sm:gap-y-4">
 						<div class="relative aspect-[2/3] w-full self-start overflow-hidden rounded-md shadow-xl ring-1 ring-text/10 sm:row-span-3">
-							<BookCover
-								bookId={meta().id}
-								title={meta().title}
-								author={meta().author}
-								src={meta().coverUrl}
-								eager
-								compact
-							/>
+							<BookCover book={meta()} />
 						</div>
 
 						<div class="min-w-0 self-center pr-8 sm:self-start sm:pt-1">

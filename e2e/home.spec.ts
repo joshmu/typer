@@ -60,3 +60,21 @@ test("the mode bar holds only the typing modes", async ({ page }) => {
 		await expect(bar.getByRole("button", { name, exact: true })).toHaveCount(0);
 	}
 });
+
+test("an unknown URL says so and leads back to typing", async ({ page }) => {
+	await page.goto("/no/such-page");
+	await expect(
+		page.getByRole("heading", { name: "There's no page here" }),
+	).toBeVisible();
+	await expect(page.getByRole("banner")).toBeVisible();
+	await expect(
+		page.getByRole("main").getByRole("link", { name: "Library" }),
+	).toHaveAttribute("href", "/library");
+
+	await page
+		.getByRole("main")
+		.getByRole("link", { name: "Start typing" })
+		.click();
+	await expect(page).toHaveURL(/\/$/);
+	await expect(page.getByTestId("typing-test")).toBeFocused();
+});

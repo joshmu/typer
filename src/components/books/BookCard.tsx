@@ -9,8 +9,6 @@ interface BookCardProps {
 	/** Book percent from the book reader */
 	percent: number;
 	onClick: (book: BookMeta, trigger: HTMLElement) => void;
-	/** Position in its grid, for the cover fade-in stagger. */
-	index?: number;
 	/** Width classes; defaults to filling its grid cell. */
 	class?: string;
 }
@@ -23,13 +21,7 @@ export default function BookCard(props: BookCardProps) {
 			onClick={(e) => props.onClick(props.book, e.currentTarget)}
 		>
 			<div class="relative aspect-[2/3] w-full overflow-hidden rounded-md shadow-md ring-1 ring-text/10 motion-safe:transition-[transform,box-shadow] motion-safe:duration-200 motion-safe:ease-out group-hover:shadow-xl group-hover:ring-primary/50 group-focus-visible:ring-primary/50 motion-safe:group-hover:-translate-y-1 motion-safe:group-focus-visible:-translate-y-1">
-				<BookCover
-					bookId={props.book.id}
-					title={props.book.title}
-					author={props.book.author}
-					src={props.book.coverUrl}
-					index={props.index}
-				/>
+				<BookCover book={props.book} />
 
 				{props.progress && (
 					<div class="absolute inset-x-0 bottom-0 h-1 bg-bg/70">

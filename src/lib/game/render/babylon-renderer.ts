@@ -3,7 +3,7 @@ import { isBoss } from "../content/enemies";
 import type { RunRenderer } from "../session/run-session";
 import { killScoreWithPerks } from "../sim/perks";
 import type { GameState } from "../sim/state";
-import { arenaInk } from "../view";
+import { arenaPalette } from "../view";
 import { createEffects, SHOT_TRAVEL_MS } from "./effects";
 import { createEnemyRenderer } from "./enemy-renderer";
 import {
@@ -12,7 +12,7 @@ import {
 	killCredit,
 } from "./frame-effects";
 import { createJuice, type JuiceOutput } from "./juice";
-import { loadLabelFont, refreshLabelTheme } from "./label";
+import { loadLabelFont, setLabelTheme } from "./label";
 import { createPost } from "./post";
 import { createPowerupRenderer } from "./powerup-renderer";
 import { createQualityWatch } from "./quality";
@@ -67,10 +67,9 @@ export function createBabylonRenderer(
 	);
 	// plates, the turret and effects draw in the live theme
 	const css = getComputedStyle(document.documentElement);
-	const readVar = (name: string) => css.getPropertyValue(name).trim();
-	const ink = arenaInk(readVar("--bg"), readVar("--text"));
-	const primary = toColor3(readVar("--primary"), "#e2b714");
-	const error = toColor3(readVar("--error"), "#ca4754");
+	const palette = arenaPalette((name) => css.getPropertyValue(name));
+	const primary = toColor3(palette.primary, "#e2b714");
+	const error = toColor3(palette.error, "#ca4754");
 	const effects = createEffects(
 		gameScene.scene,
 		gameScene.glow,
@@ -78,22 +77,22 @@ export function createBabylonRenderer(
 		{
 			primary,
 			error,
-			primaryCss: readVar("--primary") || "#e2b714",
-			inkCss: ink.ink,
-			plateCss: ink.plate,
+			primaryCss: palette.primary,
+			inkCss: palette.ink,
+			plateCss: palette.plate,
 		},
 		{ reducedMotion, ambient: !simClock },
 	);
 	const turret = createTurret(gameScene.scene, atlas.manager, {
 		primary,
 		error,
-		plate: toColor3(ink.plate, "#101218"),
+		plate: toColor3(palette.plate, "#101218"),
 	});
 	const post = createPost(gameScene.scene, gameScene.camera, {
 		reducedMotion,
 	});
 	const juice = createJuice({ reducedMotion });
-	refreshLabelTheme(readVar, arenaInk);
+	setLabelTheme(palette);
 	loadLabelFont();
 	// build the shot's shader variants behind the start screen, once the
 	// first frame is up, instead of on the first targeting key

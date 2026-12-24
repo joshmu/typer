@@ -1,4 +1,5 @@
 import type { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
+import type { ArenaPalette } from "../view";
 import type { LabelRow } from "./label-rows";
 import { createTextWidths } from "./text-widths";
 
@@ -26,13 +27,8 @@ const QUEUE_ALPHA = 0.8;
 // the app's typing face; canvas text falls back to monospace until it loads
 export const LABEL_FONT = '"Roboto Mono", ui-monospace, monospace';
 
-/** Theme colours the plates draw with (see refreshLabelTheme). */
-type LabelTheme = {
-	plate: string;
-	ink: string;
-	primary: string;
-	error: string;
-};
+/** Theme colours the plates draw with (see setLabelTheme). */
+type LabelTheme = Pick<ArenaPalette, "plate" | "ink" | "primary" | "error">;
 let theme: LabelTheme = {
 	plate: "#101218",
 	ink: "#e6e6e6",
@@ -41,18 +37,12 @@ let theme: LabelTheme = {
 };
 
 /**
- * Read the plate palette from the live theme: --primary for typed progress,
- * --error for a completion armour refused,
- * and the theme's bg/text pair arranged dark-plate/light-ink (the arena is
- * always dark). Call once per run; themes don't change mid-run.
+ * Draw plates in this palette: `primary` for typed progress, `error` for a
+ * completion armour refused, `ink` on `plate` for the word. Call once per run;
+ * themes don't change mid-run.
  */
-export function refreshLabelTheme(
-	read: (name: string) => string,
-	arrange: (bg: string, text: string) => { plate: string; ink: string },
-): void {
-	const primary = read("--primary").trim() || theme.primary;
-	const error = read("--error").trim() || theme.error;
-	theme = { ...arrange(read("--bg"), read("--text")), primary, error };
+export function setLabelTheme(palette: ArenaPalette): void {
+	theme = palette;
 	fontEpoch += 1; // redraw every plate in the new palette
 }
 

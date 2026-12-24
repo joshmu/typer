@@ -282,23 +282,21 @@ Themes are pure CSS custom property overrides:
 
 ```css
 :root {
-	--bg: #323437;
-	--text: #d1d0c5;
-	--text-sub: #646669; /* secondary UI text, 4.5:1 on bg and bg-secondary */
-	--text-pending: #646669; /* text not typed yet (large type) */
-	--primary: #e2b714;
-	--error: #ca4754;
-	--error-extra: #7e2a33;
-	--caret: #e2b714;
-	--correct: #d1d0c5;
+	--bg: #1c1a17;
+	--text: #ece4d2;
+	--text-sub: #9a8f7f; /* secondary UI text, 4.5:1 on bg and bg-secondary */
+	--text-pending: #968c7d; /* text not typed yet, 4.5:1 on bg */
+	--primary: #f2873d; /* fills */
+	--primary-text: #f2873d; /* the accent as text, 4.5:1 (text-primary) */
+	--error: #ff6382;
+	--caret: #ffb35c;
+	--correct: #fcf4e2; /* typed text, at least 2:1 over pending */
 }
 
-[data-theme="dracula"] {
-	--bg: #282a36;
-	--text: #f8f8f2;
-	--primary: #bd93f9;
-	--error: #ff5555;
-	--caret: #f8f8f2;
+[data-theme="serika-light"] {
+	--bg: #e1e1e3;
+	--primary: #e2b714;
+	--primary-text: #6e5801;
 }
 ```
 

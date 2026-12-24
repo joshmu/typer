@@ -32,15 +32,26 @@ function makeInsights(overrides?: Partial<ResultInsights>): ResultInsights {
 }
 
 function renderResults(
-	options: { saveFailed?: boolean; insights?: ResultInsights } = {},
+	options: {
+		saveFailed?: boolean;
+		insights?: ResultInsights;
+		accuracy?: number;
+		chars?: number;
+	} = {},
 ) {
 	return render(() => (
 		<ResultsScreen
 			wpm={80}
 			rawWpm={82}
-			accuracy={98}
+			accuracy={options.accuracy ?? 98}
 			consistency={90}
-			breakdown={{ correct: 10, incorrect: 0, missed: 0, extra: 0, total: 10 }}
+			breakdown={{
+				correct: options.chars ?? 200,
+				incorrect: 0,
+				missed: 0,
+				extra: 0,
+				total: options.chars ?? 200,
+			}}
 			elapsed={30_000}
 			wpmPerSecond={[]}
 			insights={options.insights}
@@ -87,6 +98,28 @@ describe("ResultsScreen", () => {
 		expect(screen.getByText("AFK detected")).toBeInTheDocument();
 		expect(screen.getByText(/doesn't count toward your best/i)).toBeVisible();
 		expect(previousBest).not.toHaveBeenCalled();
+	});
+
+	it("says why a tiny or inaccurate run is no best, and never compares it", () => {
+		const quote = makeInsights({ mode: { type: "quote", length: "short" } });
+		const { unmount } = renderResults({ insights: quote, chars: 21 });
+		expect(screen.getByText("Too short for a PB")).toBeInTheDocument();
+		expect(screen.getByText(/at least 30 characters/i)).toBeVisible();
+		unmount();
+
+		renderResults({ insights: quote, accuracy: 71 });
+		expect(screen.getByText("Too many misses for a PB")).toBeInTheDocument();
+		expect(screen.getByText(/at least 75% accuracy/i)).toBeVisible();
+		expect(previousBest).not.toHaveBeenCalled();
+	});
+
+	it("compares a slow time test that typed few characters", async () => {
+		previousBest.mockResolvedValue(18);
+		const time = makeInsights({ mode: { type: "time", seconds: 15 } });
+		renderResults({ insights: time, accuracy: 100, chars: 28 });
+		await tick();
+		expect(screen.queryByText("Too short for a PB")).toBeNull();
+		expect(previousBest).toHaveBeenCalled();
 	});
 
 	it("shows no best for book, custom and zen results", async () => {
@@ -153,11 +186,11 @@ describe("ResultsScreen", () => {
 							accuracy={98}
 							consistency={90}
 							breakdown={{
-								correct: 10,
+								correct: 200,
 								incorrect: 0,
 								missed: 0,
 								extra: 0,
-								total: 10,
+								total: 200,
 							}}
 							elapsed={30_000}
 							wpmPerSecond={[60, 80, 90]}

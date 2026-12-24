@@ -25,7 +25,7 @@ export function extractTextFromXHTML(xhtml: string): string {
 	for (const chapter of chapters) {
 		// Extract text from <p> and <blockquote> elements (not headings for body text)
 		const pRegex = /<p[^>]*>([\s\S]*?)<\/p>/gi;
-		for (const pMatch of chapter.matchAll(pRegex)) {
+		for (const pMatch of closeTitle(chapter).matchAll(pRegex)) {
 			const text = stripTags(pMatch[1]).trim();
 			if (text) {
 				paragraphs.push(text);
@@ -35,6 +35,30 @@ export function extractTextFromXHTML(xhtml: string): string {
 
 	const raw = paragraphs.join(" ");
 	return normalizeText(raw);
+}
+
+/** Terminal punctuation, with any closing quotes or brackets after it. */
+const ENDS_CLOSED = /[.!?:;,\u2026\u2014-]["'\u2019\u201D)\]]*$/;
+
+/**
+ * End each line of the chapter's title (its <hgroup>) with a full stop, so it
+ * does not run into the first sentence. A <header> can also hold an epigraph
+ * or a bridgehead, which keep the author's own punctuation. The stop joins the
+ * last word rather than adding one: saved positions are word offsets, so the
+ * number of words must not change.
+ */
+function closeTitle(chapter: string): string {
+	return chapter.replace(/<hgroup\b[^>]*>[\s\S]*?<\/hgroup>/gi, (title) =>
+		title.replace(
+			/(<p[^>]*>)([\s\S]*?)(<\/p>)/gi,
+			(line, open, inner, close) => {
+				const text = stripTags(inner).trim();
+				return !text || ENDS_CLOSED.test(text)
+					? line
+					: `${open}${inner.trimEnd()}.${close}`;
+			},
+		),
+	);
 }
 
 /**

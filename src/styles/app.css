@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./fonts.css";
 
 /* Default theme: Lamplight. Mirrors themes.ts so first paint never flashes. */
 :root {
@@ -6,14 +7,15 @@
 	--bg-secondary: #25221d;
 	--text: #ece4d2;
 	--text-sub: #9a8f7f;
-	--text-pending: #8b8172;
+	--text-pending: #968c7d;
 	--primary: #f2873d;
+	--primary-text: #f2873d;
 	--on-primary: #1c1a17;
 	--warning: #e8b04a;
-	--error: #f0466e;
+	--error: #ff6382;
 	--error-extra: #7a2338;
 	--caret: #ffb35c;
-	--correct: #ece4d2;
+	--correct: #fcf4e2;
 	--typing-font-size: 24px;
 }
 
@@ -25,6 +27,8 @@
 	--color-text-pending: var(--text-pending);
 	--color-primary: var(--primary);
 	--color-on-primary: var(--on-primary);
+	/* text-primary only: the accent darkened or lightened until it reads */
+	--text-color-primary: var(--primary-text);
 	--color-warning: var(--warning);
 	--color-error: var(--error);
 	--color-error-extra: var(--error-extra);
@@ -120,13 +124,14 @@
 	}
 }
 
-/* Typed character states. Wrong chars are solid --error on a faint wash, a
-   shape cue that does not rely on hue and keeps a mistyped space visible. Corrected chars keep their colour and carry an
-   error underline. Letters skipped by an early Space are dimmed over a dotted
-   line; the space that took extra letters is washed and struck through. */
-.char-wrong,
-.char-extra {
-	background-color: color-mix(in srgb, var(--error) 16%, transparent);
+/* Typed character states. Wrong chars are solid --error on a faint wash with
+   a solid bar at the foot, a shape cue that does not rely on hue and keeps a
+   mistyped space visible. Corrected chars keep their colour and carry a softer
+   error underline. Letters skipped by an early Space sit over a dotted line;
+   the space that took extra letters is washed and struck through. */
+.char-wrong {
+	background-color: color-mix(in srgb, var(--error) 10%, transparent);
+	box-shadow: inset 0 -2px 0 var(--error);
 }
 .char-corrected {
 	text-decoration-line: underline;
@@ -136,7 +141,6 @@
 	text-decoration-skip-ink: none;
 }
 .char-missed {
-	opacity: 0.7;
 	text-decoration-line: underline;
 	text-decoration-style: dotted;
 	text-decoration-thickness: 2px;
@@ -144,7 +148,7 @@
 	text-decoration-skip-ink: none;
 }
 .char-extra {
-	opacity: 0.75;
+	background-color: color-mix(in srgb, var(--error) 16%, transparent);
 	text-decoration-line: line-through;
 	text-decoration-thickness: 2px;
 	text-decoration-color: color-mix(in srgb, var(--error) 70%, transparent);
@@ -327,7 +331,7 @@ html:is(:not([data-theme]), [data-theme="lamplight"]) .char-corrected {
 	opacity: 0.35;
 }
 .nav-link[aria-current="page"] {
-	color: var(--primary);
+	color: var(--primary-text);
 }
 .nav-link[aria-current="page"]::after {
 	width: 1.25rem;

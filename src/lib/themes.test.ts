@@ -1,7 +1,8 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { contrastRatio } from "./contrast";
+import { pageSurfaces } from "@/test-contrast";
+import { contrastRatio, mixHex } from "./contrast";
 import {
 	DEFAULT_THEME,
 	getTheme,
@@ -19,6 +20,7 @@ const REQUIRED_KEYS: (keyof Theme)[] = [
 	"textSub",
 	"textPending",
 	"primary",
+	"primaryText",
 	"onPrimary",
 	"warning",
 	"error",
@@ -35,6 +37,7 @@ const CSS_VARS: [keyof Theme, string][] = [
 	["textSub", "--text-sub"],
 	["textPending", "--text-pending"],
 	["primary", "--primary"],
+	["primaryText", "--primary-text"],
 	["onPrimary", "--on-primary"],
 	["warning", "--warning"],
 	["error", "--error"],
@@ -85,42 +88,87 @@ describe("themes", () => {
 		expect(themeNames).toContain("serika-dark");
 		expect(themeNames).toContain("serika-light");
 	});
+});
 
-	it("every theme's on-primary text reads on its primary (WCAG AA)", () => {
-		for (const name of themeNames) {
-			const { onPrimary, primary } = themes[name];
-			expect(
-				contrastRatio(onPrimary, primary),
-				`${name}: ${onPrimary} on ${primary}`,
-			).toBeGreaterThanOrEqual(4.5);
-		}
+const AA = 4.5;
+
+/** The lowest contrast of a colour over a set of surfaces. */
+const worst = (fg: string, surfaces: string[]) =>
+	Math.min(...surfaces.map((bg) => contrastRatio(fg, bg)));
+
+// Settings says every theme is checked for readable contrast. This is the check.
+describe.each(Object.values(themes))("$label contrast", (t) => {
+	const page = pageSurfaces(t);
+	const all = [...page, t.bgSecondary];
+	const roles: [string, number, number][] = [
+		["untyped text", worst(t.textPending, page), AA],
+		["typed text", worst(t.correct, page), AA],
+		["body text", worst(t.text, all), AA],
+		["hint text", worst(t.textSub, all), AA],
+		[
+			"accent text, on its own tint too",
+			worst(t.primaryText, [
+				...all,
+				...page.map((bg) => mixHex(t.primary, bg, 0.15)),
+			]),
+			AA,
+		],
+		[
+			"wrong text, on its own wash too",
+			worst(t.error, [...all, ...all.map((bg) => mixHex(t.error, bg, 0.1))]),
+			AA,
+		],
+		["text on a primary fill", contrastRatio(t.onPrimary, t.primary), AA],
+		["the caret", worst(t.caret, all), 3],
+	];
+	it.each(roles)("%s reads: %f is at least %f", (_role, ratio, min) => {
+		expect(ratio).toBeGreaterThanOrEqual(min);
+	});
+
+	it("tells typed text from untyped by lightness alone", () => {
+		expect(contrastRatio(t.correct, t.textPending)).toBeGreaterThanOrEqual(2);
 	});
 });
 
 describe("Lamplight contrast", () => {
 	const t = themes.lamplight;
-	const pairs: [string, string, string, number][] = [
+	it.each([
 		["text on bg", t.text, t.bg, 7],
 		["text on bg-secondary", t.text, t.bgSecondary, 7],
-		// small UI text: WCAG AA
-		["text-sub on bg", t.textSub, t.bg, 4.5],
-		["text-sub on bg-secondary", t.textSub, t.bgSecondary, 4.5],
-		// pending typing text can be set as small as 21px: AA, and well under
-		// typed text
-		["text-pending on bg", t.textPending, t.bg, 4.5],
 		["typed text over pending text", t.correct, t.textPending, 3],
-		["primary on bg", t.primary, t.bg, 4.5],
-		["primary on bg-secondary", t.primary, t.bgSecondary, 4.5],
-		["error on bg", t.error, t.bg, 4.5],
 		["warning on bg", t.warning, t.bg, 4.5],
-		["caret on bg", t.caret, t.bg, 3],
-		["on-primary on primary", t.onPrimary, t.primary, 4.5],
-	];
-	for (const [label, fg, bg, min] of pairs) {
-		it(`${label} is at least ${min}:1`, () => {
-			expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(min);
-		});
-	}
+	])("%s", (_label, fg, bg, min) => {
+		expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(min);
+	});
+});
+
+describe("wrong characters", () => {
+	const css = readFileSync(
+		join(import.meta.dirname, "../styles/app.css"),
+		"utf-8",
+	);
+	const rule = css.match(/\.char-wrong\s*{([^}]*)}/)?.[1] ?? "";
+
+	it("carry a solid bar as well as a colour", () => {
+		expect(rule).toMatch(/box-shadow:\s*inset 0 -2px 0 var\(--error\)/);
+	});
+
+	it("sit on the wash the contrast check assumes", () => {
+		expect(rule).toContain("var(--error) 10%, transparent");
+	});
+});
+
+describe("skipped letters", () => {
+	const css = readFileSync(
+		join(import.meta.dirname, "../styles/app.css"),
+		"utf-8",
+	);
+
+	it("are not faded below the contrast check, and carry their own line", () => {
+		const rule = css.match(/\.char-missed\s*{([^}]*)}/)?.[1] ?? "";
+		expect(rule).toContain("text-decoration-style: dotted");
+		expect(rule).not.toContain("opacity");
+	});
 });
 
 describe("first paint", () => {
@@ -140,5 +188,21 @@ describe("first paint", () => {
 				(theme[key] as string).toLowerCase(),
 			);
 		}
+	});
+});
+
+describe("hint text in components", () => {
+	const src = join(import.meta.dirname, "..");
+	const files = readdirSync(src, { recursive: true, encoding: "utf-8" }).filter(
+		// Horde draws over its own arena, not the theme background.
+		(f) => f.endsWith(".tsx") && !f.includes(join("components", "game")),
+	);
+
+	it("is never faded below the checked contrast", () => {
+		const faded = files.filter((f) =>
+			/text-text-(sub|pending)\/\d/.test(readFileSync(join(src, f), "utf-8")),
+		);
+		expect(files.length).toBeGreaterThan(20);
+		expect(faded).toEqual([]);
 	});
 });

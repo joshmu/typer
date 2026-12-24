@@ -31,6 +31,25 @@ describe("findPreviousBest", () => {
 		await db.delete();
 	});
 
+	it("passes over earlier runs too short or too inaccurate to count", async () => {
+		await db.results.bulkAdd([
+			result({ mode: "quote", wpm: 70, timestamp: 1 }),
+			result({ mode: "quote", wpm: 210, timestamp: 2, charCount: 21 }),
+			result({ mode: "quote", wpm: 180, timestamp: 3, accuracy: 40 }),
+		]);
+		expect(await findPreviousBest({ mode: "quote", before: 10 }, db)).toBe(70);
+	});
+
+	it("keeps an earlier time test that was slow, not short", async () => {
+		await db.results.bulkAdd([
+			result({ wpm: 18, duration: 15, timestamp: 1, charCount: 23 }),
+			result({ wpm: 22, duration: 15, timestamp: 2, charCount: 28 }),
+		]);
+		expect(
+			await findPreviousBest({ mode: "time", duration: 15, before: 10 }, db),
+		).toBe(22);
+	});
+
 	it("finds the best earlier result in the same mode", async () => {
 		await db.results.bulkAdd([
 			result({ wpm: 70, timestamp: 1 }),

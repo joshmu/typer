@@ -1,6 +1,6 @@
 import { useLocation } from "@solidjs/router";
 import { For, type ParentProps } from "solid-js";
-import { isRunLive } from "@/lib/game-chrome";
+import { arenaVars, isRunLive } from "@/lib/game-chrome";
 import { escapeRun, isTypingActive } from "@/lib/typing-focus";
 
 const LINKS = [
@@ -59,6 +59,7 @@ export default function RootLayout(props: ParentProps) {
 					[quiet]: isTypingActive(),
 					"absolute inset-x-0 top-0 z-30": isGame(),
 				}}
+				style={arenaVars()}
 				inert={hidden()}
 			>
 				<a
@@ -106,7 +107,7 @@ export default function RootLayout(props: ParentProps) {
 			>
 				<a
 					href="/about"
-					class="font-display text-xs tracking-wide text-text-sub/70 no-underline transition-colors hover:text-text"
+					class="font-display text-xs tracking-wide text-text-sub no-underline transition-colors hover:text-text"
 					classList={{ "text-text": location.pathname === "/about" }}
 					aria-current={current("/about")}
 				>

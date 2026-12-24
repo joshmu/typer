@@ -122,11 +122,11 @@ export default function PerkDraft(props: PerkDraftProps) {
 												{def.name}
 											</span>
 										</div>
-										<span class="text-sm leading-relaxed text-text/75">
+										<span class="text-sm leading-relaxed text-text/85">
 											{def.desc}
 										</span>
 										<Show when={def.repeatable}>
-											<span class="mt-auto font-display text-[0.65rem] uppercase tracking-[0.25em] text-text-sub/80">
+											<span class="mt-auto font-display text-[0.65rem] uppercase tracking-[0.25em] text-text-sub">
 												stacks
 											</span>
 										</Show>

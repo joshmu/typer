@@ -11,6 +11,7 @@ const About = lazy(() => import("./routes/About"));
 const Settings = lazy(() => import("./routes/Settings"));
 const Game = lazy(() => import("./routes/Game"));
 const Library = lazy(() => import("./routes/Library"));
+const NotFound = lazy(() => import("./routes/NotFound"));
 
 const root = document.getElementById("root");
 
@@ -35,6 +36,7 @@ render(
 					<Navigate href={({ location }) => `/game${location.search}`} />
 				)}
 			/>
+			<Route path="*" component={NotFound} />
 		</Router>
 	),
 	root!,

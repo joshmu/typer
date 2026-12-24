@@ -13,6 +13,7 @@ function tileVars(theme: Theme): Record<string, string> {
 	return {
 		"--t-bg": theme.bg,
 		"--t-text": theme.text,
+		"--t-typed": theme.correct,
 		"--t-sub": theme.textSub,
 		"--t-pending": theme.textPending,
 		"--t-primary": theme.primary,
@@ -58,7 +59,7 @@ function ThemeTile(props: {
 						"text-4xl": props.featured,
 					}}
 				>
-					<span class="text-[var(--t-text)]">typ</span>
+					<span class="text-[var(--t-typed)]">typ</span>
 					<span
 						class="relative -mx-px inline-block h-[1.15em] w-[2px] translate-y-[0.18em] rounded-[1px] bg-[var(--t-caret)] shadow-[0_0_8px_var(--t-caret)]"
 						classList={{ "caret-idle": props.active }}

@@ -155,8 +155,8 @@ function pbLabel(pb: PersonalBestOutcome | null): string | null {
 			return "first PB";
 		case "held":
 			return `PB ${pb.best}`;
-		case "afk":
-			return "AFK detected";
+		case "uncounted":
+			return pb.reason === "afk" ? "AFK detected" : null;
 		default:
 			return null;
 	}
@@ -263,7 +263,7 @@ export async function renderShareCard(data: ShareCardData): Promise<Blob> {
 	ctx.fillStyle = p.textSub;
 	spaced(ctx, data.mode.toUpperCase(), W - M, 102, 4, "right");
 
-	const afk = data.pb?.kind === "afk";
+	const afk = data.pb?.kind === "uncounted" && data.pb.reason === "afk";
 	ctx.font = `500 22px ${MONO}`;
 	ctx.fillStyle = p.textSub;
 	spaced(ctx, "WPM", M, 196, 6);
