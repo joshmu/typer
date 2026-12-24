@@ -9,6 +9,7 @@ Names for the concepts the code is organised around. Use these terms in code, te
 - **End rule**: what finishes a test in a given mode. Time mode ends at its time limit, even if no key is pressed. Words and quote modes end on the last word. Zen ends on Esc. Book mode ends on Esc or when the book runs out.
 - **Early Space**: Space pressed partway through a word. It ends the word: the letters left are **missed** and typing goes on at the next word.
 - **Extra**: a letter typed where a space belongs. It is counted on its word and never becomes part of the text.
+- **Abandoned run**: a test restarted or left before its end rule. It produces no Result; a book still commits the words typed.
 - **Continuous mode**: a mode with no fixed end that the user finishes with Esc (zen, book).
 - **Feed**: the source time, zen and book modes refill from as the user types (the word generator on the chosen word list, or a Book reader cursor).
 

@@ -14,7 +14,7 @@ import type {
 } from "@/lib/core/types";
 import { keySoundFor } from "@/lib/key-sound";
 import { usePreferences } from "@/lib/preferences-context";
-import { setTypingActive } from "@/lib/typing-focus";
+import { bindEscape, setTypingActive } from "@/lib/typing-focus";
 import StatsBar from "./StatsBar";
 import TextDisplay, { type TextDisplayHandle } from "./TextDisplay";
 
@@ -23,6 +23,10 @@ interface TypingTestProps {
 	mode?: TestMode;
 	stopOnError?: StopOnError;
 	onComplete?: (state: TypingState) => void;
+	/** Replace the running test with a fresh one (Esc, or Tab then Enter). */
+	onRestart?: () => void;
+	/** The test was removed mid-run, by a restart or by leaving the page. */
+	onAbandon?: (state: TypingState) => void;
 	/** Source the test refills from */
 	feed?: Feed;
 }
@@ -39,6 +43,8 @@ export default function TypingTest(props: TypingTestProps) {
 	const keySound = keySoundFor(prefs.keySound);
 	const [elapsed, setElapsed] = createSignal(0);
 	const [capsLock, setCapsLock] = createSignal(false);
+	/** Tab was the last key, so Enter restarts. */
+	const [tabbed, setTabbed] = createSignal(false);
 	let containerRef: HTMLDivElement | undefined;
 	let display: TextDisplayHandle | undefined;
 	let timerInterval: ReturnType<typeof setInterval> | undefined;
@@ -57,8 +63,19 @@ export default function TypingTest(props: TypingTestProps) {
 		state.mode.type === "zen" || state.mode.type === "book";
 
 	const complete = () => state.endTime !== null;
-	const showEscHint = () =>
-		isContinuousMode && !complete() && state.startTime !== null;
+	const running = () => state.startTime !== null && !complete();
+	const escapeAction = () => {
+		switch (state.mode.type) {
+			case "book":
+				return "stop & save";
+			case "zen":
+				return "finish";
+			case "custom":
+				return "start over";
+			default:
+				return "restart";
+		}
+	};
 
 	const session = createTypingSession({
 		state,
@@ -97,6 +114,13 @@ export default function TypingTest(props: TypingTestProps) {
 		clearTimeout(deadlineTimer);
 	}
 
+	/** Zen and book finish; every other mode starts afresh, saving nothing. */
+	function escapeTest() {
+		if (!running()) return;
+		if (isContinuousMode) session.key("Escape", Date.now());
+		else props.onRestart?.();
+	}
+
 	function handleKeydown(e: KeyboardEvent) {
 		// Detect Caps Lock state
 		setCapsLock(e.getModifierState("CapsLock"));
@@ -105,17 +129,22 @@ export default function TypingTest(props: TypingTestProps) {
 
 		const key = e.key;
 
-		if (key === "Escape" && isContinuousMode) e.preventDefault();
+		// Don't prevent browser shortcuts
+		if (e.ctrlKey || e.metaKey || e.altKey) return;
 
-		// Tab keeps focus in the typing area. Before the test starts, Shift+Tab
-		// still leaves for the controls around it; mid-test they are inert.
-		if (key === "Tab" && (!e.shiftKey || state.startTime)) {
+		if (key === "Escape" || (key === "Enter" && tabbed())) {
 			e.preventDefault();
+			escapeTest();
 			return;
 		}
 
-		// Don't prevent browser shortcuts
-		if (e.ctrlKey || e.metaKey || e.altKey) return;
+		// Tab keeps focus in the typing area. Before the test starts, Shift+Tab
+		// still leaves for the controls around it.
+		setTabbed(key === "Tab" && !e.shiftKey && running() && !isContinuousMode);
+		if (key === "Tab" && (!e.shiftKey || running())) {
+			e.preventDefault();
+			return;
+		}
 
 		// Prevent default for typing keys
 		if (isCharacterKey(key) || key === "Backspace") {
@@ -138,9 +167,11 @@ export default function TypingTest(props: TypingTestProps) {
 		containerRef?.focus();
 		const warm = setTimeout(() => keySound.warm(), 0);
 		onCleanup(() => clearTimeout(warm));
+		onCleanup(bindEscape(escapeTest));
 	});
 
 	onCleanup(() => {
+		if (running()) props.onAbandon?.(state);
 		stopTimers();
 		setTypingActive(false);
 	});
@@ -161,22 +192,22 @@ export default function TypingTest(props: TypingTestProps) {
 				elapsed={elapsed()}
 				typed={state.keystrokes.correct + state.keystrokes.incorrect}
 			/>
-			{/* One reserved row for the Caps Lock warning and the Esc hint, so
-			    neither shifts the text when it appears. */}
+			{/* One reserved row for the Caps Lock warning and the shortcut hint,
+			    so neither shifts the text when it appears. */}
 			<div class="mb-2 flex h-5 items-center text-xs">
 				<Show
 					when={capsLock() && !complete()}
 					fallback={
 						<div
 							class="text-text-sub transition-opacity duration-300"
-							classList={{ "opacity-0": !showEscHint() }}
-							aria-hidden={!showEscHint()}
+							classList={{ "opacity-0": !running() }}
+							aria-hidden={!running()}
+							data-testid="run-hint"
 						>
-							Press{" "}
 							<kbd class="rounded bg-bg-secondary px-1 py-0.5 text-text">
-								Esc
+								{tabbed() ? "Enter" : "Esc"}
 							</kbd>{" "}
-							to {state.mode.type === "book" ? "stop & save" : "finish"}
+							to {escapeAction()}
 						</div>
 					}
 				>

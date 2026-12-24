@@ -279,6 +279,8 @@ test("skipped and extra letters show without moving the text", async ({
 		"data-word-active",
 		"true",
 	);
+	// a word that took a miss is offset while it shakes
+	await expect(page.locator(".word-miss")).toHaveCount(0);
 	expect(await letterPositions(page)).toEqual(before);
 
 	// Backspace returns to where the word was left
