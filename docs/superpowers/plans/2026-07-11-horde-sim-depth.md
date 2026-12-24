@@ -319,12 +319,7 @@ describe("enemy content", () => {
 
 ```ts
 export type MovementId =
-	| "chase"
-	| "zigzag"
-	| "orbit-then-dive"
-	| "dash-pause"
-	| "flank"
-	| "spiral";
+	"chase" | "zigzag" | "orbit-then-dive" | "dash-pause" | "flank" | "spiral";
 
 export type Ability =
 	| { kind: "split"; n: number; minion: string }
