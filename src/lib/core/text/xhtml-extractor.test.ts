@@ -123,6 +123,61 @@ describe("extractTextFromXHTML", () => {
 	});
 });
 
+describe("chapter headings in the typed text", () => {
+	const chapter = (heading: string, body = "<p>Alice was beginning.</p>") =>
+		`<section id="chapter-1" epub:type="chapter">${heading}${body}</section>`;
+	const words = (text: string) => text.split(/\s+/).filter(Boolean);
+
+	it("ends the chapter title before the first sentence", () => {
+		const xhtml = chapter(
+			'<hgroup><h2 epub:type="ordinal">I</h2><p epub:type="title">Down the Rabbit-Hole</p></hgroup>',
+		);
+		expect(extractTextFromXHTML(xhtml)).toBe(
+			"Down the Rabbit-Hole. Alice was beginning.",
+		);
+	});
+
+	it("keeps every word at its offset, so saved positions still hold", () => {
+		// The words as extracted before titles were set apart.
+		const before = words("Down the Rabbit-Hole Alice was beginning.");
+		const after = words(
+			extractTextFromXHTML(
+				chapter("<hgroup><h2>I</h2><p>Down the Rabbit-Hole</p></hgroup>"),
+			),
+		);
+		expect(after).toHaveLength(before.length);
+		expect(after.slice(3)).toEqual(before.slice(3));
+	});
+
+	it("leaves a title that already ends in punctuation alone", () => {
+		for (const [title, typed] of [
+			["Who Stole the Tarts?", "Who Stole the Tarts?"],
+			["\u201CWho Goes There?\u201D", '"Who Goes There?"'],
+			["In Which We Begin\u2026", "In Which We Begin..."],
+		]) {
+			expect(
+				extractTextFromXHTML(
+					chapter(`<hgroup><h2>I</h2><p>${title}</p></hgroup>`),
+				),
+			).toBe(`${typed} Alice was beginning.`);
+		}
+	});
+
+	it("ends each line of a heading with several, inside a header", () => {
+		const xhtml = chapter(
+			"<header><h2>II</h2><p>The Pool of Tears</p><p>A <i>Short</i> Account</p></header>",
+		);
+		expect(extractTextFromXHTML(xhtml)).toBe(
+			"The Pool of Tears. A Short Account. Alice was beginning.",
+		);
+	});
+
+	it("leaves body paragraphs as they are", () => {
+		const xhtml = chapter("<h2>I</h2>", "<p>One</p><p>two</p>");
+		expect(extractTextFromXHTML(xhtml)).toBe("One two");
+	});
+});
+
 describe("extractChapterTitle", () => {
 	it("extracts the chapter title from XHTML", () => {
 		const xhtml = loadFixture("chapter-short.xhtml");
