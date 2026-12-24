@@ -1,4 +1,4 @@
-import type { BestScope } from "./core/calc";
+import { type BestScope, uncountedReason } from "./core/calc";
 import { db, type TyperDB, type TypingResult } from "./db";
 import { safeFrom } from "./safe-query";
 
@@ -25,7 +25,7 @@ export async function findPreviousBest(
 		.equals(mode)
 		.filter(
 			(r) =>
-				!r.afk &&
+				uncountedReason(r) === null &&
 				r.timestamp < before &&
 				(duration === undefined || r.duration === duration) &&
 				(option === undefined || r.option === option),

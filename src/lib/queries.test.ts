@@ -31,6 +31,15 @@ describe("findPreviousBest", () => {
 		await db.delete();
 	});
 
+	it("passes over earlier runs too short or too inaccurate to count", async () => {
+		await db.results.bulkAdd([
+			result({ wpm: 70, timestamp: 1 }),
+			result({ wpm: 210, timestamp: 2, charCount: 21 }),
+			result({ wpm: 180, timestamp: 3, accuracy: 40 }),
+		]);
+		expect(await findPreviousBest({ mode: "time", before: 10 }, db)).toBe(70);
+	});
+
 	it("finds the best earlier result in the same mode", async () => {
 		await db.results.bulkAdd([
 			result({ wpm: 70, timestamp: 1 }),

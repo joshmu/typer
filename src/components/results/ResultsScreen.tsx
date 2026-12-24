@@ -12,7 +12,11 @@ import {
 	bestScope,
 	type CharBreakdown,
 	comparePersonalBest,
+	MIN_BEST_ACCURACY,
+	MIN_BEST_CHARS,
 	type PersonalBestOutcome,
+	type UncountedReason,
+	uncountedReason,
 } from "@/lib/core/calc";
 import type { ResultInsights } from "@/lib/core/engine/result-insights";
 import { findPreviousBest } from "@/lib/queries";
@@ -123,6 +127,22 @@ function Chip(props: { tone: "primary" | "muted"; children: JSX.Element }) {
 	);
 }
 
+/** What the results say about a run that cannot be a best. */
+const UNCOUNTED: Record<UncountedReason, { chip: string; note: string }> = {
+	afk: {
+		chip: "AFK detected",
+		note: "No keys in the last 5 seconds, so this run doesn't count toward your best.",
+	},
+	short: {
+		chip: "Too short for a PB",
+		note: `A best needs at least ${MIN_BEST_CHARS} characters.`,
+	},
+	inaccurate: {
+		chip: "Too many misses for a PB",
+		note: `A best needs at least ${MIN_BEST_ACCURACY}% accuracy.`,
+	},
+};
+
 const COPY_LABELS = {
 	idle: "Copy image",
 	busy: "Rendering…",
@@ -159,10 +179,18 @@ export default function ResultsScreen(props: ResultsScreenProps) {
 	const reduced = prefersReducedMotion();
 	const afk = insights?.afk ?? false;
 	const scope = insights ? bestScope(insights.mode) : null;
+	const uncounted =
+		insights && scope
+			? uncountedReason({
+					afk,
+					charCount: props.breakdown.total,
+					accuracy: result.accuracy,
+				})
+			: null;
 	const hasChart = result.wpmPerSecond.length > 1;
 
 	const [pb, setPb] = createSignal<PersonalBestOutcome | null>(
-		afk ? { kind: "afk" } : null,
+		uncounted && { kind: "uncounted", reason: uncounted },
 	);
 	const [showHistory, setShowHistory] = createSignal(false);
 	const [copyState, setCopyState] =
@@ -205,11 +233,11 @@ export default function ResultsScreen(props: ResultsScreenProps) {
 		});
 	};
 
-	if (insights && scope && !afk) {
+	if (insights && scope && !uncounted) {
 		findPreviousBest({ ...scope, before: insights.timestamp })
 			.then((best) => {
 				if (disposed) return;
-				const outcome = comparePersonalBest(result.wpm, best, false);
+				const outcome = comparePersonalBest(result.wpm, best, null);
 				setPb(outcome);
 				celebrate(outcome);
 			})
@@ -413,7 +441,7 @@ export default function ResultsScreen(props: ResultsScreenProps) {
 					</div>
 					<div
 						ref={chipRef}
-						class={`relative flex items-center ${scope || afk ? "mt-3 h-8" : ""} ${hidden}`}
+						class={`relative flex items-center ${scope ? "mt-3 h-8" : ""} ${hidden}`}
 						data-testid="pb-chip"
 					>
 						<Switch>
@@ -426,16 +454,17 @@ export default function ResultsScreen(props: ResultsScreenProps) {
 							<Match when={outcome("held")}>
 								{(o) => <Chip tone="muted">PB {o().best}</Chip>}
 							</Match>
-							<Match when={outcome("afk")}>
-								<Chip tone="muted">AFK detected</Chip>
+							<Match when={outcome("uncounted")}>
+								{(o) => <Chip tone="muted">{UNCOUNTED[o().reason].chip}</Chip>}
 							</Match>
 						</Switch>
 					</div>
-					<Show when={afk}>
-						<p class="relative mt-2 max-w-xs text-center text-xs text-text-sub">
-							No keys in the last 5 seconds, so this run doesn't count toward
-							your best.
-						</p>
+					<Show when={uncounted}>
+						{(reason) => (
+							<p class="relative mt-2 max-w-xs text-center text-xs text-text-sub">
+								{UNCOUNTED[reason()].note}
+							</p>
+						)}
 					</Show>
 				</div>
 
