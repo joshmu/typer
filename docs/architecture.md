@@ -227,6 +227,8 @@ function handleKeydown(e: KeyboardEvent) {
 }
 ```
 
+`useKeyFocus` (src/components/typing/use-key-focus.ts) covers a lost focus. With nothing focused, as after a click on an empty part of the page, the next typing key takes the focus back and is typed. A focused control, an open dialog and browser shortcuts keep their keys; while typing cannot reach the test, or another window has the keyboard, a "Click here to type" cue covers the text.
+
 ## Caret
 
 The caret is an absolutely-positioned element that transitions to the current character's position. Character positions live in a `LayoutCache` (`src/lib/core/layout/layout-cache.ts`) so the keystroke hot path never reads `offsetLeft`/`offsetTop`.

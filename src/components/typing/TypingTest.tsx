@@ -17,6 +17,7 @@ import { usePreferences } from "@/lib/preferences-context";
 import { bindEscape, setTypingActive } from "@/lib/typing-focus";
 import StatsBar from "./StatsBar";
 import TextDisplay, { type TextDisplayHandle } from "./TextDisplay";
+import { useKeyFocus } from "./use-key-focus";
 
 interface TypingTestProps {
 	text: string;
@@ -164,11 +165,14 @@ export default function TypingTest(props: TypingTestProps) {
 	}
 
 	onMount(() => {
-		containerRef?.focus();
+		containerRef?.focus({ preventScroll: true });
 		const warm = setTimeout(() => keySound.warm(), 0);
 		onCleanup(() => clearTimeout(warm));
 		onCleanup(bindEscape(escapeTest));
 	});
+
+	const receiving = useKeyFocus(() => containerRef, handleKeydown);
+	const showCue = () => !receiving() && !complete();
 
 	onCleanup(() => {
 		if (running()) props.onAbandon?.(state);
@@ -217,14 +221,35 @@ export default function TypingTest(props: TypingTestProps) {
 					</div>
 				</Show>
 			</div>
-			<TextDisplay
-				words={state.words}
-				currentWordIndex={state.currentWordIndex}
-				currentCharIndex={state.currentCharIndex}
-				handle={(h) => {
-					display = h;
-				}}
-			/>
+			<div class="relative cursor-text">
+				<div
+					class="transition-opacity duration-200"
+					classList={{ "opacity-25 delay-200": showCue() }}
+				>
+					<TextDisplay
+						words={state.words}
+						currentWordIndex={state.currentWordIndex}
+						currentCharIndex={state.currentCharIndex}
+						handle={(h) => {
+							display = h;
+						}}
+					/>
+				</div>
+				{/* The delay keeps it from flashing as a mode button is clicked */}
+				<div
+					class="pointer-events-none absolute inset-0 grid place-items-center transition-opacity duration-200"
+					classList={{
+						"opacity-0": !showCue(),
+						"delay-200": showCue(),
+					}}
+					aria-hidden={!showCue()}
+					data-testid="focus-cue"
+				>
+					<span class="rounded-lg bg-bg-secondary px-4 py-2 font-display text-sm text-text ring-1 ring-primary/50">
+						Click here to {running() ? "keep typing" : "type"}
+					</span>
+				</div>
+			</div>
 			{complete() && (
 				<div class="mt-8 text-center">
 					<p class="text-2xl text-primary mb-2">{wpm()} WPM</p>
