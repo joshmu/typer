@@ -140,3 +140,43 @@ export function arenaInk(
 	const t = text.trim();
 	return lb <= lt ? { plate: b, ink: t } : { plate: t, ink: b };
 }
+
+/** The theme's colours as Horde draws them, on the HUD and on the canvas. */
+export type ArenaPalette = {
+	/** Fill of word plates, panels and veils. */
+	plate: string;
+	/** Main text. */
+	ink: string;
+	/** Labels and hints. */
+	hint: string;
+	/** The accent as text. */
+	accent: string;
+	/** The accent as light, fills and typed progress. */
+	primary: string;
+	error: string;
+};
+
+// A light theme darkens its hint, accent text and error to read on a pale
+// page, which hides them on a dark plate. These read on one instead.
+const HINT_ON_DARK = "#9b9da0";
+const ERROR_ON_DARK = "#fe888d";
+const PRIMARY_FALLBACK = "#e2b714";
+
+/**
+ * The arena palette for the live theme, from its CSS custom properties. A dark
+ * theme keeps its own colours. A light one has its bg/text pair swapped, takes
+ * the undarkened --primary as its accent text, and light hint and error.
+ */
+export function arenaPalette(read: (cssVar: string) => string): ArenaPalette {
+	const get = (cssVar: string) => read(cssVar).trim();
+	const pair = arenaInk(get("--bg"), get("--text"));
+	const primary = get("--primary") || PRIMARY_FALLBACK;
+	const dark = pair.plate === get("--bg");
+	return {
+		...pair,
+		primary,
+		hint: (dark && get("--text-sub")) || HINT_ON_DARK,
+		accent: (dark && get("--primary-text")) || primary,
+		error: (dark && get("--error")) || ERROR_ON_DARK,
+	};
+}

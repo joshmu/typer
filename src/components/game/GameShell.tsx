@@ -12,12 +12,12 @@ import type { GameLoop } from "@/lib/game/render/loop";
 import { deriveRunStats } from "@/lib/game/sim/run-stats";
 import type { GameState } from "@/lib/game/sim/state";
 import {
-	arenaInk,
+	arenaPalette,
 	frameFor,
 	STATUS_TINT_RGB,
 	vignetteGradient,
 } from "@/lib/game/view";
-import { setRunLive } from "@/lib/game-chrome";
+import { arenaVars, setArenaVars, setRunLive } from "@/lib/game-chrome";
 import { getBestRun, saveGameRun, useBestRun } from "@/lib/game-runs";
 import DeathScreen from "./DeathScreen";
 import Hud from "./Hud";
@@ -132,16 +132,19 @@ export default function GameShell() {
 	);
 	onCleanup(() => setRunLive(false));
 
-	// the arena is always dark, so a light theme's bg/text pair is swapped for
-	// everything inside the shell (plates use the same rule, see arenaInk)
-	const [ink, setInk] = createSignal<{ plate: string; ink: string } | null>(
-		null,
-	);
+	// the arena is always dark, so everything over it takes the theme's colours
+	// as arranged for it (the canvas draws with the same palette)
 	onMount(() => {
 		const css = getComputedStyle(document.documentElement);
-		setInk(
-			arenaInk(css.getPropertyValue("--bg"), css.getPropertyValue("--text")),
-		);
+		const palette = arenaPalette((name) => css.getPropertyValue(name));
+		setArenaVars({
+			"--bg": palette.plate,
+			"--text": palette.ink,
+			"--text-sub": palette.hint,
+			"--primary-text": palette.accent,
+			"--error": palette.error,
+		});
+		onCleanup(() => setArenaVars(undefined));
 	});
 
 	function nextSeed(): number {
@@ -370,7 +373,7 @@ export default function GameShell() {
 		<div
 			ref={shellRef}
 			class="relative h-dvh w-full overflow-hidden bg-black text-text"
-			style={ink() ? { "--bg": ink()?.plate, "--text": ink()?.ink } : undefined}
+			style={arenaVars()}
 			data-testid="game-shell"
 			data-tick={hud()?.tick ?? 0}
 		>

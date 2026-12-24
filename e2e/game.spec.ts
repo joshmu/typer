@@ -1,3 +1,4 @@
+import { contrastRatio } from "../src/lib/contrast";
 import { expect, test } from "./fixtures/se-stub";
 
 test.describe("horde game mode", () => {
@@ -489,6 +490,51 @@ test.describe("horde game mode", () => {
 
 		await expect(page.getByTestId("wave-frenzy")).toBeVisible();
 		await expect(page.getByTestId("game-wave")).toBeHidden();
+	});
+
+	test("a light theme's accent, hint and error read on the dark arena", async ({
+		page,
+	}) => {
+		await page.addInitScript(() =>
+			localStorage.setItem(
+				"typer-preferences",
+				JSON.stringify({ theme: "serika-light" }),
+			),
+		);
+		await page.goto("/game?seed=42");
+		await expect(page.locator("html")).toHaveAttribute(
+			"data-theme",
+			"serika-light",
+		);
+		// the shell, and the site header floating over it
+		for (const el of [page.getByTestId("game-shell"), page.locator("header")]) {
+			const colour = (cssVar: string) =>
+				el.evaluate(
+					(node, name) => getComputedStyle(node).getPropertyValue(name).trim(),
+					cssVar,
+				);
+			await expect.poll(() => colour("--bg")).toBe("#323437");
+			for (const role of [
+				"--text",
+				"--text-sub",
+				"--primary-text",
+				"--error",
+			]) {
+				const ratio = contrastRatio(await colour(role), "#323437");
+				expect(ratio, role).toBeGreaterThanOrEqual(4.5);
+			}
+		}
+		// the title and the header paint with them, not with the page's accent
+		const accent = "rgb(226, 183, 20)";
+		const title = page.getByRole("heading", { name: "Horde" });
+		await expect(title).toHaveCSS("color", accent);
+		const link = page.getByRole("link", { name: "horde" });
+		await expect(link).toHaveCSS("color", accent);
+
+		// leaving Horde gives the header its page colours back
+		await page.getByRole("link", { name: "library" }).click();
+		const library = page.getByRole("link", { name: "library" });
+		await expect(library).toHaveCSS("color", "rgb(110, 88, 1)");
 	});
 
 	test("visual: deterministic arena frame", async ({ page }) => {

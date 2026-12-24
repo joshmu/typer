@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ARENA } from "./sim/state";
 import {
 	arenaInk,
+	arenaPalette,
 	frameFor,
 	inFrame,
 	ORTHO_HALF,
@@ -144,5 +145,51 @@ describe("inFrame", () => {
 
 	it("can require a margin inside the edge", () => {
 		expect(inFrame(0, f.halfH - 1, f, 2)).toBe(false);
+	});
+});
+
+describe("arenaPalette", () => {
+	const palette = (vars: Record<string, string>) =>
+		arenaPalette((name) => vars[name] ?? "");
+
+	it("keeps a dark theme's own colours", () => {
+		expect(
+			palette({
+				"--bg": "#323437",
+				"--text": "#d1d0c5",
+				"--text-sub": "#9a9a9a",
+				"--primary": "#0f62fe",
+				"--primary-text": "#78a9ff",
+				"--error": " #ff5a62",
+			}),
+		).toEqual({
+			plate: "#323437",
+			ink: "#d1d0c5",
+			hint: "#9a9a9a",
+			primary: "#0f62fe",
+			accent: "#78a9ff",
+			error: "#ff5a62",
+		});
+	});
+
+	it("drops the colours a light theme darkened for its pale page", () => {
+		const p = palette({
+			"--bg": "#e1e1e3",
+			"--text": "#323437",
+			"--text-sub": "#565a5e",
+			"--primary": "#e2b714",
+			"--primary-text": "#6e5801",
+			"--error": "#9c162f",
+		});
+		expect(p).toMatchObject({ plate: "#323437", ink: "#e1e1e3" });
+		expect(p.accent).toBe("#e2b714");
+		expect(p.hint).not.toBe("#565a5e");
+		expect(p.error).not.toBe("#9c162f");
+	});
+
+	it("still draws when no theme colour can be read", () => {
+		for (const colour of Object.values(palette({}))) {
+			expect(colour).toMatch(/^#[0-9a-f]{6}$/);
+		}
 	});
 });

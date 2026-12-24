@@ -1,6 +1,6 @@
 import { useLocation } from "@solidjs/router";
 import { For, type ParentProps } from "solid-js";
-import { isRunLive } from "@/lib/game-chrome";
+import { arenaVars, isRunLive } from "@/lib/game-chrome";
 import { isTypingActive } from "@/lib/typing-focus";
 
 const LINKS = [
@@ -49,6 +49,7 @@ export default function RootLayout(props: ParentProps) {
 					"-translate-y-3": isGame() && hidden(),
 					"absolute inset-x-0 top-0 z-30": isGame(),
 				}}
+				style={arenaVars()}
 				inert={hidden()}
 			>
 				<a
