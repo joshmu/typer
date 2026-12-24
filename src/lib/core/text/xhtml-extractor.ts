@@ -1,3 +1,5 @@
+import { normalizeText } from "./normalizer";
+
 /**
  * Extract clean plain text from Standard Ebooks chapter XHTML.
  *
@@ -32,7 +34,7 @@ export function extractTextFromXHTML(xhtml: string): string {
 	}
 
 	const raw = paragraphs.join(" ");
-	return normalizeBookText(raw);
+	return normalizeText(raw);
 }
 
 /**
@@ -65,32 +67,4 @@ export function extractChapterTitle(xhtml: string): string {
  */
 function stripTags(html: string): string {
 	return html.replace(/<[^>]+>/g, "");
-}
-
-/**
- * Normalize text extracted from XHTML for typing practice:
- * - Smart quotes → straight quotes
- * - Em dashes → --
- * - Word joiners and zero-width spaces removed
- * - Multiple whitespace collapsed
- */
-function normalizeBookText(text: string): string {
-	return (
-		text
-			// Smart double quotes → straight
-			.replace(/[\u201C\u201D\u201E\u201F]/g, '"')
-			// Smart single quotes / apostrophes → straight
-			.replace(/[\u2018\u2019\u201A\u201B]/g, "'")
-			// Em dash (with optional word joiners) → --
-			.replace(/[\u2060]?\u2014[\u2060]?/g, "--")
-			// En dash → -
-			.replace(/\u2013/g, "-")
-			// Ellipsis character → ...
-			.replace(/\u2026/g, "...")
-			// Remove word joiners and zero-width spaces
-			.replace(/[\u2060\u200B\uFEFF]/g, "")
-			// Collapse multiple spaces/whitespace
-			.replace(/\s+/g, " ")
-			.trim()
-	);
 }

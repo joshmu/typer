@@ -1,4 +1,14 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures/se-stub";
+
+/** Loads `text` as a custom test, focused and ready to type. */
+async function startCustom(page: Page, text: string) {
+	await page.goto("/");
+	await page.getByRole("button", { name: "custom", exact: true }).click();
+	await page.getByTestId("text-input").fill(text);
+	await page.getByTestId("start-button").click();
+	await expect(page.getByTestId("typing-test")).toBeFocused();
+}
 
 test("full typing flow: paste text → type → see results", async ({ page }) => {
 	await page.goto("/");
@@ -197,4 +207,12 @@ test("the hidden mode selector is out of the tab order while typing", async ({
 			.getByTestId("text-display")
 			.locator('[class*="text-correct"], [class*="text-error"]'),
 	).toHaveCount(1);
+});
+
+test("pasted curly quotes and dashes type with plain keys", async ({
+	page,
+}) => {
+	await startCustom(page, "It’s “ok” — a–b…");
+	await page.keyboard.type('It\'s "ok" -- a-b...');
+	await expect(page.getByTestId("stat-accuracy")).toHaveText("100%");
 });
