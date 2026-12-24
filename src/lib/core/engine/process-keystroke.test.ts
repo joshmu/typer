@@ -128,6 +128,22 @@ describe("processKeystroke", () => {
 		});
 	});
 
+	describe("typing keys", () => {
+		it.each(["F", "f", "1", "é", "😀"])("types the character %s", (key) => {
+			const next = processKeystroke(createTypingState(`${key}a`), key, 1000);
+			expect(next.words[0].characters[0].status).toBe("correct");
+			expect(next.currentCharIndex).toBe(1);
+		});
+
+		it.each(["F5", "F12", "Enter", "Delete", "Dead", "AudioVolumeUp"])(
+			"ignores the named key %s",
+			(key) => {
+				const state = createTypingState("abc");
+				expect(processKeystroke(state, key, 1000)).toEqual(state);
+			},
+		);
+	});
+
 	describe("ignored keys", () => {
 		it("ignores modifier keys", () => {
 			const state = createTypingState("abc");

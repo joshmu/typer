@@ -1,35 +1,14 @@
 import { isCharMatch } from "../text/char-match";
 import type { CharacterState, KeyOutcome, TypingState } from "../types";
 
-const IGNORED_KEYS = new Set([
-	"Shift",
-	"Control",
-	"Alt",
-	"Meta",
-	"CapsLock",
-	"Tab",
-	"Escape",
-	"Enter",
-	"ArrowUp",
-	"ArrowDown",
-	"ArrowLeft",
-	"ArrowRight",
-	"Home",
-	"End",
-	"PageUp",
-	"PageDown",
-	"Insert",
-	"Delete",
-	"NumLock",
-	"ScrollLock",
-	"Pause",
-	"ContextMenu",
-]);
-
 const AUTO_ADVANCE_MISTAKE_THRESHOLD = 5;
 
-function isIgnoredKey(key: string): boolean {
-	return IGNORED_KEYS.has(key) || key.startsWith("F");
+/**
+ * Whether a `KeyboardEvent.key` is one character. Every other key has a name
+ * of two or more ("F5", "Enter", "Dead"), so nothing has to be listed.
+ */
+export function isCharacterKey(key: string): boolean {
+	return key.length === 1 || (key.codePointAt(0) ?? 0) > 0xffff;
 }
 
 /**
@@ -69,10 +48,10 @@ export function applyKeystroke(
 	key: string,
 	timestamp: number,
 ): KeyOutcome {
-	if (isIgnoredKey(key)) return null;
 	if (state.endTime !== null) return null;
 
 	if (key === "Backspace") return handleBackspace(state) ? "backspace" : null;
+	if (!isCharacterKey(key)) return null;
 
 	const char =
 		state.words[state.currentWordIndex]?.characters[state.currentCharIndex];

@@ -1,6 +1,7 @@
 import { createMemo, createSignal, onCleanup, onMount, Show } from "solid-js";
 import { createStore, produce } from "solid-js/store";
 import { calculateAccuracy, calculateWPM } from "@/lib/core/calc";
+import { isCharacterKey } from "@/lib/core/engine/process-keystroke";
 import {
 	createTypingSession,
 	initTypingState,
@@ -117,7 +118,7 @@ export default function TypingTest(props: TypingTestProps) {
 		if (e.ctrlKey || e.metaKey || e.altKey) return;
 
 		// Prevent default for typing keys
-		if (key.length === 1 || key === "Backspace") {
+		if (isCharacterKey(key) || key === "Backspace") {
 			e.preventDefault();
 		}
 
