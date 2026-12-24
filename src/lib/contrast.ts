@@ -19,3 +19,15 @@ export function contrastRatio(a: string, b: string): number {
 	const lb = relativeLuminance(b);
 	return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
+
+/** A #rrggbb colour laid over another at an alpha, as the browser paints it. */
+export function mixHex(over: string, under: string, alpha: number): string {
+	const channels = [1, 3, 5].map((i) => {
+		const a = Number.parseInt(over.slice(i, i + 2), 16);
+		const b = Number.parseInt(under.slice(i, i + 2), 16);
+		return Math.round(a * alpha + b * (1 - alpha))
+			.toString(16)
+			.padStart(2, "0");
+	});
+	return `#${channels.join("")}`;
+}

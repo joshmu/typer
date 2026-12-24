@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contrastRatio, relativeLuminance } from "./contrast";
+import { contrastRatio, mixHex, relativeLuminance } from "./contrast";
 
 describe("contrastRatio", () => {
 	it("is 21 for black on white and 1 for a colour on itself", () => {
@@ -23,5 +23,13 @@ describe("relativeLuminance", () => {
 	it("spans 0 to 1", () => {
 		expect(relativeLuminance("#000000")).toBe(0);
 		expect(relativeLuminance("#ffffff")).toBeCloseTo(1, 10);
+	});
+});
+
+describe("mixHex", () => {
+	it("lays a colour over another at an alpha", () => {
+		expect(mixHex("#ffffff", "#000000", 0.5)).toBe("#808080");
+		expect(mixHex("#ff0000", "#0000ff", 0)).toBe("#0000ff");
+		expect(mixHex("#ff0000", "#0000ff", 1)).toBe("#ff0000");
 	});
 });

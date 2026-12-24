@@ -393,7 +393,7 @@ export default function ResultsScreen(props: ResultsScreenProps) {
 						<Show when={insights}>
 							{(i) => (
 								<>
-									<span class="text-text-sub/50" aria-hidden="true">
+									<span class="text-text-sub" aria-hidden="true">
 										·
 									</span>
 									<span data-testid="result-mode">{modeLabel(i().mode)}</span>
@@ -585,7 +585,7 @@ export default function ResultsScreen(props: ResultsScreenProps) {
 							<span aria-live="polite">{COPY_LABELS[copyState()]}</span>
 						</button>
 					</div>
-					<span class="text-xs text-text-sub/70">
+					<span class="text-xs text-text-sub">
 						<kbd class="rounded bg-bg-secondary px-1.5 py-0.5 text-[10px] text-text-sub">
 							Tab
 						</kbd>

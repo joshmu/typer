@@ -95,7 +95,7 @@ export default function RootLayout(props: ParentProps) {
 			>
 				<a
 					href="/about"
-					class="font-display text-xs tracking-wide text-text-sub/70 no-underline transition-colors hover:text-text"
+					class="font-display text-xs tracking-wide text-text-sub no-underline transition-colors hover:text-text"
 					classList={{ "text-text": location.pathname === "/about" }}
 					aria-current={current("/about")}
 				>

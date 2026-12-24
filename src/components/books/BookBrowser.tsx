@@ -241,7 +241,7 @@ export default function BookBrowser(props: BookBrowserProps) {
 					placeholder={compact() ? "Search books" : "Search by title or author"}
 					autocomplete="off"
 					spellcheck={false}
-					class="h-12 w-full rounded-xl bg-bg-secondary pr-11 pl-11 text-text ring-1 ring-text/10 outline-none transition-[box-shadow,background-color] placeholder:text-text-sub/80 focus:ring-2 focus:ring-primary/60 [&::-webkit-search-cancel-button]:appearance-none"
+					class="h-12 w-full rounded-xl bg-bg-secondary pr-11 pl-11 text-text ring-1 ring-text/10 outline-none transition-[box-shadow,background-color] placeholder:text-text-sub focus:ring-2 focus:ring-primary/60 [&::-webkit-search-cancel-button]:appearance-none"
 					value={searchQuery()}
 					onInput={(e) => handleSearch(e.currentTarget.value)}
 					onKeyDown={(e) => {
@@ -468,7 +468,7 @@ function EmptyState(props: {
 		<div class="flex flex-col items-center rounded-xl px-6 py-16 text-center ring-1 ring-text/10 ring-inset">
 			<svg
 				viewBox="0 0 24 24"
-				class="mb-4 size-8 text-text-sub/70"
+				class="mb-4 size-8 text-text-sub"
 				fill="none"
 				stroke="currentColor"
 				stroke-width="1.5"
@@ -553,7 +553,7 @@ function ErrorState(props: {
 				<RetryIcon spinning={props.retrying} />
 				{props.retrying ? "Trying again" : "Try again"}
 			</button>
-			<p class="mt-6 text-xs text-text-sub/70">
+			<p class="mt-6 text-xs text-text-sub">
 				Books come from Standard Ebooks, a free public-domain library.
 			</p>
 		</div>
