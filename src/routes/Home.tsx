@@ -213,6 +213,8 @@ export default function Home() {
 								mode={test.mode}
 								stopOnError={prefs.stopOnError}
 								onComplete={(state) => session.complete(state)}
+								onRestart={redo}
+								onAbandon={(state) => session.abandon(state)}
 								feed={session.feed() ?? undefined}
 							/>
 						</Stage>

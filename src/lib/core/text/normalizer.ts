@@ -1,11 +1,27 @@
 import type { CharacterState, WordState } from "../types";
 
 /**
- * Normalize raw text for typing tests.
- * Collapses whitespace, trims, and optionally truncates at word boundary.
+ * Swap typographic characters no plain key types for the ones that do: curly
+ * quotes, dashes (an em dash becomes --) and ellipses. Invisible characters
+ * (soft hyphens, zero-width spaces, word joiners) are dropped.
+ */
+function toPlainKeys(text: string): string {
+	return text
+		.replace(/[\u201C-\u201F]/g, '"')
+		.replace(/[\u2018-\u201B]/g, "'")
+		.replace(/\u2014/g, "--")
+		.replace(/[\u2010\u2011\u2013]/g, "-")
+		.replace(/\u2026/g, "...")
+		.replace(/[\u00AD\u200B\u2060\uFEFF]/g, "");
+}
+
+/**
+ * Normalize raw text for typing, pasted or from a book: plain-key characters,
+ * whitespace (non-breaking included) collapsed and trimmed, and optionally
+ * truncated at a word boundary.
  */
 export function normalizeText(text: string, maxLength?: number): string {
-	let result = text.replace(/\s+/g, " ").trim();
+	let result = toPlainKeys(text).replace(/\s+/g, " ").trim();
 
 	if (maxLength !== undefined && result.length > maxLength) {
 		const truncated = result.slice(0, maxLength);
@@ -34,6 +50,7 @@ export function textToWords(text: string): WordState[] {
 		const wordText = isLast ? word : `${word} `;
 		return {
 			characters: textToCharacters(wordText),
+			extra: 0,
 			isActive: false,
 		};
 	});

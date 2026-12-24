@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js";
+import { createSignal, onMount } from "solid-js";
 
 interface TextInputModalProps {
 	onSubmit: (text: string) => void;
@@ -6,6 +6,10 @@ interface TextInputModalProps {
 
 export default function TextInputModal(props: TextInputModalProps) {
 	const [text, setText] = createSignal("");
+	let inputRef!: HTMLTextAreaElement;
+
+	// The autofocus attribute only works for elements in the page as it loads
+	onMount(() => inputRef.focus());
 
 	function handleSubmit(e: Event) {
 		e.preventDefault();
@@ -22,11 +26,11 @@ export default function TextInputModal(props: TextInputModalProps) {
 			</h2>
 			<form onSubmit={handleSubmit} class="w-full flex flex-col gap-4">
 				<textarea
+					ref={inputRef}
 					class="w-full h-40 bg-bg-secondary text-text border border-text-sub/20 rounded-lg p-4 font-mono text-sm resize-none focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
 					placeholder="Paste or type your text here..."
 					value={text()}
 					onInput={(e) => setText(e.currentTarget.value)}
-					autofocus
 					data-testid="text-input"
 				/>
 				<button

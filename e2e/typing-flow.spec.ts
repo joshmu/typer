@@ -1,4 +1,14 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures/se-stub";
+
+/** Loads `text` as a custom test, focused and ready to type. */
+async function startCustom(page: Page, text: string) {
+	await page.goto("/");
+	await page.getByRole("button", { name: "custom", exact: true }).click();
+	await page.getByTestId("text-input").fill(text);
+	await page.getByTestId("start-button").click();
+	await expect(page.getByTestId("typing-test")).toBeFocused();
+}
 
 test("full typing flow: paste text → type → see results", async ({ page }) => {
 	await page.goto("/");
@@ -197,4 +207,124 @@ test("the hidden mode selector is out of the tab order while typing", async ({
 			.getByTestId("text-display")
 			.locator('[class*="text-correct"], [class*="text-error"]'),
 	).toHaveCount(1);
+});
+
+test("pasted curly quotes and dashes type with plain keys", async ({
+	page,
+}) => {
+	await startCustom(page, "It’s “ok” — a–b…");
+	await page.keyboard.type('It\'s "ok" -- a-b...');
+	await expect(page.getByTestId("stat-accuracy")).toHaveText("100%");
+});
+
+const wordSpans = (page: Page) =>
+	page.locator('[data-testid="text-display"] > div > span');
+
+/** Left and top of every letter, to prove a slip moves nothing. */
+const letterPositions = (page: Page) =>
+	wordSpans(page).evaluateAll((words) =>
+		words.flatMap((word) =>
+			Array.from(word.children, (c) => {
+				const el = c as HTMLElement;
+				return [el.offsetLeft, el.offsetTop, el.offsetWidth];
+			}),
+		),
+	);
+
+for (const stopOnError of ["letter", "off"]) {
+	test(`one dropped and one doubled letter cost a word each (stop on error: ${stopOnError})`, async ({
+		page,
+	}) => {
+		await page.addInitScript((value) => {
+			localStorage.setItem(
+				"typer-preferences",
+				JSON.stringify({ stopOnError: value }),
+			);
+		}, stopOnError);
+		await startCustom(page, "the quick brown fox jumps");
+		await page.keyboard.type("the quck brownn fox jumps");
+
+		await expect(page.getByTestId("stat-accuracy")).toBeVisible();
+		const count = (label: string) =>
+			page
+				.locator(".breakdown-item", { hasText: label })
+				.locator(".breakdown-count");
+		await expect(count("missed")).not.toHaveAttribute("data-count", "0");
+		await expect(count("extra")).toHaveAttribute("data-count", "1");
+		const accuracy = await page.getByTestId("stat-accuracy").textContent();
+		expect(Number.parseInt(accuracy ?? "0", 10)).toBeGreaterThanOrEqual(80);
+	});
+}
+
+test("skipped and extra letters show without moving the text", async ({
+	page,
+}) => {
+	await startCustom(page, "the quick brown fox jumps");
+	const before = await letterPositions(page);
+	const letters = (word: number) => wordSpans(page).nth(word).locator("span");
+
+	await page.keyboard.type("thexx");
+	const space = letters(0).nth(3);
+	await expect(space).toHaveClass(/char-extra/);
+	await expect(wordSpans(page).nth(0)).toHaveAttribute(
+		"data-word-active",
+		"true",
+	);
+
+	await page.keyboard.type(" qu ");
+	await expect(space).toHaveClass(/char-extra/);
+	await expect(letters(1).nth(2)).toHaveClass(/char-missed/);
+	await expect(letters(1).nth(4)).toHaveClass(/char-missed/);
+	await expect(wordSpans(page).nth(2)).toHaveAttribute(
+		"data-word-active",
+		"true",
+	);
+	// a word that took a miss is offset while it shakes
+	await expect(page.locator(".word-miss")).toHaveCount(0);
+	expect(await letterPositions(page)).toEqual(before);
+
+	// Backspace returns to where the word was left
+	await page.keyboard.press("Backspace");
+	await expect(letters(1).nth(2)).toHaveClass(/text-text-pending/);
+	await page.keyboard.type("ick ");
+	await expect(letters(1).nth(2)).toHaveClass(/text-correct/);
+});
+
+test("typing past the end of a timed test does not scroll the results", async ({
+	page,
+}) => {
+	// short enough that the results scroll
+	await page.setViewportSize({ width: 1440, height: 500 });
+	await page.clock.install();
+	await page.goto("/");
+	await expect(page.getByTestId("typing-test")).toBeFocused();
+	await page.keyboard.type("t");
+	await page.clock.fastForward(30_000);
+	await page.keyboard.type(" and on ");
+	await expect(page.getByTestId("stat-accuracy")).toBeVisible();
+	await page.keyboard.type(" and on ");
+	await page.waitForTimeout(400);
+	expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+	// a keyboard user can restart straight away
+	await page.keyboard.press("Tab");
+	await expect(page.getByRole("button", { name: "Redo" })).toBeFocused();
+	await page.keyboard.press("Space");
+	await expect(page.getByTestId("typing-test")).toBeFocused();
+	await page.keyboard.type("x");
+	await expect(page.getByTestId("mode-selector")).toHaveAttribute("inert", "");
+});
+
+test("Space scrolls the results again a moment after the end", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1440, height: 500 });
+	await startCustom(page, "ab");
+	await page.keyboard.type("ab");
+	await expect(page.getByTestId("stat-accuracy")).toBeVisible();
+	await page.waitForTimeout(1200);
+	await page.keyboard.press("Space");
+	await expect
+		.poll(() => page.evaluate(() => window.scrollY))
+		.toBeGreaterThan(0);
 });

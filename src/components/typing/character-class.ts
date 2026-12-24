@@ -16,7 +16,7 @@ export function characterClass(status: string, mistakeCount: number): string {
 		case "extra":
 			return "text-error char-extra";
 		case "missed":
-			return "text-error opacity-50";
+			return "text-error char-missed";
 		default:
 			return "text-text-pending";
 	}

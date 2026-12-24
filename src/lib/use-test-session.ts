@@ -5,7 +5,10 @@ import {
 	type BookReader,
 	countCompletedWords,
 } from "@/lib/core/engine/book-reader";
-import { completeTest } from "@/lib/core/engine/complete-test";
+import {
+	type CompletedTestPayload,
+	completeTest,
+} from "@/lib/core/engine/complete-test";
 import { deriveResultInsights } from "@/lib/core/engine/result-insights";
 import {
 	applyBookSelection,
@@ -24,6 +27,7 @@ import type { BookProgress, CachedBook } from "@/lib/core/types/book";
 import { isAppError } from "@/lib/core/types/errors";
 import {
 	recordCompletion as defaultRecordCompletion,
+	saveBookProgress as defaultSaveBookProgress,
 	toTypingResult,
 } from "@/lib/history";
 import { DEFAULT_MODE } from "@/lib/last-mode";
@@ -45,6 +49,7 @@ export interface UseTestSessionOptions {
 		fetchAndCacheBook: typeof defaultFetchAndCacheBook;
 		loadWordList: typeof defaultLoadWordList;
 		recordCompletion: typeof defaultRecordCompletion;
+		saveBookProgress: typeof defaultSaveBookProgress;
 		exitTyping: typeof defaultExitTyping;
 	}>;
 }
@@ -68,12 +73,16 @@ export interface TestSession {
 	/** Opens an already cached book at its committed position. */
 	openBook: (book: CachedBook, progress?: BookProgress) => void;
 	complete: (state: TypingState) => void;
+	/** A run left before its end: no result, but a book keeps its place. */
+	abandon: (state: TypingState) => void;
 	redo: () => void;
 }
 
 export function useTestSession(options: UseTestSessionOptions): TestSession {
 	const fetchBook = options.deps?.fetchAndCacheBook ?? defaultFetchAndCacheBook;
 	const record = options.deps?.recordCompletion ?? defaultRecordCompletion;
+	const saveProgress =
+		options.deps?.saveBookProgress ?? defaultSaveBookProgress;
 	const loadWordList = options.deps?.loadWordList ?? defaultLoadWordList;
 	const exitTyping = options.deps?.exitTyping ?? defaultExitTyping;
 
@@ -171,21 +180,37 @@ export function useTestSession(options: UseTestSessionOptions): TestSession {
 		);
 	}
 
+	/** The book progress a run adds, or undefined outside book mode. */
+	function commitBook(
+		state: TypingState,
+		{ result: { elapsed, wpm }, charCount }: CompletedTestPayload,
+		now: number,
+	): Omit<BookProgress, "id"> | undefined {
+		if (state.mode.type !== "book") return undefined;
+		return bookReader()?.commit(countCompletedWords(state), {
+			charCount,
+			elapsedMs: elapsed,
+			wpm,
+			now,
+		});
+	}
+
+	function abandon(state: TypingState): void {
+		if (countCompletedWords(state) === 0) return;
+		const now = Date.now();
+		const ended = { ...state, endTime: now };
+		const draft = commitBook(ended, completeTest(ended), now);
+		if (!draft) return;
+		void saveProgress(draft).catch((err: unknown) => {
+			console.error("Failed to save the book progress:", err);
+		});
+	}
+
 	function complete(state: TypingState): void {
 		const completed = completeTest(state);
-		const { result: testResult, charCount } = completed;
+		const { result: testResult } = completed;
 		const now = Date.now();
-
-		let draft: Omit<BookProgress, "id"> | undefined;
-		const reader = bookReader();
-		if (state.mode.type === "book" && reader) {
-			draft = reader.commit(countCompletedWords(state), {
-				charCount,
-				elapsedMs: testResult.elapsed,
-				wpm: testResult.wpm,
-				now,
-			});
-		}
+		const draft = commitBook(state, completed, now);
 
 		const request = ++latestStart;
 		let failed = false;
@@ -234,6 +259,7 @@ export function useTestSession(options: UseTestSessionOptions): TestSession {
 		selectBook,
 		openBook,
 		complete,
+		abandon,
 		redo,
 	};
 }

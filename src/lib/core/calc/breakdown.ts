@@ -3,30 +3,25 @@ import type { TypingState } from "../types";
 export interface CharBreakdown {
 	correct: number;
 	incorrect: number;
-	/** Characters the user skipped: left untyped in text behind the cursor. */
+	/** Letters an early Space skipped. */
 	missed: number;
+	/** Letters typed where a space belongs and left there. */
 	extra: number;
-	/** Characters the test covered: the four counts above, not untyped text ahead. */
+	/** The four counts above, not untyped text ahead. */
 	total: number;
 }
 
-type Cursor = Pick<
-	TypingState,
-	"words" | "currentWordIndex" | "currentCharIndex"
->;
-
 export function calculateCharBreakdown({
 	words,
-	currentWordIndex,
-	currentCharIndex,
-}: Cursor): CharBreakdown {
+}: Pick<TypingState, "words">): CharBreakdown {
 	let correct = 0;
 	let incorrect = 0;
 	let missed = 0;
 	let extra = 0;
 
-	words.forEach((word, w) => {
-		word.characters.forEach((char, c) => {
+	for (const word of words) {
+		extra += word.extra;
+		for (const char of word.characters) {
 			switch (char.status) {
 				case "correct":
 					correct++;
@@ -34,22 +29,12 @@ export function calculateCharBreakdown({
 				case "incorrect":
 					incorrect++;
 					break;
-				case "extra":
-					extra++;
-					break;
 				case "missed":
 					missed++;
 					break;
-				case "pending": {
-					const passed =
-						w < currentWordIndex ||
-						(w === currentWordIndex && c < currentCharIndex);
-					if (passed) missed++;
-					break;
-				}
 			}
-		});
-	});
+		}
+	}
 
 	return {
 		correct,

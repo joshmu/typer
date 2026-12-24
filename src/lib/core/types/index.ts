@@ -1,9 +1,5 @@
-export type CharacterStatus =
-	| "pending"
-	| "correct"
-	| "incorrect"
-	| "extra"
-	| "missed";
+/** "missed": left untyped when Space ended the word early. */
+export type CharacterStatus = "pending" | "correct" | "incorrect" | "missed";
 
 /** What a keystroke did; null when it changed nothing. */
 export type KeyOutcome = "correct" | "incorrect" | "backspace" | null;
@@ -18,6 +14,11 @@ export interface CharacterState {
 
 export interface WordState {
 	characters: CharacterState[];
+	/**
+	 * Letters typed where the space after the word belongs, until erased. Only
+	 * counted: they have no place in the text, so the layout never changes.
+	 */
+	extra: number;
 	isActive: boolean;
 }
 

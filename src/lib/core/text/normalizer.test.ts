@@ -34,6 +34,23 @@ describe("normalizeText", () => {
 		expect(normalizeText("café résumé")).toBe("café résumé");
 	});
 
+	it.each([
+		["curly double quotes", "\u201Cok\u201D \u201Ela\u201F", '"ok" "la"'],
+		["curly single quotes", "It\u2019s \u2018ok\u2019", "It's 'ok'"],
+		["an em dash", "yes\u2014no \u2014 maybe", "yes--no -- maybe"],
+		["an en dash", "1\u20132", "1-2"],
+		["a non-breaking hyphen", "e\u2011mail", "e-mail"],
+		["an ellipsis", "wait\u2026", "wait..."],
+		["non-breaking spaces", "a\u00A0b \u202Fc", "a b c"],
+		[
+			"invisible characters",
+			"soft\u00ADhy\u200Bphen\u2060\uFEFF",
+			"softhyphen",
+		],
+	])("turns %s into plain keys", (_, text, plain) => {
+		expect(normalizeText(text)).toBe(plain);
+	});
+
 	it("enforces character limit", () => {
 		const long = "a".repeat(2000);
 		const result = normalizeText(long, 100);

@@ -24,6 +24,7 @@ export function createWordState(
 ): WordState {
 	return {
 		characters: [...text].map((ch) => createCharState({ expected: ch })),
+		extra: 0,
 		isActive: false,
 		...overrides,
 	};
