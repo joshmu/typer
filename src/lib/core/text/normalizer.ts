@@ -50,6 +50,7 @@ export function textToWords(text: string): WordState[] {
 		const wordText = isLast ? word : `${word} `;
 		return {
 			characters: textToCharacters(wordText),
+			extra: 0,
 			isActive: false,
 		};
 	});

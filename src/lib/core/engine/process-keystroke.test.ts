@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createTypingState } from "../types/test-fixtures";
+import type { StopOnError, TestMode, TypingState } from "../types";
+import { createTestConfig, createTypingState } from "../types/test-fixtures";
 import { applyKeystroke, processKeystroke } from "./process-keystroke";
 
 describe("processKeystroke", () => {
@@ -332,6 +333,216 @@ describe("processKeystroke", () => {
 			expect(state.words[0].characters[0].mistakeCount).toBe(0);
 			expect(state.words[0].characters[1].mistakeCount).toBe(0);
 		});
+	});
+});
+
+/** Applies `keys`, where "<" is a Backspace, one ms apart from 1000. */
+function press(state: TypingState, keys: string, from = 1000) {
+	return [...keys].map((k, i) =>
+		applyKeystroke(state, k === "<" ? "Backspace" : k, from + i),
+	);
+}
+
+const statuses = (state: TypingState, word: number) =>
+	state.words[word].characters.map((c) => c.status);
+
+describe.each<StopOnError>(["off", "letter"])(
+	"Space partway through a word (stop on error: %s)",
+	(stopOnError) => {
+		const start = (text: string, mode?: TestMode) =>
+			createTypingState(text, {
+				config: createTestConfig({ stopOnError }),
+				...(mode && { mode }),
+			});
+
+		it("marks the untyped letters missed and moves to the next word", () => {
+			const state = start("quick fox");
+			expect(press(state, "qu ").at(-1)).toBe("incorrect");
+
+			expect(statuses(state, 0)).toEqual([
+				"correct",
+				"correct",
+				"missed",
+				"missed",
+				"missed",
+				"incorrect",
+			]);
+			expect(state.currentWordIndex).toBe(1);
+			expect(state.currentCharIndex).toBe(0);
+			expect(state.words[0].isActive).toBe(false);
+			expect(state.words[1].isActive).toBe(true);
+		});
+
+		it("counts as one wrong keystroke however many letters it skips", () => {
+			const state = start("quick fox");
+			press(state, "q ");
+			expect(state.keystrokes).toEqual({ correct: 1, incorrect: 1 });
+			expect(state.activity.errors).toEqual([1]);
+		});
+
+		it("does nothing with no letter typed in the word", () => {
+			const state = start("ab cd");
+			expect(press(state, " ")).toEqual([null]);
+			expect(state.startTime).toBeNull();
+
+			press(state, "ab  ");
+			expect(state.currentWordIndex).toBe(1);
+			expect(state.currentCharIndex).toBe(0);
+			expect(state.keystrokes).toEqual({ correct: 3, incorrect: 0 });
+		});
+
+		it("does nothing once the word's letters are all erased", () => {
+			const state = start("ab cd");
+			expect(press(state, "a< ").at(-1)).toBeNull();
+			expect(state.currentWordIndex).toBe(0);
+		});
+
+		it("gets a dropped letter back in step by the next word", () => {
+			const state = start("the quick brown fox");
+			press(state, "the quck brown fox");
+			expect(state.endTime).not.toBeNull();
+			for (const word of [0, 2, 3]) {
+				expect(statuses(state, word).every((s) => s === "correct")).toBe(true);
+			}
+		});
+
+		it("ends the test on the last word", () => {
+			const state = start("ab quick");
+			press(state, "ab q ");
+			expect(state.endTime).toBe(1004);
+			expect(statuses(state, 1)).toEqual([
+				"correct",
+				"missed",
+				"missed",
+				"missed",
+				"missed",
+			]);
+		});
+
+		it("waits for the limit on a time test's last word", () => {
+			const state = start("quick", { type: "time", seconds: 30 });
+			press(state, "q ");
+			expect(state.endTime).toBeNull();
+			expect(state.currentCharIndex).toBe(5);
+			press(state, "<");
+			expect(state.currentCharIndex).toBe(1);
+			expect(statuses(state, 0).slice(1)).not.toContain("missed");
+		});
+
+		it("Backspace returns to where the word was left", () => {
+			const state = start("quick fox");
+			press(state, "qu <");
+			expect(state.currentWordIndex).toBe(0);
+			expect(state.currentCharIndex).toBe(2);
+			expect(statuses(state, 0).slice(2)).toEqual(Array(4).fill("pending"));
+			expect(state.words[0].isActive).toBe(true);
+			expect(state.words[1].isActive).toBe(false);
+
+			press(state, "ick ");
+			expect(statuses(state, 0)).toEqual(Array(6).fill("correct"));
+			expect(state.currentWordIndex).toBe(1);
+			expect(state.keystrokes.incorrect).toBe(1);
+		});
+	},
+);
+
+describe("Space partway through a word, by stop on error", () => {
+	it("letter: skips from a letter held on a mistake, which is missed too", () => {
+		const state = createTypingState("quick fox");
+		state.config.stopOnError = "letter";
+		press(state, "x ");
+		expect(statuses(state, 0)).toEqual([
+			...Array(5).fill("missed"),
+			"incorrect",
+		]);
+		expect(state.currentWordIndex).toBe(1);
+
+		press(state, "<");
+		expect(state.currentCharIndex).toBe(0);
+		expect(statuses(state, 0)).toEqual(Array(6).fill("pending"));
+	});
+
+	it("word: starts the unfinished word again", () => {
+		const state = createTypingState("quick fox");
+		state.config.stopOnError = "word";
+		expect(press(state, "qu ").at(-1)).toBe("incorrect");
+		expect(state.currentWordIndex).toBe(0);
+		expect(state.currentCharIndex).toBe(0);
+		expect(statuses(state, 0)).toEqual(Array(6).fill("pending"));
+		expect(state.keystrokes).toEqual({ correct: 2, incorrect: 1 });
+	});
+
+	it("word: starts an unfinished last word again rather than ending", () => {
+		const state = createTypingState("quick");
+		state.config.stopOnError = "word";
+		press(state, "qu ");
+		expect(state.endTime).toBeNull();
+		expect(state.currentCharIndex).toBe(0);
+	});
+});
+
+describe.each<StopOnError>(["off", "letter"])(
+	"letters typed where the space belongs (stop on error: %s)",
+	(stopOnError) => {
+		const start = (text: string) =>
+			createTypingState(text, { config: createTestConfig({ stopOnError }) });
+
+		it("hold the cursor at the space and count as extra", () => {
+			const state = start("ab cd");
+			const outcomes = press(state, "abxxxxxxx");
+			expect(outcomes.slice(2)).toEqual(Array(7).fill("incorrect"));
+			expect(state.currentWordIndex).toBe(0);
+			expect(state.currentCharIndex).toBe(2);
+			expect(state.words[0].extra).toBe(7);
+			expect(state.words[0].characters).toHaveLength(3);
+			expect(state.keystrokes).toEqual({ correct: 2, incorrect: 7 });
+		});
+
+		it("let the next Space move on, keeping the extras", () => {
+			const state = start("ab cd");
+			expect(press(state, "abb ").at(-1)).toBe("correct");
+			expect(state.currentWordIndex).toBe(1);
+			expect(state.words[0].extra).toBe(1);
+			expect(statuses(state, 0)).toEqual(Array(3).fill("correct"));
+		});
+
+		it("are erased one at a time by Backspace", () => {
+			const state = start("ab cd");
+			press(state, "abxy<");
+			expect(state.words[0].extra).toBe(1);
+			expect(state.currentCharIndex).toBe(2);
+			press(state, "<");
+			expect(state.words[0].extra).toBe(0);
+			expect(state.currentCharIndex).toBe(2);
+			press(state, "<");
+			expect(state.currentCharIndex).toBe(1);
+		});
+
+		it("are still there to erase after going back a word", () => {
+			const state = start("ab cd");
+			press(state, "abx <<");
+			expect(state.words[0].extra).toBe(0);
+			expect(state.currentWordIndex).toBe(0);
+			expect(state.currentCharIndex).toBe(2);
+		});
+	},
+);
+
+describe("letters typed where the space belongs, stop on error: word", () => {
+	it("make Space start the word again", () => {
+		const state = createTypingState("ab cd");
+		state.config.stopOnError = "word";
+		press(state, "abx ");
+		expect(state.currentWordIndex).toBe(0);
+		expect(state.currentCharIndex).toBe(0);
+		expect(state.words[0].extra).toBe(0);
+	});
+
+	it("can be erased, so Space moves on", () => {
+		const state = createTypingState("ab cd");
+		state.config.stopOnError = "word";
+		press(state, "abx< ");
+		expect(state.currentWordIndex).toBe(1);
 	});
 });
 

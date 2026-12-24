@@ -106,7 +106,7 @@ interface TypingState {
 interface CharacterState {
 	expected: string;
 	typed: string | null;
-	status: "pending" | "correct" | "incorrect" | "extra" | "missed";
+	status: "pending" | "correct" | "incorrect" | "missed";
 	mistakes: number;
 	timestamp: number | null;
 }
@@ -152,15 +152,23 @@ function calculateConsistency(perSecondWPM: number[]): number;
 function calculateCharBreakdown(state: TypingState): CharBreakdown;
 ```
 
+Space and word boundaries (`applyKeystroke`):
+
+- **Space partway through a word** ends it: the letters left are `missed`, the space is `incorrect`, and the cursor moves to the next word (or ends the test on the last word, in modes that end there). With nothing typed in the word it does nothing. Backspace from the next word returns to where the word was left.
+- **Letters typed where the space belongs** are counted in the word's `extra`. The cursor stays on the space, which is drawn struck through, and the next Space moves on. They are never rendered as letters, so the layout and caret positions do not change. Backspace erases them one at a time.
+- **Stop on error** `letter` holds the cursor on a wrong letter, but an early Space still ends the word, held letter included: holding it would put every later word out of step. `word` never leaves a word with a mistake in it, so an early Space, or a Space after extra letters, starts the word again.
+
+A slip that drops or adds a letter is therefore back in step by the next word.
+
 Result stats:
 
-- **Accuracy** is keystroke accuracy: correct character keys over all character keys, so a corrected typo still costs accuracy. It is rounded down, so any mistake keeps it below 100.
-- **Raw WPM** counts every character key, including ones later backspaced; **WPM** counts correct characters left in the text.
+- **Accuracy** is keystroke accuracy: correct character keys over all character keys, so a corrected typo still costs accuracy. It is rounded down, so any mistake keeps it below 100. An early Space is one wrong keystroke however many letters it skips, and each extra letter is one; missed letters were never pressed, so they do not count again.
+- **Raw WPM** counts every character key, including ones later backspaced; **WPM** counts correct characters left in the text, so missed letters, extra letters and an early Space earn none. The live stats use the same two functions.
 - **Per-second WPM** has one sample per second of the test's duration, idle seconds included, so the chart covers the whole test. Past 600 seconds (a zen or book run can stay open indefinitely) the series is bucketed to at most 600 samples, each the true rate over its bucket, with the bucket width kept as `sampleSeconds`; consistency is still computed per second, from the seconds that hold keys, without building the idle ones.
 - **Key activity** (`state.activity`) is counted as keys land: the last character key's time, and character keys and mistakes per second, stored only for seconds a key landed in (the idle zeros are filled in when the results are derived), so a key after a long pause is still O(1). Backspace and stop-on-error word resets do not erase it, so the raw and error chart lines, AFK and the idle tail all see keys whose characters were later erased.
 - **Consistency** is computed from correct-character WPM per second (Monkeytype uses raw). Time tests keep every second; tests ended by Esc or by the text running out drop the idle tail after the last character key.
 - **errorCount** (complete-test.ts) counts only uncorrected errors: incorrect and extra characters left in the text.
-- **Missed** characters are ones the user skipped: untyped characters behind the cursor. Text the user never reached is not counted, and the breakdown total is only the characters covered.
+- **Missed** characters are ones the user skipped: letters left untyped by an early Space. Text the user never reached is not counted, and the breakdown total is only the characters covered.
 
 ### Typing Session
 

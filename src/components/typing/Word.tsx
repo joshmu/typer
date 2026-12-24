@@ -23,6 +23,10 @@ export default function Word(props: WordProps) {
 				word.characters[i].mistakeCount,
 			);
 		}
+		// Extra letters have no place in the text; they show on the space
+		if (word.extra > 0) {
+			chars[word.characters.length - 1].className = characterClass("extra", 0);
+		}
 	});
 
 	return (
