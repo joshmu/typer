@@ -183,6 +183,8 @@ Result stats:
 
 A run can also be left before its end. Esc, or Tab then Enter, does what Redo does on the results: a fresh test in time, words and quote modes, and back to the text box in custom mode. In zen and book Esc finishes instead, and Tab then Enter does nothing. The header links stay usable while typing; the `type` link, already on its own page, acts as Esc. `TypingTest` reports a run removed before its end through `onAbandon`: it is never saved as a result, but a book keeps the reader's place (`saveBookProgress`).
 
+When a test ends, keys typed out of habit are swallowed until typing pauses for a second (src/lib/stray-keys.ts), so a Space does not scroll the results. Navigation keys and focused controls are unaffected.
+
 Every state change goes through the injected `write(mutate)` port. Engine functions mutate only the draft they are given, touching the current char, its word and the cursor, so a store applies each keystroke path-scoped.
 
 ### Character Matching — Diacritics Support

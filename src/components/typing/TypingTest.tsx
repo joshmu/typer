@@ -14,6 +14,7 @@ import type {
 } from "@/lib/core/types";
 import { keySoundFor } from "@/lib/key-sound";
 import { usePreferences } from "@/lib/preferences-context";
+import { allowStrayKeys, swallowStrayKeys } from "@/lib/stray-keys";
 import { bindEscape, setTypingActive } from "@/lib/typing-focus";
 import StatsBar from "./StatsBar";
 import TextDisplay, { type TextDisplayHandle } from "./TextDisplay";
@@ -84,6 +85,7 @@ export default function TypingTest(props: TypingTestProps) {
 		write: (mutate) => setState(produce(mutate)),
 		onComplete: (s) => {
 			stopTimers();
+			swallowStrayKeys(containerRef);
 			if (s.startTime !== null && s.endTime !== null) {
 				setElapsed(s.endTime - s.startTime);
 			}
@@ -165,6 +167,7 @@ export default function TypingTest(props: TypingTestProps) {
 	}
 
 	onMount(() => {
+		allowStrayKeys();
 		containerRef?.focus({ preventScroll: true });
 		const warm = setTimeout(() => keySound.warm(), 0);
 		onCleanup(() => clearTimeout(warm));
