@@ -1,9 +1,10 @@
 import type { TestMode } from "../types";
 
 /**
- * The least a run must cover to stand as a best. Under it WPM is noise: a
- * 21-character quote is a one-second burst. Set just below the shortest
- * ten-word test, so every words, time and longer quote test still counts.
+ * The least a words or quote test must cover to stand as a best. Under it WPM
+ * is noise: a 21-character quote is a one-second burst. Set just below the
+ * shortest ten-word test, so every words test still counts. A time test has no
+ * floor: it runs its full length, so few characters mean slow, not noise.
  */
 export const MIN_BEST_CHARS = 30;
 
@@ -22,12 +23,13 @@ export type UncountedReason = "afk" | "short" | "inaccurate";
  * is judged from the stored record, so old results follow the same rule.
  */
 export function uncountedReason(run: {
+	mode: string;
 	afk?: boolean;
 	charCount: number;
 	accuracy: number;
 }): UncountedReason | null {
 	if (run.afk) return "afk";
-	if (run.charCount < MIN_BEST_CHARS) return "short";
+	if (run.mode !== "time" && run.charCount < MIN_BEST_CHARS) return "short";
 	if (run.accuracy < MIN_BEST_ACCURACY) return "inaccurate";
 	return null;
 }

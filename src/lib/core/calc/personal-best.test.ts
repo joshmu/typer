@@ -9,7 +9,7 @@ import {
 } from "./personal-best";
 
 describe("uncountedReason", () => {
-	const run = { afk: false, charCount: 200, accuracy: 96 };
+	const run = { mode: "words", afk: false, charCount: 200, accuracy: 96 };
 
 	it("counts an ordinary run", () => {
 		expect(uncountedReason(run)).toBeNull();
@@ -22,15 +22,23 @@ describe("uncountedReason", () => {
 		expect(uncountedReason({ ...run, charCount: MIN_BEST_CHARS })).toBeNull();
 	});
 
+	it("counts a slow time test, which ran its full length", () => {
+		// 15 seconds at 22 wpm is 28 characters
+		const slow = { ...run, mode: "time", charCount: 28, accuracy: 100 };
+		expect(uncountedReason(slow)).toBeNull();
+		expect(uncountedReason({ ...slow, accuracy: 60 })).toBe("inaccurate");
+		expect(uncountedReason({ ...slow, afk: true })).toBe("afk");
+	});
+
 	it("does not count a run mashed out with most keys wrong", () => {
 		expect(uncountedReason({ ...run, accuracy: 71 })).toBe("inaccurate");
 		expect(uncountedReason({ ...run, accuracy: MIN_BEST_ACCURACY })).toBeNull();
 	});
 
 	it("names a run left idle first", () => {
-		expect(uncountedReason({ afk: true, charCount: 3, accuracy: 20 })).toBe(
-			"afk",
-		);
+		expect(
+			uncountedReason({ ...run, afk: true, charCount: 3, accuracy: 20 }),
+		).toBe("afk");
 	});
 
 	it("still counts every ten-word test", () => {

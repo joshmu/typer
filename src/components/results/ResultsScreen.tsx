@@ -182,6 +182,7 @@ export default function ResultsScreen(props: ResultsScreenProps) {
 	const uncounted =
 		insights && scope
 			? uncountedReason({
+					mode: insights.mode.type,
 					afk,
 					charCount: props.breakdown.total,
 					accuracy: result.accuracy,

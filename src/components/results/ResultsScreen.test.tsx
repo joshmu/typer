@@ -113,6 +113,15 @@ describe("ResultsScreen", () => {
 		expect(previousBest).not.toHaveBeenCalled();
 	});
 
+	it("compares a slow time test that typed few characters", async () => {
+		previousBest.mockResolvedValue(18);
+		const time = makeInsights({ mode: { type: "time", seconds: 15 } });
+		renderResults({ insights: time, accuracy: 100, chars: 28 });
+		await tick();
+		expect(screen.queryByText("Too short for a PB")).toBeNull();
+		expect(previousBest).toHaveBeenCalled();
+	});
+
 	it("shows no best for book, custom and zen results", async () => {
 		previousBest.mockResolvedValue(10);
 		for (const mode of [
