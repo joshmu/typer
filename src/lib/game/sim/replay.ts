@@ -7,8 +7,7 @@ import { type GameEvent, step } from "./step";
 // variant serializes as `{ tick, perk }` so fixtures round-trip the new event type
 // through plain JSON alongside the existing `{ tick, key }` keystrokes.
 export type LoggedEvent =
-	| { tick: number; key: string }
-	| { tick: number; perk: number };
+	{ tick: number; key: string } | { tick: number; perk: number };
 
 export type InputLog = {
 	seed: number;
