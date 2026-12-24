@@ -744,6 +744,62 @@ describe("useTestSession", () => {
 			dispose();
 		}));
 
+	describe("abandoning a run", () => {
+		async function abandon(mode: TestMode, wordsTyped: number) {
+			const words = Array.from({ length: 40 }, (_, i) => `w${i}`);
+			const saveBookProgress = vi.fn().mockResolvedValue(undefined);
+			const recordCompletion = vi.fn().mockResolvedValue(undefined);
+			await createRoot(async (dispose) => {
+				const session = useTestSession({
+					wordListSize: () => "200",
+					deps: {
+						fetchAndCacheBook: vi
+							.fn()
+							.mockResolvedValue(makeBook([makeChapter(0, words)])),
+						recordCompletion,
+						saveBookProgress,
+					},
+				});
+				if (mode.type === "book") await session.selectBook(mode.bookId);
+				else await session.startWithMode(mode);
+				const state = completedState(session.text() ?? "");
+				Object.assign(state, { mode, endTime: null });
+				state.currentWordIndex = wordsTyped;
+				session.abandon(state);
+				expect(session.result()).toBeNull();
+				dispose();
+			});
+			expect(recordCompletion).not.toHaveBeenCalled();
+			return saveBookProgress;
+		}
+		const book: TestMode = {
+			type: "book",
+			bookId: "author/book",
+			chapterIndex: 0,
+		};
+
+		it("keeps a book's place but saves no result", async () => {
+			const save = await abandon(book, 7);
+			expect(save).toHaveBeenCalledTimes(1);
+			expect(save.mock.calls[0][0]).toMatchObject({
+				bookId: "author/book",
+				wordOffset: 7,
+			});
+		});
+
+		it("saves nothing for a book left within its first word", async () => {
+			expect(await abandon(book, 0)).not.toHaveBeenCalled();
+		});
+
+		it.each<TestMode>([
+			{ type: "time", seconds: 30 },
+			{ type: "words", count: 10 },
+			{ type: "zen" },
+		])("saves nothing in $type mode", async (mode) => {
+			expect(await abandon(mode, 5)).not.toHaveBeenCalled();
+		});
+	});
+
 	it("redo in custom mode clears text", () =>
 		createRoot((dispose) => {
 			const session = useTestSession({ wordListSize: () => "200" });

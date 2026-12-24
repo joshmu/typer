@@ -83,6 +83,23 @@ describe("completeTest", () => {
 		expect(out.result.wpm).toBe(6); // 5 correct chars / 5 / (10s / 60)
 	});
 
+	it("scores an early Space as one wrong key and gives missed letters no WPM", () => {
+		const state = createTypingState("abcdef ghij", {
+			mode: { type: "time", seconds: 15 },
+		});
+		typeThenEnd(state, [..."a ghij"], 12_000);
+		const out = completeTest(state);
+		expect(out.result.breakdown).toMatchObject({
+			correct: 5,
+			incorrect: 1,
+			missed: 5,
+		});
+		expect(out.result.accuracy).toBe(83); // 5 of 6 character keys
+		expect(out.result.wpm).toBe(5); // 5 correct chars / 5 / (12s / 60)
+		expect(out.result.rawWpm).toBe(6);
+		expect(out.errorCount).toBe(1);
+	});
+
 	it("does not count text the user never reached as missed", () => {
 		const state = createTypingState("the quick brown fox jumps over", {
 			mode: { type: "time", seconds: 15 },

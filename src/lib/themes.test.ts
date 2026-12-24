@@ -158,6 +158,19 @@ describe("wrong characters", () => {
 	});
 });
 
+describe("skipped letters", () => {
+	const css = readFileSync(
+		join(import.meta.dirname, "../styles/app.css"),
+		"utf-8",
+	);
+
+	it("are not faded below the contrast check, and carry their own line", () => {
+		const rule = css.match(/\.char-missed\s*{([^}]*)}/)?.[1] ?? "";
+		expect(rule).toContain("text-decoration-style: dotted");
+		expect(rule).not.toContain("opacity");
+	});
+});
+
 describe("first paint", () => {
 	const css = readFileSync(
 		join(import.meta.dirname, "../styles/app.css"),

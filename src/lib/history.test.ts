@@ -5,7 +5,7 @@ import type { BookProgress } from "./core/types/book";
 import { DatabaseError } from "./core/types/errors";
 import { createTypingState } from "./core/types/test-fixtures";
 import { TyperDB, type TypingResult } from "./db";
-import { recordCompletion, toTypingResult } from "./history";
+import { recordCompletion, saveBookProgress, toTypingResult } from "./history";
 
 function makeResult(overrides?: Partial<TypingResult>): TypingResult {
 	return {
@@ -185,5 +185,20 @@ describe("toTypingResult", () => {
 		expect(
 			toTypingResult(quote, completeTest(quote), undefined, 0).option,
 		).toBe("long");
+	});
+});
+
+describe("saveBookProgress", () => {
+	it("moves a book's one progress record on without a result", async () => {
+		const db = new TyperDB(`Progress_${Date.now()}_${Math.random()}`);
+		await saveBookProgress(makeProgress(), db);
+		await saveBookProgress(makeProgress({ wordOffset: 25 }), db);
+
+		expect(await db.results.count()).toBe(0);
+		expect(await db.bookProgress.toArray()).toMatchObject([
+			{ bookId: "author/book", wordOffset: 25 },
+		]);
+		db.close();
+		await db.delete();
 	});
 });

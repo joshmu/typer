@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyKeystroke } from "../engine/process-keystroke";
-import { createCharState, createTypingState } from "../types/test-fixtures";
+import { createTypingState } from "../types/test-fixtures";
 import { calculateCharBreakdown } from "./breakdown";
 
 function typed(text: string, keys: string[]) {
@@ -51,40 +51,31 @@ describe("calculateCharBreakdown", () => {
 		});
 	});
 
-	// Forward-looking: the engine has no word skipping today, so this state is
-	// built by hand.
-	it("counts untyped characters in words already passed as missed", () => {
-		const state = createTypingState("abc de");
-		const [a, b, c, space] = state.words[0].characters;
-		Object.assign(a, { typed: "a", status: "correct" });
-		Object.assign(space, { typed: " ", status: "correct" });
-		expect(b.status).toBe("pending");
-		expect(c.status).toBe("pending");
-		state.words[0].isActive = false;
-		state.words[1].isActive = true;
-		state.currentWordIndex = 1;
-		state.currentCharIndex = 0;
-
-		const result = calculateCharBreakdown(state);
-		expect(result.missed).toBe(2);
-		expect(result.total).toBe(4);
+	it("counts the letters an early Space skipped as missed", () => {
+		const state = typed("abcd ef", ["a", " ", "e"]);
+		expect(calculateCharBreakdown(state)).toEqual({
+			correct: 2,
+			incorrect: 1,
+			missed: 3,
+			extra: 0,
+			total: 6,
+		});
 	});
 
-	it("counts characters marked missed and extra", () => {
-		const state = createTypingState("ab");
-		state.words[0].characters = [
-			createCharState({ expected: "a", typed: "a", status: "correct" }),
-			createCharState({ expected: "b", status: "missed" }),
-			createCharState({ expected: "", typed: "x", status: "extra" }),
-		];
-		state.currentCharIndex = 3;
+	it("counts letters typed where the space belongs as extra", () => {
+		const state = typed("ab cd", ["a", "b", "b", "x", " ", "c"]);
 		expect(calculateCharBreakdown(state)).toEqual({
-			correct: 1,
+			correct: 4,
 			incorrect: 0,
-			missed: 1,
-			extra: 1,
-			total: 3,
+			missed: 0,
+			extra: 2,
+			total: 6,
 		});
+	});
+
+	it("does not count extras that were erased", () => {
+		const state = typed("ab cd", ["a", "b", "x", "Backspace", " "]);
+		expect(calculateCharBreakdown(state)).toMatchObject({ extra: 0, total: 3 });
 	});
 
 	it("counts the whole text once every word is typed", () => {

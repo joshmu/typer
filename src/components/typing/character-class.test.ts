@@ -26,8 +26,8 @@ describe("characterClass", () => {
 			expect(characterClass("extra", 0)).toBe("text-error char-extra");
 		});
 
-		it("returns dimmed error for missed characters", () => {
-			expect(characterClass("missed", 0)).toBe("text-error opacity-50");
+		it("marks missed characters", () => {
+			expect(characterClass("missed", 0)).toBe("text-error char-missed");
 		});
 
 		it("returns text-text-pending for pending characters", () => {

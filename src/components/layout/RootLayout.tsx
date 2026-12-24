@@ -1,7 +1,7 @@
 import { useLocation } from "@solidjs/router";
 import { For, type ParentProps } from "solid-js";
 import { arenaVars, isRunLive } from "@/lib/game-chrome";
-import { isTypingActive } from "@/lib/typing-focus";
+import { escapeRun, isTypingActive } from "@/lib/typing-focus";
 
 const LINKS = [
 	{ href: "/", label: "type" },
@@ -35,7 +35,17 @@ export default function RootLayout(props: ParentProps) {
 	// /game is full-bleed: the header floats over the arena instead of taking
 	// layout space, and steps away entirely while a run is live
 	const isGame = () => location.pathname === "/game";
-	const hidden = () => isTypingActive() || (isGame() && isRunLive());
+	const hidden = () => isGame() && isRunLive();
+	// Mid-test the links stay usable but step back until reached for
+	const quiet =
+		"opacity-30 hover:opacity-100 focus-within:opacity-100 hover:duration-150";
+
+	/** Already on the typing page, its link would do nothing mid-test. */
+	function leaveRun(e: MouseEvent) {
+		const opensElsewhere = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
+		if (opensElsewhere || location.pathname !== "/") return;
+		escapeRun();
+	}
 
 	return (
 		<div
@@ -45,8 +55,8 @@ export default function RootLayout(props: ParentProps) {
 			<header
 				class="flex items-center justify-between px-4 py-4 transition-[opacity,translate] duration-500 motion-reduce:transition-none sm:px-8"
 				classList={{
-					"opacity-0 pointer-events-none": hidden(),
-					"-translate-y-3": isGame() && hidden(),
+					"opacity-0 pointer-events-none -translate-y-3": hidden(),
+					[quiet]: isTypingActive(),
 					"absolute inset-x-0 top-0 z-30": isGame(),
 				}}
 				style={arenaVars()}
@@ -54,6 +64,7 @@ export default function RootLayout(props: ParentProps) {
 			>
 				<a
 					href="/"
+					onClick={leaveRun}
 					class="font-display text-xl font-medium text-primary no-underline uppercase tracking-[0.15em]"
 				>
 					typer<span class="text-primary/50">_</span>
@@ -68,6 +79,7 @@ export default function RootLayout(props: ParentProps) {
 								href={link.href}
 								class="nav-link no-underline"
 								aria-current={current(link.href)}
+								onClick={link.href === "/" ? leaveRun : undefined}
 							>
 								{link.label}
 							</a>
@@ -90,9 +102,8 @@ export default function RootLayout(props: ParentProps) {
 				class="flex justify-center px-4 pt-2 pb-5 motion-safe:transition-opacity motion-safe:duration-500"
 				classList={{
 					hidden: isGame(),
-					"opacity-0 pointer-events-none": hidden(),
+					[quiet]: isTypingActive(),
 				}}
-				inert={hidden()}
 			>
 				<a
 					href="/about"

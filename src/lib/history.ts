@@ -31,6 +31,32 @@ export function toTypingResult(
 	};
 }
 
+/** Each book has one progress record. */
+async function putProgress(
+	progress: Omit<BookProgress, "id">,
+	database: TyperDB,
+): Promise<void> {
+	const existing = await database.bookProgress
+		.where("bookId")
+		.equals(progress.bookId)
+		.first();
+	await database.bookProgress.put({ ...progress, id: existing?.id });
+}
+
+/** Save a reader's place in a book without a result. */
+export async function saveBookProgress(
+	progress: Omit<BookProgress, "id">,
+	database: TyperDB = db,
+): Promise<void> {
+	try {
+		await database.transaction("rw", database.bookProgress, () =>
+			putProgress(progress, database),
+		);
+	} catch (err) {
+		throw new DatabaseError("Failed to save the book progress", { cause: err });
+	}
+}
+
 /**
  * Record a completed test and, in book mode, the Book reader's committed
  * progress, in one transaction: both land or neither does.
@@ -47,12 +73,7 @@ export async function recordCompletion(
 			database.bookProgress,
 			async () => {
 				await database.results.add(result);
-				if (!progress) return;
-				const existing = await database.bookProgress
-					.where("bookId")
-					.equals(progress.bookId)
-					.first();
-				await database.bookProgress.put({ ...progress, id: existing?.id });
+				if (progress) await putProgress(progress, database);
 			},
 		);
 	} catch (err) {

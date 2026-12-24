@@ -124,6 +124,31 @@ describe("last word end rule", () => {
 	});
 });
 
+describe("Space partway through the last word", () => {
+	it.each<TestMode>([
+		{ type: "words", count: 10 },
+		{ type: "quote", length: "short" },
+		{ type: "custom" },
+		{ type: "book", bookId: "b", chapterIndex: 0 },
+	])("ends a $type test", (mode) => {
+		const { state, onComplete, type } = setup("ab cde", mode);
+		type("ab c ");
+		expect(onComplete).toHaveBeenCalledTimes(1);
+		expect(state.endTime).toBe(1004);
+	});
+
+	it.each<TestMode>([{ type: "time", seconds: 30 }, { type: "zen" }])(
+		"never comes up in a $type test, which refills first",
+		(mode) => {
+			const feed = listFeed(Array.from({ length: 60 }, () => "abc"));
+			const { state, onComplete, type } = setup("abc abc", mode, feed);
+			type("a ".repeat(20));
+			expect(state.currentWordIndex).toBe(20);
+			expect(onComplete).not.toHaveBeenCalled();
+		},
+	);
+});
+
 describe("Esc end rule", () => {
 	it.each<TestMode>([
 		{ type: "zen" },

@@ -267,3 +267,19 @@ for (const stopOnError of ["off", "letter", "word"] as const) {
 		).toBe(0);
 	});
 }
+
+// Every word loses or gains a letter: early Spaces and extra letters.
+test("skipped and extra letters stay cursor-only", async ({ page }) => {
+	const slips = passage
+		.split(" ")
+		.slice(0, 40)
+		.map((word, i) => (i % 2 ? word.slice(0, -1) : `${word}zz`))
+		.join(" ");
+	await startTest(page);
+	await installRecorder(page);
+	await page.keyboard.type(slips);
+	const { remountsPerKey, measuresPerKey } = await flushRenderCost(page);
+	expect(measuresPerKey).toHaveLength(slips.length);
+	expect(report("Word remounts, slips", remountsPerKey)).toBe(0);
+	expect(report("Layout re-measures, slips", measuresPerKey)).toBe(0);
+});

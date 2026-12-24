@@ -127,7 +127,8 @@
 /* Typed character states. Wrong chars are solid --error on a faint wash with
    a solid bar at the foot, a shape cue that does not rely on hue and keeps a
    mistyped space visible. Corrected chars keep their colour and carry a softer
-   error underline. Extra chars are struck through. */
+   error underline. Letters skipped by an early Space sit over a dotted line;
+   the space that took extra letters is washed and struck through. */
 .char-wrong {
 	background-color: color-mix(in srgb, var(--error) 10%, transparent);
 	box-shadow: inset 0 -2px 0 var(--error);
@@ -139,8 +140,15 @@
 	text-underline-offset: 0.3em;
 	text-decoration-skip-ink: none;
 }
+.char-missed {
+	text-decoration-line: underline;
+	text-decoration-style: dotted;
+	text-decoration-thickness: 2px;
+	text-underline-offset: 0.3em;
+	text-decoration-skip-ink: none;
+}
 .char-extra {
-	opacity: 0.75;
+	background-color: color-mix(in srgb, var(--error) 16%, transparent);
 	text-decoration-line: line-through;
 	text-decoration-thickness: 2px;
 	text-decoration-color: color-mix(in srgb, var(--error) 70%, transparent);

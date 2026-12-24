@@ -82,6 +82,17 @@ describe("countCompletedWords", () => {
 		expect(countCompletedWords(state)).toBe(2);
 	});
 
+	it("counts words left early with Space", () => {
+		let state = createTypingState("ab cd ef");
+		for (const key of ["a", " ", "c", " "]) {
+			state = processKeystroke(state, key, 1000);
+		}
+		expect(countCompletedWords(state)).toBe(2);
+
+		state = processKeystroke(processKeystroke(state, "e", 1000), " ", 1000);
+		expect(countCompletedWords(state)).toBe(3);
+	});
+
 	it("finishes the book when a session types its last word", () => {
 		const book = makeBook([makeChapter(0, 3), makeChapter(1, 2)]);
 		const reader = openBookReader(book, null);
