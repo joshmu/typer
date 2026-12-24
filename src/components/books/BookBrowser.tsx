@@ -278,14 +278,13 @@ export default function BookBrowser(props: BookBrowserProps) {
 					<SectionHeading title="Continue reading" />
 					<div class="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pt-1 pb-3 sm:gap-5">
 						<For each={inProgressBooks()}>
-							{(book, i) => (
+							{(book) => (
 								<div class="shrink-0 snap-start">
 									<BookCard
 										book={book}
 										progress={getProgress(book.id)}
 										percent={getPercent(book.id)}
 										onClick={handleBookClick}
-										index={i()}
 										class="w-[7.5rem] sm:w-36"
 									/>
 								</div>
@@ -353,13 +352,12 @@ export default function BookBrowser(props: BookBrowserProps) {
 						class={`${GRID} motion-safe:transition-opacity motion-safe:duration-200 ${refreshing() ? "opacity-50" : ""}`}
 					>
 						<For each={books()}>
-							{(book, i) => (
+							{(book) => (
 								<BookCard
 									book={book}
 									progress={getProgress(book.id)}
 									percent={getPercent(book.id)}
 									onClick={handleBookClick}
-									index={i() % PAGE_SIZE}
 								/>
 							)}
 						</For>

@@ -18,7 +18,7 @@ const DOCUMENTS: Record<string, string> = {
 
 /**
  * Serves Standard Ebooks documents from fixtures and 404s everything else
- * on the host (covers), so no spec ever reaches the live site.
+ * on the host, so no spec ever reaches the live site.
  */
 export async function stubStandardEbooks(context: BrowserContext) {
 	await context.route("https://standardebooks.org/**", (route) => {

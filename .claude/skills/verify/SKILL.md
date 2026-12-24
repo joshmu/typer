@@ -21,7 +21,7 @@ description: Verify a typer change at its runtime surface by driving the app in 
 
 ## Book mode without network flakiness
 
-Route `https://standardebooks.org/**` to the fixtures in `e2e/fixtures/standardebooks.ts` (same stub as `e2e/book-mode.spec.ts`) and delete IndexedDB `TyperDB` first. The fixture book is about 72 words over 2 chapters, so the end of the book is reachable. The stub 404s unmapped paths (covers), which shows as console 404s.
+Route `https://standardebooks.org/**` to the fixtures in `e2e/fixtures/standardebooks.ts` (same stub as `e2e/book-mode.spec.ts`) and delete IndexedDB `TyperDB` first. The fixture book is about 72 words over 2 chapters, so the end of the book is reachable. The stub 404s unmapped paths, but the app only asks for mapped ones: covers are drawn, not fetched.
 
 ## Horde
 
