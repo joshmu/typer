@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { pageSurfaces } from "@/test-contrast";
 import { contrastRatio, mixHex } from "./contrast";
 import {
 	DEFAULT_THEME,
@@ -90,13 +91,6 @@ describe("themes", () => {
 });
 
 const AA = 4.5;
-
-/** The page as text really sits on it: Lamplight's pool lights its middle. */
-function pageSurfaces(t: Theme): string[] {
-	return t.name === "lamplight"
-		? [t.bg, mixHex(t.primary, t.bg, 0.09)]
-		: [t.bg];
-}
 
 /** The lowest contrast of a colour over a set of surfaces. */
 const worst = (fg: string, surfaces: string[]) =>

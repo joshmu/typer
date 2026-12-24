@@ -60,13 +60,13 @@ export default function StatsBar(props: StatsBarProps) {
 				</div>
 			</Show>
 			<div class="flex items-baseline">
-				<span class="text-xl leading-none font-medium text-text/75">
+				<span class="text-xl leading-none font-medium text-text/85">
 					{props.accuracy}
 				</span>
 				<Label>% acc</Label>
 			</div>
 			<div class="flex items-baseline">
-				<span class="text-xl leading-none font-medium text-text/75">
+				<span class="text-xl leading-none font-medium text-text/85">
 					{formatTime(props.elapsed)}
 				</span>
 			</div>
