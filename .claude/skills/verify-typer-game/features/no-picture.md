@@ -22,10 +22,12 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
 - **No graphics card.** Draw in software. A note says that the picture is simpler, the level is `low`, and typing works.
 
   ```js
-  const page = await open("seed=7", { drawnBy: "software", size: { width: 900, height: 560 } });
+  const page = await open("", { drawnBy: "software", size: { width: 900, height: 560 } });
   await expect(page.getByRole("note")).toContainText("without a graphics card");
   expect((await now()).quality).toBe("low");
   await shot("says-so");
+  await press("Enter");
+  await phase("waiting");
   await ride(({ view }) => view.ground > 20);
   await shot("rides");
   ```
@@ -87,5 +89,5 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
 ## Gotchas
 
 - Losing the picture writes an error to the console, and so does a refused download. Those steps allow it.
-- Without a card this machine draws a few frames a second, so that step uses a small window.
+- Without a card this machine draws a few frames a second, so that step uses a small window. The picture takes half a minute and more, and keys can wait for seconds meanwhile.
 - The way to take WebGL away is a flag for the whole browser. A browser that has WebGL 1 and not 2 is not covered.
