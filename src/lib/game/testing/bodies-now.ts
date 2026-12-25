@@ -51,14 +51,39 @@ function handsOf(stage: Stage): Limb[] {
 	});
 }
 
+/** What riders keep to themselves about their soles: whether each is down, and
+ * where it is in the space of their mesh. Only those who run on two legs keep
+ * it; of the others the handle says no limbs, so nobody judges their steps by
+ * it. */
+interface Runner {
+	p: { mesh: THREE.Object3D };
+	soles?: Record<string, { down: boolean; at: THREE.Vector3 }>;
+}
+
+const NAMES: Record<string, string> = { R: "right foot", L: "left foot" };
+
+function feetOf(stage: Stage): Limb[] {
+	const { p, soles = {} } = stage.rider as unknown as Runner;
+	return Object.entries(soles).map(([side, { down, at }]) => {
+		const here = p.mesh.localToWorld(at.clone());
+		const road = roadUnder(stage, here, stage.shownS);
+		return {
+			name: NAMES[side] ?? side,
+			at: pointOf(here),
+			road,
+			planted: down && road !== null,
+		};
+	});
+}
+
 export function bodiesNow(stage: Stage): BodyNow[] {
 	stage.scene.updateMatrixWorld();
 	const placeOf = (object: THREE.Object3D) =>
 		pointOf(object.getWorldPosition(new THREE.Vector3()));
 	const bodies: BodyNow[] = [];
 	if (stage.rider.root.parent?.visible) {
-		// he floats: nothing of him is meant to touch the road
-		bodies.push({ who: "rider", at: placeOf(stage.rider.root), limbs: [] });
+		const at = placeOf(stage.rider.root);
+		bodies.push({ who: "rider", at, limbs: feetOf(stage) });
 	}
 	if (stage.end.root.visible) {
 		const at = placeOf((stage.end as unknown as End).p.b("ball"));
