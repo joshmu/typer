@@ -1,4 +1,4 @@
-import { ATLAS, atlasPixels, glyphOf } from "./glyphs";
+import { ATLAS, atlasPixels, fetchFace, glyphOf } from "./glyphs";
 import { blockWidth, CHARS, UNIT } from "./letters";
 
 /** Half grey is the edge of the ink. */
@@ -33,7 +33,11 @@ describe("blockWidth", () => {
 });
 
 describe.each(["game", "clear"] as const)("the %s face", (face) => {
-	const pixels = atlasPixels(face);
+	let pixels: Uint8Array;
+	beforeAll(async () => {
+		await fetchFace(face);
+		pixels = atlasPixels(face);
+	});
 
 	it.each([...CHARS])("has a %j that fits on its block", (ch) => {
 		const { cols, cell, span } = ATLAS;

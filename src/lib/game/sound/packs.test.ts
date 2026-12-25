@@ -1,5 +1,22 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PACKS } from "./packs";
+import { SOUNDS, STORE } from "./store";
+
+describe("the way to the store", () => {
+	const { rewrites } = JSON.parse(readFileSync("vercel.json", "utf8"));
+
+	it("comes before the page that answers for everything else", () => {
+		expect(rewrites[0]).toEqual({
+			source: `${SOUNDS}/:path*`,
+			destination: `${STORE}/:path*`,
+		});
+		expect(rewrites.at(-1)).toEqual({
+			source: "/(.*)",
+			destination: "/index.html",
+		});
+	});
+});
 
 describe("recorded sounds", () => {
 	afterEach(() => {
@@ -13,21 +30,32 @@ describe("recorded sounds", () => {
 		}
 	});
 
-	it("come from the store, without anybody's cookies", async () => {
-		const fetched = vi.fn(async (_url: string, _how: RequestInit) => {
-			return new Response(new Uint8Array(3));
+	const answer = (body: BodyInit, status: number, type: string) => {
+		const headers = { "content-type": type };
+		const fetched = vi.fn(async (_url: string) => {
+			return new Response(body, { status, headers });
 		});
 		vi.stubGlobal("fetch", fetched);
+		return fetched;
+	};
+
+	it("are asked for at the site's own address", async () => {
+		const fetched = answer(new Uint8Array(3), 200, "audio/mpeg");
 		expect((await PACKS.load("field.0123456789.mp3")).byteLength).toBe(3);
-		const [url, how] = fetched.mock.calls[0];
-		expect(url).toMatch(/^https:.*\/field\.0123456789\.mp3$/);
-		expect(how.credentials).toBe("omit");
+		expect(fetched.mock.calls[0][0]).toBe("/sounds/field.0123456789.mp3");
 	});
 
-	it("fail when one is not there, or never comes, so that others are made", async () => {
-		vi.stubGlobal("fetch", async () => new Response("", { status: 404 }));
-		await expect(PACKS.load("gone.mp3")).rejects.toThrow("404");
+	it("are missing when the store has none", async () => {
+		answer("Not found", 404, "text/plain");
+		await expect(PACKS.load("gone.mp3")).rejects.toThrow("is not there");
+	});
 
+	it("are missing when a page comes in place of one", async () => {
+		answer("<!doctype html>", 200, "text/html; charset=utf-8");
+		await expect(PACKS.load("gone.mp3")).rejects.toThrow("is not there");
+	});
+
+	it("are missing when one never comes", async () => {
 		vi.useFakeTimers();
 		vi.stubGlobal("fetch", () => new Promise(() => {}));
 		const late = expect(PACKS.load("late.mp3")).rejects.toThrow("took over");

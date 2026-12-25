@@ -23,6 +23,7 @@ import { Stage } from "../made/stage/stage";
 import { lanesReady } from "../made/stage/strip";
 import { clearTears, installTear, setTear } from "../made/stage/tear";
 import { waysReady } from "../made/stage/ways";
+import { fetchFace, hasFace } from "../road/glyphs";
 import { holdBack, load, makeRider, warm } from "./cast";
 import { CREATURES } from "./creatures";
 import type { RideBrain } from "./ride-brain";
@@ -171,6 +172,8 @@ export class World {
 	/** How it is to be drawn, and what was best when nobody had said so. */
 	private wanted: Options["picture"]["quality"] = "auto";
 	private measured: Level = "high";
+	/** The last thing that a player wanted. */
+	private asked: Options | null = null;
 	/** Which of all that was drawn was the picture. */
 	private drawn = -1;
 	/** Whoever is on the road. */
@@ -297,7 +300,18 @@ export class World {
 			this.quality.set(wanted === "auto" ? this.measured : LEVELS[wanted]);
 		}
 		this.isCalm = isCalmIn(options);
-		this.stage.options(options);
+		this.setFace(options);
+	}
+
+	/** Other letters are fetched first, and until then the road has its own. */
+	private setFace(options: Options) {
+		this.asked = options;
+		const { words } = options;
+		if (hasFace(words.face)) return this.stage.options(options);
+		this.stage.options({ ...options, words: { ...words, face: "game" } });
+		fetchFace(words.face)
+			.then(() => this.asked === options && this.stage.options(options))
+			.catch((error) => console.warn("Come True keeps its letters:", error));
 	}
 
 	/** Counts a frame, and draws more simply when they take too long, unless a

@@ -1,7 +1,6 @@
 /** The letters as a picture that the graphics card can draw them from at any
  * size: how far each pixel is from the edge of the ink. */
 import * as THREE from "three";
-import { OUTLINES as CLEAR } from "./faces/clear";
 import { OUTLINES as GAME } from "./faces/game";
 import { CHARS, contours, type Outlines, type Point } from "./letters";
 
@@ -11,7 +10,14 @@ export { CHARS };
 
 /** "clear" is wide and open, and keeps i, l, r, n and m well apart. */
 export type Face = "game" | "clear";
-const FACES: Record<Face, Outlines> = { game: GAME, clear: CLEAR };
+const FACES: Partial<Record<Face, Outlines>> = { game: GAME };
+
+export const hasFace = (face: Face) => face in FACES;
+
+/** "clear" is asked for by few, so it only comes when it is. */
+export async function fetchFace(face: Face) {
+	if (face === "clear") FACES.clear = (await import("./faces/clear")).OUTLINES;
+}
 
 /** Index of a character's cell in the atlas, -1 for a space or a character that
  * is not in it. */
@@ -38,18 +44,14 @@ export function glyphAtlas(face: Face = "game"): THREE.DataTexture {
 }
 
 export function atlasPixels(face: Face): Uint8Array<ArrayBuffer> {
+	const outlines = FACES[face];
+	if (!outlines) throw new Error(`the ${face} face has not been fetched`);
 	const width = ATLAS.cols * ATLAS.cell;
 	const pixels = new Uint8Array(width * ATLAS.rows * ATLAS.cell);
 	[...CHARS].forEach((ch, index) => {
 		const column = index % ATLAS.cols;
 		const row = Math.floor(index / ATLAS.cols);
-		drawCell(
-			pixels,
-			(row * width + column) * ATLAS.cell,
-			width,
-			FACES[face],
-			ch,
-		);
+		drawCell(pixels, (row * width + column) * ATLAS.cell, width, outlines, ch);
 	});
 	return pixels;
 }

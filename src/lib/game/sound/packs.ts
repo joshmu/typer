@@ -1,11 +1,12 @@
 /**
- * Recorded sounds. They are too large for git, so they come from a store, one
- * file for each place and one for what every place needs. Until a file is here,
+ * Recorded sounds, one file for each place and some for what every place needs
+ * (store.ts says where they lie). Until a file is here,
  * and if it never comes, the game makes those sounds itself.
  * scripts/game/packs.mjs writes the index and names the files.
  */
 import { within } from "@/lib/utils/deadline";
 import index from "./packs.json";
+import { SOUNDS } from "./store";
 
 interface Pack {
 	file: string;
@@ -18,10 +19,6 @@ interface Pack {
 	sounds: Record<string, number[]>;
 }
 
-/** Another address for trying files before they are in the store. */
-const STORE: string =
-	import.meta.env.VITE_GAME_SOUNDS ??
-	"https://assets.joshmu.dev/sites/typer/sounds";
 /** Seconds. The game goes on without it, so this only frees the line. */
 const ARRIVES = 60;
 
@@ -32,12 +29,14 @@ const isSaving = () =>
 async function load(file: string): Promise<ArrayBuffer> {
 	if (isSaving()) throw new Error("recorded sounds are left out to save data");
 	const gone = new AbortController();
-	const fetched = fetch(`${STORE}/${file}`, {
-		credentials: "omit",
+	const fetched = fetch(`${SOUNDS}/${file}`, {
 		priority: "low",
 		signal: gone.signal,
 	}).then((response) => {
-		if (!response.ok) throw new Error(`${file}: ${response.status}`);
+		const { ok, status, headers } = response;
+		// a host can answer for a file that is not there with a page
+		const isSound = headers.get("content-type")?.startsWith("audio/");
+		if (!ok || !isSound) throw new Error(`${file} is not there: ${status}`);
 		return response.arrayBuffer();
 	});
 	try {

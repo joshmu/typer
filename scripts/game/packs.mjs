@@ -10,12 +10,15 @@
  * name. So a file never changes once it is there, and an old build goes on
  * finding its own.
  *
- * Then somebody who may puts <out> under STORE in src/lib/game/sound/packs.ts,
- * before the build that asks for them goes out, with
+ * Then somebody who may puts <out> into the store that is named in
+ * src/lib/game/sound/store.ts, before the build that asks for them goes out,
+ * each file with
  *
  *   content-type: audio/mpeg
  *   cache-control: public, max-age=31536000, immutable
- *   access-control-allow-origin: *
+ *
+ * The host in front of the store keeps to those. They belong on the files and
+ * not in vercel.json, where they would also hold for a file that is missing.
  */
 import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
