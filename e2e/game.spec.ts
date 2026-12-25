@@ -19,7 +19,9 @@ test.describe.configure({ retries: 0 });
 declare global {
 	interface Window {
 		__giveBack?: () => void;
+		__isBack?: boolean;
 		__ear?: AnalyserNode;
+		__sayClosed?: () => void;
 	}
 }
 
@@ -241,6 +243,62 @@ test.describe("a visit", () => {
 	});
 });
 
+test("the country is whole although the picture was taken away at the start", async ({
+	page,
+}) => {
+	test.setTimeout(3 * PATIENCE);
+	await withoutPainting(page);
+	await openRide(page);
+	/** How much of what comes after the first picture hangs in the world. */
+	const here = () =>
+		page.evaluate(() => {
+			const stage = window.__comeTrue?.game.world.stage;
+			if (!stage) throw new Error("the game is not open");
+			const all = [stage.phys.root, stage.bits.mesh];
+			return all.filter((one) => {
+				let top: typeof one.parent = one;
+				while (top?.parent) top = top.parent;
+				return top === stage.scene;
+			}).length;
+		});
+	expect(await here()).toBe(0);
+	// it goes, and comes back empty, while a piece waits for the frame in which
+	// it is first drawn
+	await page.evaluate(async (file) => {
+		const { paceBy } = await import(file);
+		const canvas = document.querySelector("canvas");
+		const loss = canvas
+			?.getContext("webgl2")
+			?.getExtension("WEBGL_lose_context");
+		const once = (what: string) =>
+			new Promise((done) =>
+				canvas?.addEventListener(what, done, { once: true }),
+			);
+		let isGone = false;
+		paceBy(async () => {
+			const isDrawn = /^\s*at finish \(/m.test(new Error().stack ?? "");
+			await new Promise((done) => setTimeout(done, 12));
+			if (isGone || !isDrawn) return;
+			isGone = true;
+			const events = [once("webglcontextlost"), once("webglcontextrestored")];
+			loss?.loseContext();
+			await events[0];
+			// only once everybody has heard of it
+			await new Promise((done) => setTimeout(done, 50));
+			loss?.restoreContext();
+			await events[1];
+			window.__isBack = true;
+		});
+	}, "/src/lib/game/made/stage/send.ts");
+	await page.waitForFunction(() => window.__isBack, null, {
+		timeout: PATIENCE,
+	});
+	await expect(page.getByTestId("game-lost")).toBeHidden({ timeout: PATIENCE });
+	await page.evaluate(() => window.__comeTrue?.game.world.settled());
+	expect(await here()).toBe(2);
+	await typeUntil(page, (now) => now.view.ground > 5);
+});
+
 test("the front door says that there is sound, until somebody has answered", async ({
 	page,
 }) => {
@@ -286,6 +344,57 @@ test("the front door says that there is sound, until somebody has answered", asy
 	await expect
 		.poll(() => loudness(page), { timeout: PATIENCE })
 		.toBeGreaterThan(0.001);
+});
+
+test("a panel that closes late takes the keys from nobody who has gone on", async ({
+	page,
+}) => {
+	test.setTimeout(3 * PATIENCE);
+	await withoutPainting(page);
+	// on a slow computer the browser says so long after the panel has gone
+	await page.addInitScript(() => {
+		const late = new WeakSet<Event>();
+		window.addEventListener(
+			"close",
+			(event) => {
+				if (late.has(event)) return;
+				event.stopImmediatePropagation();
+				const again = new Event("close");
+				late.add(again);
+				window.__sayClosed = () => event.target?.dispatchEvent(again);
+			},
+			{ capture: true },
+		);
+	});
+	await openQuestion(page);
+	await expectPicture(page);
+	const quiet = page.getByTestId("game-quiet");
+	const text = ["nobody is behind you", "the end is behind you"];
+	const closeBook = async () => {
+		await page.getByTestId("game-book").click();
+		const book = page.getByRole("dialog", { name: "the book" });
+		await expect(book).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(book).toBeHidden();
+	};
+
+	// the panel is only gone for the page when he presses the button
+	await closeBook();
+	await quiet.focus();
+	for (const now of text) {
+		await page.keyboard.press("Space");
+		await expect(quiet).toHaveText(now);
+	}
+
+	// or just before that
+	await closeBook();
+	await quiet.focus();
+	await page.evaluate(() => window.__sayClosed?.());
+	for (const now of text) {
+		await page.keyboard.press("Space");
+		await expect(quiet).toHaveText(now);
+	}
+	await expect(quiet).toBeFocused();
 });
 
 test("a page that is left while it opens takes nothing from the next one", async ({

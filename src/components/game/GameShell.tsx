@@ -355,6 +355,7 @@ export default function GameShell() {
 
 	/** A ride stops for this; a road nobody has started on needs no pause. */
 	function pause(isAway = false) {
+		if (!waits()) opener = document.activeElement;
 		if (underWay()) {
 			setPockets(game?.pockets() ?? null);
 			setPaused(true);
@@ -415,9 +416,15 @@ export default function GameShell() {
 
 	/** The keys mean the road, and not whatever was chosen last. */
 	const takeKeys = () => mainRef?.focus({ preventScroll: true });
+	/** What had the focus when a panel came up. */
+	let opener: Element | null = null;
+	/** A browser can say late that a panel is gone, and by then somebody may have
+	 * gone on to a button with Tab: it is his. */
 	createEffect(
 		on(waits, (now, before) => {
-			if (before && !now) takeKeys();
+			const { activeElement: focused, body } = document;
+			const isNobodys = !focused || focused === body || focused === opener;
+			if (before && !now && isNobodys) takeKeys();
 		}),
 	);
 

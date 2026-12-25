@@ -197,7 +197,12 @@ export async function finish(
 		if (!quick) {
 			await frame();
 		}
-		finished.add(programOf(r, m.material as THREE.Material) as object);
+		const program = programOf(r, m.material as THREE.Material);
+		/* the picture has been taken away meanwhile, and its shaders with it */
+		if (!program) {
+			continue;
+		}
+		finished.add(program);
 		const up: [THREE.Object3D, boolean][] = [];
 		let top: THREE.Object3D = m;
 		for (let o: THREE.Object3D | null = m; o; o = o.parent) {

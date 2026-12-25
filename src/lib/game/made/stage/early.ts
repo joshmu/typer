@@ -182,9 +182,17 @@ export class Early {
 	 */
 	async rest(r: THREE.WebGLRenderer, quick = false) {
 		const l = this.later.splice(0);
-		await Promise.all(l.map(([o]) => link(r, this.scene, this.camera, o)));
+		/*
+		 * whatever goes wrong with one, the country is whole in the end: it is
+		 * drawn with a stop then
+		 */
+		const well = (e: unknown) =>
+			console.warn("a piece comes without its shader:", e);
+		await Promise.all(
+			l.map(([o]) => link(r, this.scene, this.camera, o).catch(well)),
+		);
 		for (const [o, up] of l) {
-			await finish(r, this.scene, [o], quick);
+			await finish(r, this.scene, [o], quick).catch(well);
 			up.add(o);
 		}
 	}
