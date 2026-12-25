@@ -13,6 +13,11 @@ const W = new THREE.Vector3();
 export class Trail {
 	readonly mesh: THREE.Mesh;
 	readonly colour = new THREE.Color(1, 1, 1);
+	/**
+	 * 0 to 1: how much of it has been taken by what is behind him, from its far
+	 * end on.
+	 */
+	eaten = 0;
 	private pts = Array.from({ length: N }, () => new THREE.Vector3());
 	private n = 0;
 	private pos: THREE.BufferAttribute;
@@ -98,9 +103,16 @@ export class Trail {
 			const z = p.z + W.z * wave;
 			this.pos.setXYZ(i * 2, x + W.x * w, y + W.y * w, z + W.z * w);
 			this.pos.setXYZ(i * 2 + 1, x - W.x * w, y - W.y * w, z - W.z * w);
-			const a = this.k * (1 - q) ** 1.3 * 0.85;
-			this.col.setXYZW(i * 2, r, g, b, a);
-			this.col.setXYZW(i * 2 + 1, r, g, b, a * 0.55);
+			const e = Math.max(0, Math.min(1, (q - (1.05 - this.eaten * 1.25)) * 5));
+			const a =
+				this.k *
+				((1 - q) ** 1.3 * 0.85 * (1 - e) +
+					e * 0.9 * (1 - q) ** 0.5 * this.eaten);
+			const r1 = r + (0.95 - r) * e;
+			const g1 = g + (0.03 - g) * e;
+			const b1 = b + (0.07 - b) * e;
+			this.col.setXYZW(i * 2, r1, g1, b1, a);
+			this.col.setXYZW(i * 2 + 1, r1, g1, b1, a * 0.55);
 		}
 		this.pos.needsUpdate = this.col.needsUpdate = true;
 		this.mesh.visible = this.k > 0.02;

@@ -372,8 +372,24 @@ export interface Bay<L> {
 	 */
 	worth: -1 | 0 | 1;
 	did: number;
-	/** How high the one behind it stands, if it is one of the large. */
+}
+interface Giant {
+	who: Told;
+	noun: string;
+	root: THREE.Group;
+	g: THREE.Group;
+	from: number;
+	to: number;
+	mid: number;
+	y: number;
+	deep: number;
+	/** How high it stands. */
 	loom: number;
+	halo: number;
+	until: number;
+	did: number;
+	lean: number;
+	x: number;
 }
 /** From which gain on a lane shows that it is good, or that it is not. */
 export const WORTH = 1.4;
@@ -482,9 +498,16 @@ export class Strip<L> {
 							: b.s1 + 0.4,
 			this.up(b.lane),
 			this.away(b.lane),
-		);
+		); /* nearest to the reader: it would stand before the words behind it */
+		if ((kind === "gift" || kind === "door") && this.away(b.lane) < -1) {
+			for (const o of b.root.children) {
+				o.scale.multiplyScalar(0.55);
+			}
+		}
 		const w = cell.who;
-		if (kind === "thing" && w && !flat(w.noun)) {
+		if (kind === "thing" && w && !flat(w.noun) && cell.stands === "part") {
+			this.stand(at);
+		} else if (kind === "thing" && w && !flat(w.noun)) {
 			const body = borrow(w.noun);
 			body.set(w.state, true);
 			const f = foot(w.noun);
@@ -498,7 +521,7 @@ export class Strip<L> {
 			b.who = body;
 			b.noun = w.noun;
 			const mid = (b.end - b.s1) / 2;
-			if (cell.stands !== "part") {
+			{
 				/*
 				 * small: as large as it is, in his reach, on what is left of the road
 				 * between two clauses
@@ -511,31 +534,6 @@ export class Strip<L> {
 					const d = add("shard", PROPS.shard);
 					d.position.set(mid, 0, -1.75);
 				}
-			} else {
-				/*
-				 * large: it stands on the ground behind all of the lanes, as high as it
-				 * has to be for the part that matters to be where he will be
-				 */
-				const back = cell.part === "back";
-				const up = this.up(b.lane);
-				const want = up + 2.4 + (back ? -0.2 : 3.2);
-				const k = Math.min(Math.max(want / h, 1), 2.2, 17 / long);
-				body.root.scale.setScalar(k);
-				const deep =
-					Math.max(...this.lanes.lanes.map((_, i) => this.away(i))) -
-					this.away(b.lane) +
-					f.z1 * drawn * k * 0.85 +
-					0.9;
-				g.position.set(
-					mid +
-						(back ? 0 : cell.part === "tail" ? -1 : 1) *
-							Math.min(3.4, -f.x0 * drawn * k * 0.45),
-					Math.min(-up - 1.6, (back ? -0.2 : 3.4) - h * k),
-					-deep,
-				);
-				g.rotation.y =
-					cell.part === "tail" ? Math.PI * 0.86 : back ? 0.12 : 0.42;
-				b.loom = h * k;
 			}
 		}
 		/* what it is worth is seen before it is read */
@@ -552,7 +550,171 @@ export class Strip<L> {
 			}
 		}
 	}
+	/**
+	 * Somebody far larger than the road, once, behind all of the lanes: each of
+	 * them is another way past the same one.
+	 */
+	giant: Giant | null = null;
+	private stand(
+		at: (o: THREE.Object3D, s: number, up: number, away: number) => void,
+	) {
+		if (this.giant) {
+			return;
+		}
+		const parts = [...this.all()].filter(
+			(b) => b.cell.stands === "part" && b.cell.who,
+		);
+		const w = parts[0].cell.who;
+		if (!w) {
+			return;
+		}
+		const body = borrow(w.noun);
+		body.set(w.state, true);
+		const f = foot(w.noun);
+		const drawn = scaleOf(w.state);
+		const h = f.h * drawn;
+		const long = (f.x1 - f.x0) * drawn;
+		const from = Math.min(...parts.map((b) => b.s1));
+		const to = Math.max(...parts.map((b) => b.s1));
+		const k = Math.min(
+			Math.max((to - from + 9) / long, 9 / h, 0.5),
+			25 / long,
+			15 / h,
+		);
+		const jaw = parts.find((b) => b.cell.part === "jaw");
+		const back = parts.find((b) => b.cell.part === "back");
+		const tall = h * k;
+		/*
+		 * its back is as high as the lane that goes over it, or its mouth as high
+		 * as the one that goes into it; and never more of it in the ground than out
+		 * of it
+		 */
+		const y = Math.max(
+			-1.6 - tall * 0.5,
+			Math.min(
+				-1.6,
+				back
+					? this.up(back.lane) - 0.4 - tall * 0.9
+					: jaw
+						? this.up(jaw.lane) + 3.4 - tall
+						: -1.6,
+			),
+		);
+		const turned = !!jaw && to - from > 3 && jaw.s1 > (from + to) / 2 + 1;
+		const yaw = to - from > 3 ? 0.16 : 0.42;
+		const deep =
+			Math.max(...this.lanes.lanes.map((_, i) => this.away(i))) +
+			f.z1 * drawn * k * 0.85 +
+			0.9;
+		const root = new THREE.Group();
+		const g = new THREE.Group();
+		body.root.scale.setScalar(k);
+		g.add(body.root);
+		g.rotation.y = turned ? Math.PI - yaw : yaw;
+		g.position.set(0, y, -deep);
+		root.add(g);
+		this.root.add(root);
+		const mid =
+			(from + to) / 2 + LEAP / 2 + (to - from > 3 ? 0 : 0.14 * long * k);
+		at(root, mid, 0, 0);
+		body.act("arrive");
+		this.giant = {
+			who: body,
+			noun: w.noun,
+			root,
+			g,
+			from,
+			to,
+			mid,
+			y,
+			deep,
+			loom: tall,
+			halo: -1,
+			until: 0,
+			did: -1,
+			lean: 0,
+			x: 0,
+		};
+	}
+	/**
+	 * The same line, laid again because he has changed lane: whoever stands there
+	 * goes on standing there.
+	 */
+	adopt(o: Strip<L>) {
+		if (!o.giant || o.n !== this.n) {
+			return;
+		}
+		this.giant = o.giant;
+		o.giant = null;
+		this.root.add(this.giant.root);
+	}
+	private give(): void {
+		const { giant: q } = this;
+		if (!q) {
+			return;
+		}
+		q.root.removeFromParent();
+		q.who.root.scale.setScalar(1);
+		q.who.root.removeFromParent();
+		give(q.noun, q.who, true);
+		this.giant = null;
+	}
+	private large(dt: number, s: number, prey: THREE.Vector3, clock: number) {
+		const q = this.giant;
+		if (!q) {
+			return;
+		}
+		const own = heavy(q.who);
+		if (own) {
+			own.prey = prey;
+		}
+		q.who.update(dt);
+		let to = 0;
+		let x = 0;
+		for (const b of this.all()) {
+			if (b.cell.stands === "part" && this.mine[b.col] === b.lane) {
+				if (s > b.s1 - 9 && q.did < b.col * 2) {
+					q.did = b.col * 2;
+					q.who.act("notice");
+				}
+				if (s > b.s1 - 2.4 && s < b.end + 0.4) {
+					/*
+					 * it comes for whoever goes that way: over the lanes between, and
+					 * back
+					 */
+					to =
+						(Math.max(...this.lanes.lanes.map((_, i) => this.away(i))) -
+							this.away(b.lane)) *
+							0.7 +
+						(b.cell.part === "jaw" ? 0.9 : 0.2);
+					x = (b.s1 + LEAP / 2 - q.mid) * 0.35;
+					if (q.did < b.col * 2 + 1) {
+						q.did = b.col * 2 + 1;
+						q.who.act(
+							b.cell.part === "jaw"
+								? "eat"
+								: b.cell.part === "hand"
+									? "strain"
+									: "met",
+						);
+					}
+				}
+			}
+		}
+		const e = 1 - Math.exp(-dt * (to > q.lean ? 7 : 3));
+		q.lean += (to - q.lean) * e;
+		q.x += (x - q.x) * e;
+		q.g.position.set(q.x, q.y, -q.deep + q.lean);
+		if (q.until === 0 && s > q.to + LEAP + 5) {
+			q.until = clock + 0.9;
+			q.who.act("leave");
+		}
+		if (q.until > 0 && clock > q.until) {
+			this.give();
+		}
+	}
 	update(dt: number, s: number, prey: THREE.Vector3, clock: number) {
+		this.large(dt, s, prey, clock);
 		for (const b of this.all()) {
 			if (b.who) {
 				const own = heavy(b.who);
@@ -566,14 +728,8 @@ export class Strip<L> {
 				}
 				if (b.did === 1 && s > b.s1 - 2.5) {
 					b.did = 2;
-					if (this.mine[b.col] === b.lane && b.cell.stands === "part") {
-						b.who.act(
-							b.cell.part === "jaw"
-								? "eat"
-								: b.cell.part === "hand"
-									? "strain"
-									: "met",
-						);
+					if (this.mine[b.col] === b.lane) {
+						b.who.act("met");
 					}
 				}
 				if (b.until === 0 && s > b.end + 1) {
@@ -627,6 +783,7 @@ export class Strip<L> {
 		for (const b of this.all()) {
 			this.strike(b);
 		}
+		this.give();
 		this.root.removeFromParent();
 	}
 }

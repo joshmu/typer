@@ -356,7 +356,7 @@ export function makeLanes(a: Ask, r: Seed): LanesX {
 	const big_ = Array.from({ length: a.cols }, () => true);
 	if (!a.wants?.length || a.cols > 1) {
 		const small = a.wants?.length ? 1 + int(r, a.cols - 1) : int(r, a.cols + 1);
-		if (small < a.cols) {
+		if (small < a.cols && !a.first) {
 			big_[small] = false;
 		}
 	}
@@ -509,8 +509,10 @@ export function makeLanes(a: Ask, r: Seed): LanesX {
 			}
 		}
 		const mean = row.reduce((n, x) => n + x.text.length, 0) / row.length;
-		for (const x of row) {
-			x.gain += (mean - x.text.length) * LANE.short;
+		if (!a.first) {
+			for (const x of row) {
+				x.gain += (mean - x.text.length) * LANE.short;
+			}
 		}
 		if (a.mirror) {
 			const x = row[row.length - 1];

@@ -127,22 +127,22 @@ export interface Shape {
 }
 export function shapeOf(run: number, wpm = 70): Shape {
 	if (run === 1) {
-		return { acts: [1, 1, 1], path: 58, road: [34, 22, 14] };
+		return { acts: [1, 1, 1], path: 52, road: [34, 18, 10] };
 	}
 	const plain = [0, 0, 0];
 	if (run === 2) {
-		return { acts: [2, 2, 2], path: wpm < 58 ? 30 : 42, road: plain };
+		return { acts: [2, 2, 2], path: wpm < 58 ? 24 : 38, road: plain };
 	}
 	if (run < 6) {
 		return {
 			acts: wpm < 58 ? [2, 2, 2] : [2, 3, 2],
-			path: wpm < 58 ? 22 : 34,
+			path: wpm < 58 ? 16 : 28,
 			road: plain,
 		};
 	}
 	return {
 		acts: wpm < 58 ? [2, 2, 2] : wpm < 85 ? [2, 3, 2] : [2, 3, 3],
-		path: wpm < 58 ? 24 : 36,
+		path: wpm < 58 ? 20 : 36,
 		road: plain,
 	};
 }

@@ -61,7 +61,7 @@ export const EARLY = [1, 1, 1, 1, 1];
  * And for hands that are slow or quick, where that is not even already: at 40,
  * 70 and 110 words a minute.
  */
-export const EVEN = [0.955, 1.03, 1.05];
+export const EVEN = [0.97, 1.022, 1.042];
 export const evenly = (wpm: number) =>
 	wpm < 70
 		? EVEN[1] + (EVEN[0] - EVEN[1]) * Math.min(1, (70 - wpm) / 30)
@@ -612,9 +612,10 @@ export class Rogue implements Layer {
 				if (w === "frozen") {
 					return this.did("frost");
 				}
-				if (w === "kind" && !["me", "end", "place"].includes(e.of)) {
-					return this.did("friend");
-				}
+				/*
+				 * somebody I call kind is a friend when they carry me, and not a moment
+				 * before: once each
+				 */
 				return;
 			}
 			case "chain":

@@ -528,6 +528,47 @@ export class Director {
 	 * right edge: whatever of the next seven letters would still be outside, the
 	 * picture slides over for, quickly and without a jolt.
 	 */
+	/**
+	 * The height of the ground. A hill may stand between the eye and the next
+	 * words, but not for long: the eye goes up until it sees over it.
+	 */
+	ground: ((x: number, z: number) => number) | null = null;
+	private lift = 0;
+	private hill(
+		shot: Shot | undefined,
+		dt: number,
+		x: number,
+		y: number,
+		z: number,
+	) {
+		const { ground } = this;
+		if (!ground) {
+			return 0;
+		}
+		let need = 0;
+		const l = shot?.read;
+		if (l?.length) {
+			for (const p of [l[0], l[Math.min(6, l.length - 1)]]) {
+				for (let i = 0; i < 6; i++) {
+					const f = i * 0.15;
+					const at = y + (p.y - 0.75 - y) * f;
+					need = Math.max(
+						need,
+						(ground(x + (p.x - x) * f, z + (p.z - z) * f) +
+							(i ? 0.12 : 1.1) -
+							at) /
+							(1 - f),
+					);
+				}
+			}
+		}
+		need = Math.min(need, 14);
+		this.lift = dt
+			? this.lift +
+				(need - this.lift) * (1 - Math.exp(-dt * (need > this.lift ? 12 : 1.8)))
+			: need;
+		return this.lift;
+	}
 	private slide = { x: 0, v: 0 };
 	private edge(
 		shot: Shot | undefined,
@@ -643,7 +684,11 @@ export class Director {
 			y += U.y * v;
 			z += U.z * v;
 		}
-		c.position.set(x, y, z);
+		{
+			const v = this.hill(asked, dt, x, y, z);
+			y += v;
+			c.position.set(x, y, z);
+		}
 		let dy = 0;
 		let dp = 0;
 		const r = asked?.read;
@@ -684,6 +729,11 @@ export class Director {
 			P.subVectors(this.hold, c.position);
 			dy = Math.atan2(P.dot(R), P.dot(F)) - a0;
 			dp = Math.atan2(P.dot(U), P.dot(F)) - b0;
+		}
+		if (this.lift > 0.01 && r?.length) {
+			/* it stands higher than it meant to: it looks down by as much */
+			P.subVectors(r[0], c.position);
+			dp -= Math.atan2(this.lift, Math.max(4, P.dot(F))) * 0.9;
 		}
 		c.up.copy(U);
 		this.to

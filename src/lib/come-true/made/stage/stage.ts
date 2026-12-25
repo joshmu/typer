@@ -9,6 +9,18 @@
 import * as THREE from "three";
 import { clamp, damp, lerp } from "../../util";
 import { type Hover, wash } from "../physics/hover";
+
+/** Over its back, and not through it. In its own measure. */
+const BACK_OF_WHALE: [number, number][] = [
+	[-6.6, 0],
+	[-4.6, 1.6],
+	[-3.0, 2.85],
+	[-1.0, 3.35],
+	[1.6, 3.3],
+	[3.4, 2.8],
+	[5.0, 1.5],
+	[6.6, 0],
+];
 /** The rider, against life size. */
 export const BIG = 1.36;
 const ease3 = (x: number) => {
@@ -71,6 +83,7 @@ import { Director, Follow } from "./camera";
 import { Country, type Cut, type Room } from "./country";
 import { Doors } from "./doors";
 import { Early, LEAN } from "./early";
+import { Finale } from "./finale";
 import { Fly } from "./fly";
 import { fuelOf, Lamp } from "./lamp";
 import { LOOK } from "./look";
@@ -392,6 +405,7 @@ export class Stage {
 		if (o.calm) {
 			this.director.swing = 0;
 		}
+		this.director.ground = (x, z) => this.country.ground(x, z);
 		this.end.slam = (s, at) => this.slam(s, at);
 		this.end.letterAt = (s) => this.nearest(s);
 		this.wear();
@@ -536,6 +550,9 @@ export class Stage {
 		}
 		this.hard.clear();
 		this.shedAt = 0;
+		this.finale?.dispose();
+		this.finale = null;
+		this.marks = [];
 		this.lamp.reset();
 		this.brain = brain;
 		this.view = brain.view();
@@ -902,9 +919,10 @@ export class Stage {
 	 */
 	private side(ps: readonly Piece[]) {
 		const { line, lanes } = ps[0].cell as NonNullable<Piece["cell"]>;
+		let was: Strip<Let> | null = null;
 		for (const x of this.strips) {
 			if (x.n === line) {
-				this.fold(x, 0);
+				was = x;
 				this.strips = this.strips.filter((y) => y !== x);
 			}
 		}
@@ -915,6 +933,10 @@ export class Stage {
 			lanes,
 			low ? 2.4 : lanes.lanes.some((l) => l.side === "right") ? 0.9 : 0.35,
 		);
+		if (was) {
+			st.adopt(was);
+			this.fold(was, 0);
+		}
 		this.strips.push(st);
 		this.scene.add(st.root);
 		{
@@ -974,7 +996,6 @@ export class Stage {
 							? -1
 							: 0,
 				did: 0,
-				loom: 0,
 				gone: false,
 				root: null,
 				who: null,
@@ -1204,6 +1225,7 @@ export class Stage {
 							b.halo = this.country.halos.take();
 							const g = b.cell.kind === "gift";
 							V2.set(g ? -0.7 : 0, g ? 2.1 : 0.75, -0.55)
+								.multiplyScalar(g && st.away(b.lane) < -1 ? 0.55 : 1)
 								.applyAxisAngle(UP, h)
 								.add(o.position);
 							this.country.halos.put(
@@ -1217,26 +1239,6 @@ export class Stage {
 							);
 						}
 					});
-				}
-				if (b.loom && b.who && b.halo < 0 && !b.gone) {
-					/*
-					 * there is light on the far side of the large ones, in the colour the
-					 * place has, so that they are seen for what they are
-					 */
-					b.halo = this.country.halos.take();
-					b.who.root.getWorldPosition(V2);
-					const h = this.track.at(b.s1, S1).heading;
-					const { low } = this.country.light;
-					C1.copy(low).lerp(C2.setHex(0xffe6c0), 0.35);
-					this.country.halos.put(
-						b.halo,
-						V2.x - Math.sin(h) * 3.5,
-						V2.y + b.loom * 0.62,
-						V2.z - Math.cos(h) * 3.5,
-						b.loom * 1.15,
-						C1.getHex(THREE.LinearSRGBColorSpace),
-						0.55,
-					);
 				}
 				if (b.gone || st.mine[b.col] === b.lane) {
 					continue;
@@ -1278,6 +1280,30 @@ export class Stage {
 					}
 				}
 			}
+			const big = st.giant;
+			if (big && big.halo === -1) {
+				/*
+				 * there is light on the far side of the large one, in the colour the
+				 * place has, so that it is seen for what it is
+				 */
+				big.halo = this.country.halos.take();
+				big.who.root.getWorldPosition(V2);
+				const h = this.track.at(big.mid, S1).heading;
+				const { low } = this.country.light;
+				C1.copy(low).lerp(C2.setHex(0xffe6c0), 0.35);
+				this.country.halos.put(
+					big.halo,
+					V2.x - Math.sin(h) * 3.5,
+					V2.y + big.loom * 0.62,
+					V2.z - Math.cos(h) * 3.5,
+					big.loom * 1.15,
+					C1.getHex(THREE.LinearSRGBColorSpace),
+					0.55,
+				);
+			}
+			if (big && big.until > 0) {
+				this.dim(st);
+			}
 			st.update(dt, s, this.chest, this.clock);
 		}
 		this.strips = this.strips.filter((st) => {
@@ -1312,7 +1338,15 @@ export class Stage {
 			this.later.push({ at: this.clock + 0.3, do: () => st.strike(b) });
 		}
 	}
+	private dim(st: Strip<Let>) {
+		const g = st.giant;
+		if (g && g.halo >= 0) {
+			this.country.halos.give(g.halo);
+			g.halo = -2;
+		}
+	}
 	private fold(st: Strip<Let>, each = 0.01) {
+		this.dim(st);
 		for (const b of st.all()) {
 			if (st.mine[b.col] !== b.lane) {
 				this.drop(st, b, each);
@@ -1751,9 +1785,12 @@ export class Stage {
 				put("pile", a + (W * (i + 0.5)) / m, y);
 			}
 		} else if (t.move === "climb") {
-			const last = this.props.filter((x) => x.kind === "wall").pop();
-			if (!last || mid - last.s > 11.6) {
-				put("wall", Math.max(t.s0 + 6, last ? last.s + 11.8 : 0), 0.6);
+			const walls = this.props.filter((x) => x.kind === "wall" && x.s > t.s0);
+			const last = walls.pop();
+			/* two of them, and then a gap to see the place through */
+			const step = walls.length % 2 === 0 ? 11.8 : 25;
+			if (!last || mid - last.s > step - 0.2) {
+				put("wall", Math.max(t.s0 + 6, last ? last.s + step : 0), 0.6);
 			}
 		} else if (t.move === "dive" && n % 2 === 0) {
 			put("rib", z + 0.2, 0.6);
@@ -1842,6 +1879,32 @@ export class Stage {
 					from = Math.max(from, g.s1);
 				}
 			}
+			for (const x of this.things) {
+				if ((x.ridden || x.lane) && !x.gone && !x.far) {
+					/*
+					 * seen from behind, somebody large would stand before the words that
+					 * go over him
+					 */
+					const u0 = x.u - x.front - 3;
+					const u1 = x.u + x.back + 1;
+					if (this.track.uAt(this.shownS) > u1) {
+						continue;
+					}
+					for (let i = Math.max(0, this.pos - 12); i < path.length; i++) {
+						const s = path[i].sT;
+						const u = this.track.uAt(s);
+						if (u < u0) {
+							continue;
+						}
+						if (u > u1) {
+							from = Math.max(from, s);
+							break;
+						}
+						to = Math.min(to, s);
+						break;
+					}
+				}
+			}
 			if (t.s1 < to) {
 				to = t.s1;
 			}
@@ -1906,8 +1969,18 @@ export class Stage {
 		const calm = this.o.calm ? 0.3 : 1;
 		const power = g?.power ?? 0;
 		let up = t ? (t.rule.up ?? 0) + (t.rule.more ?? 0) * power : 0;
+		if (/hovers|glides/.test(kindOf(this.rider).goes)) {
+			up += 0.36;
+		}
+		/*
+		 * what he sits on is wider than he is, and the next letter is under its
+		 * front edge
+		 */
 		if (this.steed) {
 			up = this.steed.h * 0.8;
+		}
+		if (this.finale && this.finale.whole > 0.4) {
+			up = 4.6 + 0.3 * Math.sin(c * 1.3) * calm;
 		}
 		if (t && (t.move === "glide" || t.move === "swim")) {
 			up += 0.14 * Math.sin(c * 1.7) * calm;
@@ -3225,7 +3298,10 @@ export class Stage {
 			this.across(t, start);
 			return;
 		}
-		const lane = heavy(t.body)?.lane?.(how, t.state);
+		let lane = heavy(t.body)?.lane?.(how, t.state);
+		if (lane?.up && t.noun === "whale") {
+			lane = { ...lane, z: 0.55, up: BACK_OF_WHALE };
+		}
 		t.lane = !!lane;
 		if (lane) {
 			// it has a way of its own: up a blade, between teeth, under a hand
@@ -3804,10 +3880,99 @@ export class Stage {
 	 * He got away. It stops where it is, sits up and waves him off, his hat comes
 	 * back, and it gets light.
 	 */
+	/**
+	 * Something is here for the first time. No page of text says so: a thin ring
+	 * goes round the first letter of it, three times, slowly, and that is all.
+	 */
+	private marks: { id: string; line: number; at: number }[] = [];
+	private loop: THREE.Mesh | null = null;
+	idea(id: string, line: number) {
+		if (
+			!id.startsWith("place:") &&
+			!id.startsWith("lesson:") &&
+			!id.startsWith("scene:") &&
+			this.marks.length < 3
+		) {
+			this.marks.push({ id, line, at: 0 });
+		}
+	}
+	private marking() {
+		const m = this.marks[0];
+		if (!m) {
+			if (this.loop) {
+				this.loop.visible = false;
+			}
+			return;
+		}
+		if (!this.loop) {
+			this.loop = new THREE.Mesh(
+				new THREE.RingGeometry(0.88, 1, 56),
+				new THREE.MeshBasicMaterial({
+					color: 0xffcf73,
+					transparent: true,
+					depthTest: false,
+					depthWrite: false,
+					fog: false,
+				}),
+			);
+			this.loop.renderOrder = 8;
+			this.scene.add(this.loop);
+		}
+		const st = this.strips.find((x) => x.n === m.line);
+		const cell = m.id.startsWith("cell:") ? m.id.slice(5) : "";
+		let l: Let | undefined;
+		if (st && !/^(say|move|word)/.test(m.id)) {
+			for (const b of st.all()) {
+				if (
+					!b.gone &&
+					b.lets.length &&
+					(cell ? b.cell.kind === cell : b.lane !== st.mine[b.col]) &&
+					b.s1 > this.shownS
+				) {
+					l = b.lets[0];
+					break;
+				}
+			}
+		}
+		if (!l) {
+			l = this.gap?.lanes[0]?.lets[0];
+		}
+		if (!l) {
+			if (m.at && this.clock - m.at > 1) {
+				this.marks.shift();
+			}
+			this.loop.visible = false;
+			return;
+		}
+		if (!m.at) {
+			V1.copy(this.face(l)).project(this.camera);
+			if (Math.abs(V1.x) > 0.9 || Math.abs(V1.y) > 0.9 || V1.z > 1) {
+				this.loop.visible = false;
+				return;
+			}
+			m.at = this.clock;
+		}
+		const t = this.clock - m.at;
+		if (t > 5.4) {
+			this.marks.shift();
+			return;
+		}
+		const q = (t / 1.8) % 1;
+		this.loop.visible = true;
+		this.loop.position.copy(this.face(l));
+		this.loop.quaternion.copy(this.camera.quaternion);
+		this.loop.scale.setScalar(0.62 + 0.5 * (1 - (1 - q) ** 2));
+		(this.loop.material as THREE.MeshBasicMaterial).opacity =
+			0.85 * (1 - q) * Math.min(1, q * 8);
+	}
+	finale: Finale | null = null;
 	private gotAway() {
 		this.rider.act("cheer");
 		this.director.knock(0.4);
 		this.country.dawn();
+		if (this.view.place === "last") {
+			this.finale = new Finale(this);
+		}
 		const at = (s: number, go: () => void) =>
 			this.later.push({ at: this.clock + s, do: go });
 		at(0.15, () => this.end.act("stagger"));
@@ -5002,6 +5167,8 @@ export class Stage {
 		this.lamp.update(dt);
 		this.carry();
 		this.country.sun.follow(this.at.x, this.at.y, this.at.z);
+		this.marking();
+		this.finale?.update(dt, this.camera);
 		this.country.eye(this.camera.position);
 	}
 	private relie(now = false) {
@@ -5365,6 +5532,8 @@ export class Stage {
 	 * of it behind him, cold where the place is warm and warm where it is cold.
 	 */
 	private stroke = new Trail();
+	private dread = 0;
+	private glow = -1;
 	private warm = 0;
 	private shine(dt: number, v: number) {
 		const { low } = this.country.light;
@@ -5383,6 +5552,35 @@ export class Stage {
 		V1.x -= Math.cos(this.yaw) * 0.45;
 		V1.z += Math.sin(this.yaw) * 0.45;
 		V1.y += 0.95 * BIG;
+		{
+			/*
+			 * how near it is can be seen without looking for it: what trails behind
+			 * him goes red from its end, and red light comes in along the road from
+			 * behind, before it does
+			 */
+			const lead = this.shownS - this.fallS;
+			const near = this.over || !this.live ? 0 : clamp((34 - lead) / 26, 0, 1);
+			this.dread = damp(this.dread, near, 2.5, dt);
+			this.stroke.eaten = this.dread;
+			if (this.glow < 0) {
+				this.glow = this.country.halos.take();
+			}
+			const p = this.track.at(Math.max(this.shownS - 11, this.fallS), S1).pos;
+			const beat =
+				0.86 +
+				0.14 *
+					Math.sin(this.clock * (2 + 3 * this.dread)) *
+					(this.o.calm ? 0.2 : 1);
+			this.country.halos.put(
+				this.glow,
+				p.x,
+				p.y + 1.2,
+				p.z,
+				8 + 7 * this.dread,
+				0xff1f3a,
+				this.dread * 0.55 * beat,
+			);
+		}
 		this.stroke.update(
 			dt,
 			V1,

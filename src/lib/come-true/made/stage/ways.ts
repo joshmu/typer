@@ -295,7 +295,7 @@ const PROPS: Record<string, (m: Model) => void> = {
 						w * 2.3,
 						h * 3.0,
 						0.42,
-						0x59646e,
+						0x434c55,
 						{ at: [x + a * 2.3, y + b * 3.0 * over, z + 0.9], open: true },
 						0.08,
 					);

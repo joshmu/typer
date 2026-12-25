@@ -351,6 +351,48 @@ export class Shots {
 				blend: 0.6,
 			};
 		}
+		const fin = s.finale;
+		if (s.over === "won" && fin && fin.whole < 0) {
+			/*
+			 * low down, with the whole sky over it: that is where it is being written
+			 */
+			return {
+				...base,
+				id: "writing",
+				yaw: ahead + 0.12,
+				elev: 0.015,
+				fov: 50,
+				lenses: [50],
+				points: [me, ...next],
+				read: next,
+				px: px(24),
+				safe: [-0.86, 0.3, -0.92, -0.06],
+				lead: -0.4,
+				low: -0.62,
+				keep: pts.length,
+				near: 7,
+				blend: 1.4,
+			};
+		}
+		if (s.over === "won" && fin) {
+			return {
+				...base,
+				id: "won",
+				yaw: ahead + 0.12,
+				elev: 0.02,
+				fov: 50,
+				lenses: [50],
+				points: [me, s.roadAt(at + 5), s.roadAt(at - 16)],
+				safe: [-0.8, 0.7, -0.92, -0.18],
+				read: [],
+				px: 10,
+				near: 14,
+				lead: -0.2,
+				low: -0.66,
+				keep: 1,
+				blend: 2.2,
+			};
+		}
 		if (s.over === "won") {
 			return {
 				...base,

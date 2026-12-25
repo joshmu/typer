@@ -11,6 +11,7 @@ import { AIR_DATA } from "../../road/light";
 import { clamp, ease, type Flavour, lerp } from "./types";
 
 /** Lime burning in gas: pale, and a little green against so much red. */
+const alone = { k: 0, r: 4.4, at: new THREE.Vector3() };
 const LIME = [0.93, 0.91, 0.74] as const;
 
 const V = new THREE.Vector3();
@@ -38,7 +39,7 @@ const circus: Flavour = {
 		wide: Math.max(2.2, f.wide),
 		beams: 0,
 	}),
-	frame(w, m) {
+	frame(w, m, dt) {
 		const { word: q, calm } = w;
 		const t = q.t;
 		const on = q.live;
@@ -116,6 +117,41 @@ const circus: Flavour = {
 		D[60] = 0;
 		m.bank = 1;
 		D[3] = Math.max(D[3] * 1.15, 6.5);
+		{
+			/* and when there is nobody to show, it finds him */
+			const big = w.stage.strips.find(
+				(x) => x.giant && x.giant.until === 0,
+			)?.giant;
+			const none =
+				!!big || !(w.stage.lamp as unknown as { matter(): unknown }).matter();
+			if (big) {
+				big.g.getWorldPosition(V);
+			}
+			alone.k += ((none ? 1 : 0) - alone.k) * (1 - Math.exp(-dt * 1.6));
+			const k = ease(0, 1, alone.k);
+			if (k > 0.002) {
+				const p = (w.stage as unknown as { hero: THREE.Object3D }).hero
+					.position;
+				const h = big ? big.loom : 0;
+				if (!big) {
+					V.set(p.x + w.n.x * 2.2, p.y + 1.5, p.z + w.n.z * 2.2);
+				} else {
+					V.y += h * 0.55;
+				}
+				if (alone.at.distanceToSquared(V) > 900 || alone.k < 0.05) {
+					alone.at.copy(V);
+					alone.r = big ? h * 0.7 : 4.4;
+				}
+				const e = 1 - Math.exp(-dt * 3);
+				alone.at.lerp(V, e);
+				alone.r += ((big ? Math.min(11, h * 0.7) : 4.4) - alone.r) * e;
+				D[0] = lerp(D[0], alone.at.x, k);
+				D[1] = lerp(D[1], alone.at.y, k);
+				D[2] = lerp(D[2], alone.at.z, k);
+				D[3] = lerp(D[3], alone.r, k);
+				D[14] = lerp(D[14], big ? 4 : 1.4, k);
+			}
+		}
 	},
 	camera(s, _w, view) {
 		if (s.id === "lost" || s.id === "won") {

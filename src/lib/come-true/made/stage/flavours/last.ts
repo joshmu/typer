@@ -43,6 +43,18 @@ const last: Flavour = {
 		m.tintG = lerp(0.93, q.hue.g ** 2 * 1.2, arrive * 0.9);
 		m.tintB = lerp(0.8, q.hue.b ** 2 * 1.2, arrive * 0.9);
 		void flash;
+		{
+			/* the page is clear again: nothing is in the way of the light any more */
+			const f = w.stage.finale;
+			if (f) {
+				const l = f.light;
+				m.sky = lerp(m.sky, 1, l);
+				m.mist = lerp(m.mist, 1, l);
+				m.fill = lerp(m.fill, 0.9, l);
+				m.sun = lerp(m.sun, 1.3, l);
+				m.corona *= 1 - ease(0.5, 0.95, l);
+			}
+		}
 		V.copy(w.stage.country.stopAt).sub(w.me);
 		V.y = Math.max(V.y, V.length() * 0.16);
 		w.sunFrom = V.normalize();

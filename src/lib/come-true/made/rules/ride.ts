@@ -614,9 +614,7 @@ export class Ride {
 		const off = TAUGHT.filter(
 			(x) => !LESSONS.some((l) => l.rules.includes(x) && known.includes(l.id)),
 		);
-		off.push(
-			...PLACE_RULES.filter((x) => x.run > run).map((x) => `${x.id} here`),
-		);
+		off.push(...placeOff(run));
 		const g = newGame(off, LEAD, CAP, setup.as);
 		if (setup.liar) {
 			g.place = "mirror";
@@ -981,7 +979,7 @@ export class Ride {
 			}
 			s.mark.ground += n;
 			/* nobody typed these, so they are not my speed */
-			s.ghost = rest;
+			s.ghost = (s.ghost + rest).slice(-16);
 			this.out.push({ kind: "wrote", word: text.slice(a, z), letters: n });
 			if (!whole) {
 				return;
@@ -2213,6 +2211,9 @@ export class Ride {
 		p.lately = [...p.lately, w.move].slice(-6);
 		if (g.me.heat > 0) {
 			this.feat("lantern");
+		}
+		if (w.move === "leap" && under?.noun === "whale") {
+			this.feat("whale");
 		}
 		if (l.rest) {
 			this.stash();
@@ -3610,6 +3611,14 @@ export class Ride {
 				this.draw((bl as Block).chapter, c, w);
 				continue;
 			}
+			if (p.lesson) {
+				for (const g of [c, s.g]) {
+					g.off = [
+						...g.off.filter((x) => x !== "law" && !x.endsWith(" here")),
+						...placeOff(s.run),
+					];
+				}
+			}
 			p.block++;
 			if (p.block === 1) {
 				s.slow = s.cps * 12 < SLOWLY;
@@ -3636,6 +3645,9 @@ export class Ride {
 					s.known.push(l.id);
 					c.off = c.off.filter((r) => !l.rules.includes(r));
 					s.g.off = s.g.off.filter((r) => !l.rules.includes(r));
+					for (const g of [c, s.g]) {
+						g.off = [...new Set([...g.off, ...placeOff(s.run, true)])];
+					}
 				}
 			} else if (nb.kind === "fork") {
 				p.scene = "fork";
@@ -4410,4 +4422,15 @@ export const pause = (l: Line) => {
 };
 export const stop = (l: Line) =>
 	l.next === "until" || l.next === "because" ? " " : ", ";
+/**
+ * What places and people do to each other is held back a run longer than the
+ * rules say: run two has enough to it. And during a lesson the place keeps out
+ * of it altogether, or the lesson might not show what it is there to show.
+ */
+const placeOff = (run: number, lesson = false): string[] => [
+	...PLACE_RULES.filter((x) => lesson || x.run >= run).map(
+		(x) => `${x.id} here`,
+	),
+	...(lesson ? ["law"] : []),
+];
 const copy = (p: Plan): Plan => JSON.parse(JSON.stringify(p)) as Plan;

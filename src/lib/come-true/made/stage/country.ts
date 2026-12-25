@@ -523,11 +523,21 @@ export class Country {
 			}
 			mesh.updateMatrixWorld();
 			if (far.name === "the full stop") {
-				const v = mesh.position;
-				this.stopAt.copy(v);
-				this.stopR = 40;
+				if (this.stopGone) {
+					mesh.visible = false;
+				} else {
+					const v = mesh.position;
+					this.stopAt.copy(v);
+					this.stopR = 40;
+				}
 			}
 		}
+	}
+	/** Somebody else has it now (`finale.ts`). */
+	stopGone = false;
+	/** The sky it is on its way to. */
+	get skyTo() {
+		return this.air.sky;
 	}
 	/**
 	 * For the sky: where the full stop is, so that the light can get round it.
