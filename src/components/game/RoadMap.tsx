@@ -3,14 +3,18 @@ import type { MapStop, Pockets } from "@/lib/game/pockets";
 
 /** Of the drawing, in its own units: a column of stops, a step up or down, the
  * second of two beside each other, and the first stop from the corner. */
-const COLUMN = 100;
+const COLUMN = 156;
 const LEVEL = 72;
-const BESIDE = 26;
-const LEFT = 60;
-const MIDDLE = 125;
-const HEIGHT = 250;
+const BESIDE = 30;
+const LEFT = 40;
+const RIGHT = 120;
+const MIDDLE = 110;
+const HEIGHT = 235;
 /** How far a road bends on its way to the next column. */
-const BEND = 45;
+const BEND = 60;
+/** Columns that are shown at once, and how many of those are behind. */
+const SHOWN = 6;
+const BEHIND = 2;
 
 const LOOK = {
 	me: "fill-text stroke-text",
@@ -19,17 +23,24 @@ const LOOK = {
 	off: "fill-text/15 stroke-text/15",
 };
 
-const placeOf = ({ col, level, lane }: MapStop) => ({
-	x: LEFT + col * COLUMN,
-	y: MIDDLE - level * LEVEL + lane * BESIDE,
-});
 const radius = ({ boss, way }: MapStop) => (boss ? 13 : way === "me" ? 10 : 6);
 
 /** The road behind and ahead, from left to right, with the high road above. */
 export default function RoadMap(props: { pockets: Pockets }) {
-	const stops = () => props.pockets.stops;
-	const width = () =>
-		LEFT * 2 + Math.max(...stops().map(({ col }) => col)) * COLUMN;
+	const last = () => Math.max(...props.pockets.stops.map(({ col }) => col));
+	const first = () => {
+		const here = props.pockets.stops.find(({ way }) => way === "me")?.col ?? 0;
+		return Math.max(0, Math.min(here - BEHIND, last() - SHOWN + 1));
+	};
+	const stops = () =>
+		props.pockets.stops.filter(
+			({ col }) => col >= first() && col < first() + SHOWN,
+		);
+	const width = LEFT + (SHOWN - 1) * COLUMN + RIGHT;
+	const placeOf = ({ col, level, lane }: MapStop) => ({
+		x: LEFT + (col - first()) * COLUMN,
+		y: MIDDLE - level * LEVEL + lane * BESIDE,
+	});
 	const line = (from: string, to: string) => {
 		const find = (id: string) => stops().find((stop) => stop.id === id);
 		const [a, b] = [find(from), find(to)].map((stop) => stop && placeOf(stop));
@@ -46,7 +57,7 @@ export default function RoadMap(props: { pockets: Pockets }) {
 			data-testid="game-map"
 			role="img"
 			aria-label={told()}
-			viewBox={`0 0 ${width()} ${HEIGHT}`}
+			viewBox={`0 0 ${width} ${HEIGHT}`}
 			class="h-auto w-full min-w-[36rem] font-display"
 		>
 			<For each={props.pockets.roads}>
@@ -68,10 +79,11 @@ export default function RoadMap(props: { pockets: Pockets }) {
 							<circle cx={x} cy={y} r={radius(stop)} class={LOOK[stop.way]} />
 							<Show when={stop.sign}>
 								<text
-									x={x}
-									y={y + (stop.boss ? 34 : -14)}
-									text-anchor="middle"
-									class="fill-text text-[15px] font-medium"
+									x={x + radius(stop) + 6}
+									y={y + 5}
+									class="fill-text stroke-bg text-[15px] font-medium"
+									stroke-width="5"
+									paint-order="stroke"
 								>
 									{stop.sign}
 								</text>
