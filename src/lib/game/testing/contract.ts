@@ -7,9 +7,43 @@
  * has to keep every name here and what it means. Nobody loads any of it without
  * `testMode`.
  */
-import type { Game, Phase } from "../game";
-import type { Setup, View } from "../ride/ride";
-import type { Level } from "../scene/road/smooth";
+import type { Game } from "../game";
+
+/** waiting: laid, and no key yet. ended: the sentence is shown as one page. */
+export type Phase = "waiting" | "riding" | "ended";
+/** How finely the picture is drawn. */
+export type Level = "high" | "middle" | "low";
+
+/** What a ride starts from. Only the game knows what is in it. */
+export interface Setup {
+	seed: number;
+}
+
+/** The ride in numbers, as far as anybody outside may rely on them. */
+export interface View {
+	/** Seconds since the first key. */
+	time: number;
+	wpm: number;
+	/** Letters ridden. */
+	ground: number;
+	place: string;
+	chapter: number;
+	/** Which ride of this player it is, from 1. */
+	run: number;
+	/** Letters between the rider and the pursuer. */
+	lead: number;
+	/** 0 safe, 1 caught. */
+	danger: number;
+	/** Right keys in a row. */
+	streak: number;
+	/** He can be caught once more. */
+	hat: boolean;
+	over: "" | "won" | "lost";
+	/** What ended it, in words. */
+	why: string;
+	ahead: { noun: string }[];
+	behind: { noun: string }[];
+}
 
 /** The three that must stand out from whatever is behind them. "ahead" is
  * whoever a word has just changed, then whoever the choice in front is about,
@@ -94,7 +128,7 @@ export interface BodyNow {
 	limbs: Limb[];
 }
 
-export interface TestHandle {
+export interface TestHandle<Inside = Game> {
 	// ---- a ride that somebody is typing
 
 	inspect(): Now;
@@ -125,7 +159,7 @@ export interface TestHandle {
 
 	/** The game itself, for tests of how this version is made. Not a part of
 	 * the contract. */
-	readonly game: Game;
+	readonly game: Inside;
 }
 
 declare global {
