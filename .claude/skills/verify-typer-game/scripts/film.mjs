@@ -23,7 +23,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { proof } from "../../verify-typer-site/scripts/typer.mjs";
-import { serverFor } from "./lib/browser.mjs";
+import { checkoutAfter, serverFor } from "./lib/browser.mjs";
 import { partsOf } from "./lib/parts.mjs";
 import {
 	FRAMES_A_SECOND,
@@ -105,6 +105,12 @@ export async function film({ url, recording, parts, calm, folder, name }) {
 	}
 }
 
+/** Fails when the sources changed while the pictures were taken. */
+function complain(server) {
+	const { changed } = checkoutAfter(server);
+	if (changed) throw new Error(changed);
+}
+
 async function main() {
 	const { values, positionals } = parseArgs({
 		allowPositionals: true,
@@ -118,7 +124,8 @@ async function main() {
 		},
 	});
 	if (!positionals[0]) throw new Error("name a recording made by ride.mjs");
-	const { url } = serverFor(values.url);
+	const server = serverFor(values.url);
+	const { url } = server;
 	const recording = readRecording(positionals[0]);
 	const { name, calm } = values;
 	const folder = values.out ?? proof("film");
@@ -129,13 +136,14 @@ async function main() {
 			.map((second) => ({ name: `${name}-${second}s`, second: +second }));
 		const files = await takeStills({ url, recording, folder, times, calm });
 		console.log(files.join("\n"));
-		return;
+		return complain(server);
 	}
 	const length = framesOf(recording) / FRAMES_A_SECOND;
 	const parts = partsOf(values.parts, length);
 	if (!parts.length) throw new Error(`the ride lasts ${length} seconds`);
 	const files = await film({ url, recording, parts, calm, folder, name });
 	console.log(files.join("\n"));
+	complain(server);
 }
 
 if (process.argv[1] === import.meta.filename) {

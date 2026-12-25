@@ -4,7 +4,7 @@ This folder is the maintained source for checking what a player can do in Come T
 
 ## Baseline preconditions
 
-- `typer.mjs up --built` has been run for this checkout, and `typer.mjs doctor` says `"ok": true`.
+- `typer.mjs up --built --as <name>` has been run for this checkout, no source has been touched since, and `typer.mjs doctor` says `"ok": true`.
 - Every step opens the game in a fresh browser profile, so there is no progress, no book and no choice left over from anything else. A step that needs an earlier ride makes one.
 - `/game?testMode=1&seed=7`: the seed always begins the same ride, and `testMode` puts the test handle on `window.__comeTrue`.
 - Never point these steps at a server that somebody else started.

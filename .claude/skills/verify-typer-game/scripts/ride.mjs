@@ -27,6 +27,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { proof } from "../../verify-typer-site/scripts/typer.mjs";
 import {
+	checkoutAfter,
 	inspect,
 	openGame,
 	rendererOf,
@@ -179,7 +180,8 @@ async function main() {
 			url: { type: "string" },
 		},
 	});
-	const { url, commit, uncommitted } = serverFor(values.url);
+	const server = serverFor(values.url);
+	const { url, commit, uncommitted } = server;
 	if (values.replay) {
 		const recording = readRecording(values.replay);
 		const outcome = await replayRide({ url, recording });
@@ -209,6 +211,8 @@ async function main() {
 		calm: values.calm,
 		folder,
 	});
+	const { changed } = checkoutAfter(server);
+	if (changed) report.errors.push(changed);
 	const file = join(folder, `ride-${seed}-${wpm}.json`);
 	writeFileSync(file, JSON.stringify(recording));
 	writeFileSync(

@@ -19,6 +19,8 @@
  *                        `until(now)` is true; gives back `now`
  *   press(key)           one real key
  *   now()                what the test handle says: phase, wants, text, view, …
+ *   seen(who)            "rider", "pursuer" or "ahead" as they are in the picture,
+ *                        read from its pixels: { px, share, feet }, or null
  *   phase(name)          waits for `data-phase`
  *   rows(table)          the rows of a table in the browser's database
  *   expect               Playwright's own
@@ -35,6 +37,8 @@ import { parseArgs } from "node:util";
 import { expect as baseExpect } from "@playwright/test";
 import { proof } from "../../verify-typer-site/scripts/typer.mjs";
 import {
+	ask,
+	checkoutAfter,
 	inspect,
 	openGame,
 	openPage,
@@ -43,6 +47,8 @@ import {
 	waitForPhase,
 } from "./lib/browser.mjs";
 import { Hands, typeUntil } from "./lib/hands.mjs";
+import { install } from "./lib/in-page.mjs";
+import { FLASH, STANDS } from "./lib/limits.mjs";
 
 const PATIENCE = 60_000;
 const WPM = 90;
@@ -100,6 +106,21 @@ async function runStep({ name, code }, { url, folder }) {
 		ride: (until) => typeUntil(page(), hands, until),
 		press: (key) => page().keyboard.press(key === " " ? "Space" : key),
 		now: () => inspect(page()),
+		seen: async (who) => {
+			const isReady = await ask(page(), () => Boolean(window.__look));
+			if (!isReady) {
+				await ask(page(), install, { flash: FLASH, stands: STANDS });
+			}
+			return ask(
+				page(),
+				(who) => {
+					__comeTrue.draw();
+					__look.read();
+					return __look.outline(who);
+				},
+				who,
+			);
+		},
 		phase: (wanted) => waitForPhase(page(), wanted),
 		rows: (table) => rowsOf(page(), table),
 		expect: baseExpect.configure({ timeout: PATIENCE }),
@@ -141,7 +162,7 @@ async function main() {
 	});
 	const [feature] = positionals;
 	if (!feature) throw new Error("name a feature, or - for steps from stdin");
-	const { url, commit, uncommitted, mode } = serverFor(values.url);
+	const server = serverFor(values.url);
 	const file = new URL(`../features/${feature}.md`, import.meta.url);
 	const all =
 		feature === "-"
@@ -154,23 +175,25 @@ async function main() {
 	const folder = proof(feature === "-" ? "by-hand" : `game-${feature}`);
 	const reports = [];
 	for (const step of steps) {
-		const report = await runStep(step, { url, folder });
+		const report = await runStep(step, { url: server.url, folder });
 		reports.push(report);
 		console.log(`${report.ok ? "ok  " : "FAIL"} ${step.name}`);
 		if (!report.ok) console.log(report.error.replaceAll(/^/gm, "       "));
 	}
 	const name = wanted ? `report-${slug(wanted)}.json` : "report.json";
 	const at = new Date().toISOString();
+	const checkout = checkoutAfter(server);
 	writeFileSync(
 		join(folder, name),
 		JSON.stringify(
-			{ feature, at, commit, uncommitted, mode, steps: reports },
+			{ feature, at, ...checkout, mode: server.mode, steps: reports },
 			null,
 			2,
 		),
 	);
 	console.log(`evidence: ${folder}`);
-	if (reports.some(({ ok }) => !ok)) process.exitCode = 1;
+	if (checkout.changed) console.log(`FAIL ${checkout.changed}`);
+	if (checkout.changed || reports.some(({ ok }) => !ok)) process.exitCode = 1;
 }
 
 main().catch((error) => {

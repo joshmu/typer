@@ -20,10 +20,12 @@ G=.claude/skills/verify-typer-game/scripts
 ## Launch
 
 ```bash
-$T up --built
+$T up --built --as <name>
 ```
 
-It builds this checkout, serves it on a free port and prints JSON when a key is answered. Use `--built`: a development server is slower, and speed measured on it is never settled. The scripts below find the server by themselves. After a change to `src`, run `$T down` and `$T up --built` again.
+`<name>` is any word that is yours alone, such as `reviewer-2`, and `down` takes the same one.
+
+It builds this checkout, serves it on a free port and prints JSON when a key is answered. Use `--built`: a development server is slower, and speed measured on it is never settled. The scripts below find the server by themselves. **After every edit under `src/` or `public/`, run `$T down` and `$T up --built` again, each with your `--as`.** Until then the scripts refuse to start, and a run fails when a source changes under it. An edit that you take back counts too. So have a checkout of your own while somebody is still writing in this one.
 
 The game itself is ready when `game-shell` has `data-phase="waiting"`. Every script waits for that.
 
@@ -73,7 +75,7 @@ $G/measure.mjs <ride.json> --beside before=<address>
 $G/measure.mjs <ride.json> --only letters,bodies --parts 0-20,41-60
 ```
 
-The other build is one from before the change, started from its own checkout with that checkout's `typer.mjs up --built`. The two take turns, so that whatever else the machine is doing slows both. If there is no older build with the test handle, start a second checkout of the same commit: what the two then differ by is noise.
+The other build is one from before the change, started from its own checkout with that checkout's `typer.mjs up --built --as <name>`. The two take turns, so that whatever else the machine is doing slows both. If there is no older build with the test handle, start a second checkout of the same commit: what the two then differ by is noise.
 
 **Pictures.** On a stepped clock, so no frame is missing however busy the machine is.
 
@@ -146,10 +148,10 @@ Look at the pictures yourself before you call it proved. A script can't see that
 ## Cleanup
 
 ```bash
-$T down
+$T down --as <name>
 ```
 
-It stops the server that `up` started here, and nothing else. Browsers close with the script that opened them. If you started another build to measure beside, run its own `typer.mjs down` from its checkout. The evidence stays where it is.
+It stops the server that you started here, and nothing else. It refuses one that `up` started under another name. Browsers close with the script that opened them. If you started another build to measure beside, run its own `typer.mjs down --as <name>` from its checkout. The evidence stays where it is.
 
 ## The contract
 

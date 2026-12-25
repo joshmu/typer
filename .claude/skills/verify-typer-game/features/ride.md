@@ -7,7 +7,7 @@ The road is one long sentence. Typing its letters takes the rider along it, and 
 - `ride-type` moves on one letter for each right key.
 - `ride-wrong` marks a wrong key, does not move, and lets the next right one go straight on.
 - `ride-choose` lays the word whose first letter is typed, and changes the thing it is about.
-- `ride-other` gives a different sentence and a different thing for another word.
+- `ride-shows` shows in the picture what the word did, and another word shows something else.
 - `ride-counts` counts the letters, the time and the speed that were really typed.
 - `ride-moves` takes the rider along the road with the typing, and lights the letter that is wanted.
 - `ride-place` leaves page one for the first new place.
@@ -89,38 +89,50 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   expect(Math.hypot(later[0] - end[0], later[2] - end[2])).toBeLessThan(0.05);
   ```
 
-- **Choose a word.** Ride to the first gap and type the whole of its first word. The sentence has the word in it, and the thing has changed.
+- **Choose a word.** Ride to the first gap and type the whole of its first word. The sentence has the word in it, and the thing has moved the way that this word means: each of the twelve moves one number up or down.
 
   ```js
   await open("seed=7");
+  const means = {
+    enormous: ["size", 1], tiny: ["size", -1], burning: ["heat", 1], frozen: ["heat", -1],
+    wet: ["water", 1], dry: ["water", -1], loud: ["noise", 1], asleep: ["noise", -1],
+    kind: ["heart", 1], hungry: ["heart", -1], iron: ["body", 1], paper: ["body", -1],
+  };
   const gap = await ride(({ options }) => options.length > 1);
   note("options", gap.options);
   await shot("gap");
   const [word] = gap.options;
+  const [number, way] = means[word];
   const wasLike = gap.view.ahead[0];
   for (const letter of word) await press(letter);
-  await ride(({ view }) => view.ground > gap.view.ground + word.length + 3);
-  const after = await now();
-  expect(after.sentence.join(" ")).toContain(` is ${word}`);
-  const isLike = [...after.view.behind, ...after.view.ahead].find(({ noun }) => noun === wasLike.noun);
-  note("the thing before and after", { wasLike, isLike });
-  expect(JSON.stringify(isLike)).not.toBe(JSON.stringify(wasLike));
+  const { view, sentence } = await now();
+  expect(sentence.join(" ")).toContain(` is ${word}`);
+  const isLike = [...view.behind, ...view.ahead].find(({ noun }) => noun === wasLike.noun);
+  note("the thing before and after", { word, number, before: wasLike[number], after: isLike[number] });
+  expect((isLike[number] - wasLike[number]) * way).toBeGreaterThanOrEqual(1);
   await shot("came-true");
   ```
 
-- **The other word.** The same gap on the same road, with its last word. The option that was not taken is not in the sentence.
+- **It shows.** Ride to the same gap twice, and say `tiny` once and `enormous` once. A moment later the enormous wolf takes up at least twice as much of the picture from side to side as the tiny one, counted in pixels, and the sentences are different.
 
   ```js
-  await open("seed=7");
-  const gap = await ride(({ options }) => options.length > 1);
-  const word = gap.options.at(-1);
-  for (const letter of word) await press(letter);
-  await ride(({ view }) => view.ground > gap.view.ground + word.length + 3);
-  const told = (await now()).sentence.join(" ");
-  note("told", told);
-  expect(told).toContain(` is ${word}`);
-  expect(told).not.toContain(` is ${gap.options[0]}`);
-  await shot("came-true");
+  const sizes = {};
+  const told = {};
+  for (const word of ["tiny", "enormous"]) {
+    const page = await open("seed=7");
+    const gap = await ride(({ options }) => options.length > 1);
+    expect(gap.options).toContain(word);
+    for (const letter of word) await press(letter);
+    await page.waitForTimeout(700);
+    sizes[word] = (await seen("ahead"))?.px;
+    told[word] = (await now()).sentence.join(" ");
+    await shot(word);
+  }
+  note("pixels across", sizes);
+  expect(sizes.enormous).toBeGreaterThan(2 * sizes.tiny);
+  expect(told.tiny).toContain(" is tiny");
+  expect(told.enormous).toContain(" is enormous");
+  expect(told.enormous).not.toContain(" is tiny");
   ```
 
 - **A new place.** Ride until page one is over. The chapter and the place are new, the hat is still on, and the road has said what it is.

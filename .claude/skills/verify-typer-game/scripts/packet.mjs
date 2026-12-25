@@ -28,7 +28,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { proof } from "../../verify-typer-site/scripts/typer.mjs";
 import { film } from "./film.mjs";
-import { readNamed, serverFor } from "./lib/browser.mjs";
+import { checkoutAfter, readNamed, serverFor } from "./lib/browser.mjs";
 import { partsOf } from "./lib/parts.mjs";
 import { FRAMES_A_SECOND, framesOf, readRecording } from "./lib/replay.mjs";
 import { takeStills } from "./lib/stills.mjs";
@@ -169,6 +169,8 @@ async function main() {
 			"",
 		].join("\n"),
 	);
+	const { changed } = checkoutAfter(server);
+	if (changed) throw new Error(`don't give this one away: ${changed}`);
 	const which = letters.map((letter, i) => {
 		const { server, recording } = builds[i];
 		writeFileSync(join(keys, `${letter}-ride.json`), JSON.stringify(recording));

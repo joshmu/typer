@@ -10,7 +10,7 @@ $G/packet.mjs 7                                         # one build
 $G/packet.mjs 7 --against before=http://127.0.0.1:4000  # two, as A and B
 ```
 
-For two builds, start the other one from its own checkout with that checkout's `typer.mjs up --built`. Both must have the test handle. `packet.mjs` prints the folder to give away and, apart from it, the key. The folder has:
+For two builds, start the other one from its own checkout with that checkout's `typer.mjs up --built --as <name>`. Both must have the test handle. `packet.mjs` prints the folder to give away and, apart from it, the key. The folder has:
 
 | In it                          | What it is                                                                                                                            |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |

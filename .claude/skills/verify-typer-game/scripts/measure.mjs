@@ -24,7 +24,7 @@ import { loadavg } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { proof } from "../../verify-typer-site/scripts/typer.mjs";
-import { readNamed, serverFor } from "./lib/browser.mjs";
+import { checkoutAfter, readNamed, serverFor } from "./lib/browser.mjs";
 import { judgeCold } from "./lib/cold.mjs";
 import { doubtsAbout, judgeCosts } from "./lib/costing.mjs";
 import {
@@ -175,11 +175,12 @@ async function main() {
 			at.length ? [{ name: `fails-${id}`, second: worst }] : [],
 		),
 	});
-	const { commit, uncommitted, mode } = server;
+	const checkout = checkoutAfter(server);
+	if (checkout.changed) errors.push(checkout.changed);
 	writeFileSync(
 		join(folder, "measured.json"),
 		JSON.stringify(
-			{ commit, uncommitted, mode, parts, lines, errors, stills },
+			{ ...checkout, mode: server.mode, parts, lines, errors, stills },
 			null,
 			2,
 		),
@@ -188,7 +189,7 @@ async function main() {
 	writeFileSync(join(folder, "measured.md"), table);
 	console.log(table);
 	for (const still of stills) console.log(still);
-	for (const error of errors) console.error("in the page:", error);
+	for (const error of errors) console.error("wrong:", error);
 	const unsettled = lines.some(({ verdict }) => verdict === "not settled");
 	process.exitCode = failed.length || errors.length ? 1 : unsettled ? 2 : 0;
 }

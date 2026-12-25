@@ -1,6 +1,6 @@
 /** Opens the running game in a browser of its own, with nothing kept from before. */
 import { chromium } from "@playwright/test";
-import { readState } from "../../../verify-typer-site/scripts/typer.mjs";
+import { endRun, startRun } from "../../../verify-typer-site/scripts/typer.mjs";
 
 /** The size every number in this skill is measured at. */
 export const SIZE = { width: 1440, height: 900 };
@@ -35,15 +35,15 @@ export function within(seconds, work) {
 export const ask = (page, work, argument) =>
 	within(ANSWERS, page.evaluate(work, argument));
 
-/** The server that `typer.mjs up` started for this checkout, or `url`. */
-export function serverFor(url) {
-	if (url) return { url: url.replace(/\/$/, ""), mode: "unknown" };
-	const state = readState();
-	if (!state?.url) {
-		throw new Error("nothing is up for this checkout; run typer.mjs up first");
-	}
-	return state;
-}
+/** The server that `typer.mjs up` started for this checkout, or `url`. Throws
+ * when a source has changed since `up`, as it may still serve the old one. */
+export const serverFor = (url) =>
+	url ? { url: url.replace(/\/$/, ""), mode: "unknown" } : startRun();
+
+/** What a report says of the checkout, once the run on that server is over.
+ * With `changed` in it, what was seen is not what the files say now. */
+export const checkoutAfter = (server) =>
+	server.mark ? endRun(server) : { commit: "unknown" };
 
 /** Another build, given as `name=address`. */
 export function readNamed(text) {
