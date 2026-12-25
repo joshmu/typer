@@ -42,7 +42,8 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   ```js
   const page = await open("");
   const ask = page.getByTestId("game-ask");
-  await page.keyboard.type("benthe", { delay: 60 });
+  await press("b");
+  await page.waitForTimeout(500);
   await expect(ask).toContainText("Type a name.");
   expect((await now()).phase).toBe("choosing");
   await expect(page.getByTestId("game-heard")).not.toContainText("Benthe");
@@ -76,5 +77,6 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
 ## Gotchas
 
 - The rules call riders by kind: Vellum is `wizard`, Toll `machine`, Mrs Holt `fox`.
+- Any letter can change the mind, so more of a name that isn't there may begin another: the `h` in Benthe is Mrs Holt's.
 - `mrs` isn't typed: the name is `holt`.
 - `COME_TRUE='rider=toll'` puts one rider in every ride with a seed, for `ride.mjs` and `measure.mjs`.
