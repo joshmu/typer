@@ -120,7 +120,15 @@ Come True is outside that total: only `/game` loads it. `pnpm check:budgets`, af
 | A first ride: three.js, the rules, the stage, one rider and what stands on page one | <750KB gz |
 | Everything: all riders, creatures, places and the sound                             | <1.6MB gz |
 
-It has no files for bodies, textures or sounds: all of them are made from code when they are needed.
+It has no files for bodies or textures: all of them are made from code when they are needed. Bosses are not in the first ride. The stage asks who somebody is without having their code (`ASKED_AFTER` in `scripts/game/port/plan.mjs`).
+
+Recorded sounds are counted apart. They are fetched beside a ride, only by whoever plays with sound, and nothing waits for them:
+
+| Recorded sounds                                 | Budget |
+| ----------------------------------------------- | ------ |
+| What every place needs, the first place, a rider | <500KB |
+| The most that any other place adds              | <700KB |
+| All of them                                     | <6MB   |
 
 ## Measuring Performance
 

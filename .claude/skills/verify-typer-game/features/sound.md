@@ -113,6 +113,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
 - **No files.** Every recorded sound is refused. The ride sounds all the same, and nothing is asked for again at each key.
 
   ```js
+  allowErrors();
   const page = await open("");
   const wanted = [];
   await page.route("**/sounds/**", (route) => {
@@ -128,6 +129,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
     };
   });
   await page.getByTestId("game-sound").click();
+  await page.getByTestId("game-sound").blur();
   await press("Enter");
   await phase("waiting");
   await ride(({ view }) => view.ground > 60);

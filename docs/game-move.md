@@ -26,17 +26,16 @@ node $P <draft> --settle <file>    # the file here has those changes now
 
 `<draft>` is the folder where all parts of the game stand joined. Take a copy of it first, because people are writing in it. A run takes about ten seconds. It also rides ten rides in the draft and writes down how they went. Afterwards: `pnpm typecheck`, `pnpm test:run scripts/game src/lib/game`, then ride it. Commit each run by itself.
 
-- **Bring a creature:** add its line in `scene/creatures.ts`, take it out of `NOT_DRAWN` there, and run the tool. `scene/bodies.test.ts` holds it to what every body has to do. Then look at it with `drive.mjs` and `film.mjs` of the skill `verify-typer-game`.
+- **Bring a creature:** add its line in `scene/creatures.ts` and run the tool. `scene/bodies.test.ts` holds it to what every body has to do. Then look at it with `drive.mjs` and `film.mjs` of the skill `verify-typer-game`.
 - **Bring a rider:** the same in `scene/riders.ts`.
 - **Take a file by hand:** move it out of `made/`, give it its line in `BY_HAND`, and run the tool. It is now yours. Leave what it does alone until its tests are there, and commit the move before the rewrite, so that git can follow it.
 - **Something only this repo needs:** an entry in `EDITS`. It stops the run when it no longer fits.
+- **The stage asks after another body by its class** (`body instanceof Hill`): a line in `ASKED_AFTER` and its question in `scene/cast.ts`. Otherwise all of that body's code comes with the first ride, and `pnpm check:budgets` says so.
 - **The recorded rides no longer pass:** either the files here that meet the rules (`scene/ride-brain.ts`) have changed what a ride is, which is a fault, or `made/` was brought without them. Run the tool again.
 
 ## What is missing
 
-- **Three things have no body:** the bridge, the hill and the editor (`NOT_DRAWN` in `scene/creatures.ts`). The road keeps their room and says their words, and nothing stands there. `scene/bodies.test.ts` fails until they have one: the game is not whole without them.
-- **The river is only water.** The road crosses it, but what is said of it shows in the light and not in the water. The draft has a body for it, which lies far outside its room and looks the same dry as wet, so it was left out.
-- **Recorded sounds** are prepared for and not there. `scripts/game/packs.mjs` names the files and writes their index, `sound/packs.ts` fetches them from a store outside git, and `pnpm check:budgets` counts them. The store has to allow other origins to read them.
+- **Recorded sounds** are not in git. `sound/packs.json` names every file, `scripts/game/packs.mjs` writes it, and somebody who may has to put the files into the store before the build that asks for them goes out. Until then the game makes its own sounds.
 - **Who wins, and how often,** was last measured in the draft. This repo has no typists that play thousands of rides.
 - **Without a graphics card** the picture takes half a minute and more, most of it shaders, which nothing here can shorten. Keys are answered all the time. The browser itself stands still now and then while it builds a shader, and then nothing on the page is redrawn.
 
