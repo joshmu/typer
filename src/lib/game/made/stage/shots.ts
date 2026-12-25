@@ -22,6 +22,11 @@ const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const AHEAD = [-0.8, -0.6, -0.4, -0.25, -0.1, 0.05, 0.2, 0.35, 0.5] as const;
 const BACK = [0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 1] as const;
 const LENSES = [23, 28, 34] as const;
+/**
+ * Whoever is behind him stands deep in the picture, over his shoulder, and he
+ * keeps his place.
+ */
+const BEHIND = [0.7, 0.85, 1, 1.15] as const;
 /** Smallest height of a letter that matters now, in points on the screen. */
 const READ = 17.8;
 
@@ -118,6 +123,23 @@ export class Shots {
 			}
 		}
 		return out;
+	}
+	/**
+	 * Somebody he has passed, who comes in over him from the left: the half of
+	 * him that is nearer, and most of his height.
+	 */
+	private over(t: Thing) {
+		const s = this.s;
+		const p = s.standing(t);
+		const h = s.track.heading(t.u);
+		const c = Math.cos(h);
+		const n = Math.sin(h);
+		const w = Math.min(t.back * 0.4, 3);
+		return [0.05, 0.8].flatMap((y) =>
+			[0, w].map(
+				(x) => new THREE.Vector3(p.x + c * x, p.y + y * t.h, p.z - n * x),
+			),
+		);
 	}
 	/** The end: its face, its middle, and the hand that has got furthest. */
 	end(): THREE.Vector3[] {
@@ -222,7 +244,14 @@ export class Shots {
 		let back = false;
 		for (const t of g.abouts) {
 			if (!t.gone && t.u > u - 44) {
-				list.push({ points: this.of(t), weight: 1.6, solid: by.get(t) });
+				{
+					const past = t.u < u;
+					list.push({
+						points: past ? this.over(t) : this.of(t),
+						weight: 1.6,
+						solid: by.get(t),
+					});
+				}
 				if ((t.hw > 12 ? t.u + t.back - 5 : t.u) < u + 2 && !t.far) {
 					back = true;
 				}
@@ -567,7 +596,8 @@ export class Shots {
 							((!x.gone || s.clock - x.goneAt < 1.4) && x.u > u - 44),
 					)
 					.map((x) => ({
-						points: x === "end" ? this.end() : this.of(x),
+						points:
+							x === "end" ? this.end() : x.u < u ? this.over(x) : this.of(x),
 						weight: 1.6,
 						solid: by.get(x),
 					}))
@@ -593,7 +623,7 @@ export class Shots {
 				};
 			}
 			const back = about.back;
-			const like = back ? 0.5 : -0.06;
+			const like = back ? 0.8 : -0.06;
 			const facing = lerp(here, tr.heading(tr.uAt(g.s0 + 2)), 0.6);
 			return {
 				...base,
@@ -602,12 +632,12 @@ export class Shots {
 				yaw: facing,
 				points: [...pts, ...words, ...about.list.flatMap((x) => x.points)],
 				show: about.list,
-				turns: turns(back ? BACK : AHEAD),
+				turns: turns(back ? BEHIND : AHEAD),
 				like,
 				along: [here, tr.heading(tr.uAt(g.s0 + 2))],
 				read: [...next, ...words],
 				px: px(back ? 22 : 20.5),
-				lead: back ? -0.1 : -0.6,
+				lead: back ? -0.42 : -0.6,
 				keep: 4 + words.length,
 				blend: 0.85,
 			};
@@ -623,11 +653,11 @@ export class Shots {
 				yaw: lerp(here, ahead, 0.6),
 				points: [...pts, ...seen.flatMap((x) => x.points)],
 				show: seen,
-				turns: turns(was ? BACK : AHEAD),
-				like: was ? 0.5 : -0.05,
+				turns: turns(was ? BEHIND : AHEAD),
+				like: was ? 0.8 : -0.05,
 				along: [here],
-				px: px(18.5),
-				lead: was ? 0.1 : -0.62,
+				px: px(21),
+				lead: was ? -0.42 : -0.62,
 				blend: 0.75,
 			};
 		}

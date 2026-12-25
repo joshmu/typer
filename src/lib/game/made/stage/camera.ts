@@ -497,7 +497,7 @@ export class Director {
 				}
 				const e = P.dot(U);
 				over = Math.max(over, e - 0.86 * tv * d);
-				under = Math.min(under, e + 0.84 * tv * d);
+				under = Math.min(under, e + 0.76 * tv * d);
 			}
 		}
 		const to = under < 0 ? under : over;
@@ -595,7 +595,7 @@ export class Director {
 				}
 				const e = P.dot(R);
 				over = Math.max(over, e - 0.9 * th * d);
-				under = Math.min(under, e + 0.93 * th * d);
+				under = Math.min(under, e + 0.8 * th * d);
 			}
 		}
 		if (over > 0 && shot) {

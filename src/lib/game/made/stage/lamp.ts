@@ -10,6 +10,7 @@
  * it is written into `AIR` in `../road/light.ts`.
  */
 import * as THREE from "three";
+import type { State } from "../../contract";
 import { flat, foot } from "../../scene/cast";
 import { AIR, Sheets } from "../road/light";
 import { WORDS } from "../rules/content";
@@ -166,8 +167,12 @@ export class Lamp {
 	 * Whoever stands across the lanes, and which word he is burning in: the
 	 * strongest thing that is true of him.
 	 */
-	private across: { P: THREE.Vector3; loom: number; deep: number } | null =
-		null;
+	private across: {
+		P: THREE.Vector3;
+		loom: number;
+		deep: number;
+		state: State;
+	} | null = null;
 	private lane = false;
 	private stands() {
 		const s = this.s;
@@ -178,7 +183,12 @@ export class Lamp {
 			return null;
 		}
 		g.g.getWorldPosition(P);
-		this.across = { P: P.clone(), loom: g.loom, deep: 2 + g.loom * 0.35 };
+		this.across = {
+			P: P.clone(),
+			loom: g.loom,
+			deep: 2 + g.loom * 0.35,
+			state: g.state,
+		};
 		const w = g.state;
 		const best = (
 			[
@@ -574,6 +584,7 @@ export class Lamp {
 			live ? this.of : null,
 			calm,
 			this.across?.P ?? null,
+			this.across?.state ?? null,
 		);
 		this.flavours.apply(dt, {
 			...this.said_,

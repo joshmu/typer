@@ -54,6 +54,11 @@ export interface Block extends Letter {
 	hole?: boolean;
 	/** Nothing is written on it any more. */
 	blank?: boolean;
+	/**
+	 * It is one of several first letters that may be typed next, and not the only
+	 * one.
+	 */
+	either?: boolean;
 	/** The kind of word it belongs to, as a row of `LOOK.fuel`; 0 for none. */
 	fuel?: number;
 }
@@ -231,7 +236,7 @@ const POSE = /* glsl */ `
 		return 1.0 + 2.1 * k * k * k + 1.1 * k * k;
 	}
 	float settle( float s ) {
-		return s < 0.5 ? 0.0 : s < 1.5 ? 0.1 : s < 2.5 ? -0.13 : s < 3.5 ? -0.05 : 0.0;
+		return s < 0.5 ? 0.0 : s < 1.5 ? 0.24 : s < 2.5 ? -0.13 : s < 3.5 ? -0.05 : 0.0;
 	}
 	void blockPose( inout vec3 p, inout vec3 n ) {
 		float age = uTime - iWhen.y;
@@ -455,8 +460,8 @@ export class BlockRoad implements Road {
 						int tone = int( iSay.x + 0.5 );
 						int was = int( iWhen.z + 0.5 );
 						float age = uTime - iWhen.y;
-						float k = easeOut( age / 0.16 );
 						float st = iSay.y;
+						/* what is to be typed now, and what has been typed, is told at once */ float k = st > 0.5 && st < 2.5 ? 1.0 : easeOut( age / 0.16 );
 						vec3 body = mix( uBlock[ was ], uBlock[ tone ], k );
 						vec3 ink = mix( uInk[ was ], uInk[ tone ], k );
 						float glow = tone == 1 ? 0.0 : tone == 5 ? 0.16 : tone == 6 ? 0.40 : 0.62;
@@ -464,16 +469,15 @@ export class BlockRoad implements Road {
 						int fu = int( iPose.z + 0.5 );
 						if ( tone == 1 && fu > 0 ) body = mix( body, uFuel[ fu ], k );
 						if ( st > 0.5 && st < 1.5 ) {
-							ink = tone == 1 ? mix( ink, vec3( 0.16, 0.012, 0.0 ), k ) : tone == 6 ? ink : mix( ink, uHot, k );
-							glow = tone == 1 ? 0.0 : mix( glow, 1.0, k );
-							lift = tone == 6 ? 0.0 : k;
+							/* one letter in the picture is the next: its whole plate is lit, whatever plate it was, and it stands up. Where there is a choice the first letter of each has the other mark: a white plate */ body = st > 1.15 ? vec3( 0.93, 0.95, 0.93 ) : uHot;
+							ink = vec3( 0.006 );
+							glow = -1.0;
 						}
 						if ( st > 1.5 && st < 2.5 ) {
-							float hot = was == tone ? 1.0 - easeOut( age / 0.5 ) : 0.0;
-							ink = mix( mix( body, ink, 0.34 ), uHot, hot );
-							glow = hot * 0.9;
-							body *= 0.86;
-							lift = hot * 0.5;
+							body *= 0.80;
+							ink = mix( body, ink, 0.34 );
+							ink = mix( ink, vec3( dot( ink, vec3( 0.3, 0.59, 0.11 ) ) ), 0.7 );
+							glow = 0.0;
 						}
 						if ( st > 2.5 && st < 3.5 ) {
 							float hurt = exp( -age * 2.2 );
@@ -486,7 +490,7 @@ export class BlockRoad implements Road {
 							ink = mix( ink, vec3( 0.3 ), 0.5 );
 						}
 						vBody = tone == 1 ? body : body + uHot * lift * 0.1 * uGlow;
-						vInk = vec4( ink, glow * uGlow );
+						vInk = vec4( ink, glow < 0.0 ? glow : glow * uGlow );
 						float ch = iTurn.z;
 						vCell = vec3( ( position.x + edge.x * ( iPlace.w * 0.5 - 0.022 ) ), edge.z, ch );
 						vHalf = iPlace.w * 0.5;
@@ -688,7 +692,7 @@ export class BlockRoad implements Road {
 				)
 				.replace(
 					"#include <emissivemap_fragment>",
-					"totalEmissiveRadiance += diffuseColor.rgb * ( 1.0 - plate ) * ( uAir[ 19 ].rgb * 1.1 + 0.012 ); totalEmissiveRadiance += diffuseColor.rgb * vPale * 0.42; totalEmissiveRadiance += vInk.rgb * vInk.a * ( cover + ( side - cover ) * 0.25 );",
+					"totalEmissiveRadiance += diffuseColor.rgb * ( 1.0 - plate ) * ( uAir[ 19 ].rgb * 1.1 + 0.012 ); totalEmissiveRadiance += diffuseColor.rgb * vPale * 0.42; if ( vInk.a < -0.5 && plate > 0.5 ) totalEmissiveRadiance += vBody * 0.85 * ( 1.0 - max( cover, side ) ); totalEmissiveRadiance += vInk.rgb * max( vInk.a, 0.0 ) * ( cover + ( side - cover ) * 0.25 );",
 				);
 		};
 		const shadow = new THREE.MeshDepthMaterial();
@@ -806,7 +810,8 @@ export class BlockRoad implements Road {
 			a[o + 13] = this.time;
 		}
 		Object.assign(l, c);
-		a[o + 9] = STATES[l.state];
+		a[o + 9] =
+			STATES[l.state] + (l.state === "next" && (l as Block).either ? 0.3 : 0);
 		a[o + 8] = TONES[l.tone];
 		this.write(i, l);
 		this.touch(i);

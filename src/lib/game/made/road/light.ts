@@ -332,6 +332,7 @@ export const AIR_GLSL = /* glsl */ `
 			k = mix( k, C.rgb * ( 1.0 - 0.10 * r0 * r0 ), uAir[ 15 ].y );
 			a = mix( a, d1 * 0.97 + ( 1.0 - d1 ) * 0.10 * g3, uAir[ 15 ].y );
 		}
+		/* whoever is pale or burning stands before the dark in the middle of it, and only its edge is bright */ k = mix( k, mix( C.rgb * C.rgb * 0.10, C.rgb * 1.05, g2 * ( 1.0 - g1 ) ), uAir[ 62 ].w * max( g2, 1.0 - g3 ) );
 		k *= mix( 1.0, 0.80 + 0.30 * smoothstep( 0.15, 0.7, heap ), hp * ( 1.0 - g0 ) );
 		// each heap is darker where it folds into the next
 		/* the light is inside what is there, and not in front of it */ float kept = uAir[ 23 ].z;

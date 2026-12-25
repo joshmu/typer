@@ -295,6 +295,11 @@ const AFTER: Record<
 		w ? null : { size: Math.min(3, s.size + 1), heart: s.heart + 1 },
 };
 const flank = 0.62;
+/**
+ * How high the road goes up somebody, at most: on his near side and in front of
+ * him, so that he stands over the words and not behind them.
+ */
+const CLIMB = 2.6;
 const OVER = new Set(["climb", "ladder", "slip", "slide", "crack", "carry"]);
 const HOP = new Set(["step", "stub"]);
 
@@ -1253,8 +1258,10 @@ export class Stage {
 					}
 					for (const l of b.lets) {
 						const t = on && l.i < word ? "near" : "far";
-						if (l.tone !== t) {
-							this.show(l, l.state, t);
+						const st =
+							on && l.i === 0 ? "next" : l.state === "next" ? "ahead" : l.state;
+						if (l.tone !== t || l.state !== st) {
+							this.show(l, st, t);
 						}
 						if (l.i > word) {
 							break;
@@ -2846,6 +2853,19 @@ export class Stage {
 	 * in the picture.
 	 */
 	private unseen() {
+		/*
+		 * the masts and gantries of the way he is going stand back while somebody
+		 * is to be seen
+		 */
+		{
+			const hide =
+				this.lamp.staging.on && !/climb|break/.test(this.now?.move ?? "");
+			for (const w of this.props) {
+				if (w.kind !== "wall") {
+					w.o.visible = !hide;
+				}
+			}
+		}
 		const see = (b: Told, h: number) => {
 			b.root.getWorldPosition(V1);
 			V1.y += h * 0.5;
@@ -3041,9 +3061,20 @@ export class Stage {
 					? 0.72
 					: t.noun === "hill"
 						? 0.57
-						: t.state.size < 0
+						: t.state.size < 0 && natural(t.noun).size >= 0
 							? 1.4
-							: 1) *
+							: flat(t.noun) || t.noun === "bridge"
+								? 1
+								: /* whoever is met has the picture to himself, so nobody is small in it */ clamp(
+										5 /
+											(foot(t.noun).h *
+												scaleOf({
+													...t.state,
+													size: Math.min(0, t.state.size),
+												})),
+										1,
+										1.9,
+									)) *
 				(t.far ? Math.min(3, Math.max(1, 1.3 / scaleOf(t.state))) : 1);
 		}
 		t.k = scaleOf(t.state) * t.showT;
@@ -3450,15 +3481,23 @@ export class Stage {
 		if (lane) {
 			// it has a way of its own: up a blade, between teeth, under a hand
 			const y0 = lane.deep + 0.1;
+			const topmost = Math.max(
+				0.01,
+				...(lane.up?.map(([, y]) => y * lane.k - y0) ?? [0]),
+			);
+			const less = Math.min(1, CLIMB / topmost);
 			const pts = lane.up?.map(
 				([x, y]) =>
-					[x * lane.k, Math.max(0, y * lane.k - y0)] as [number, number],
+					[x * lane.k, Math.max(0, y * lane.k - y0) * less] as [number, number],
 			);
 			const a = pts ? pts[0][0] : -foot(t.noun).x1 * t.k;
 			if (t.u + a < start) {
 				t.u = start - a;
 			}
-			t.offT = lane.z * lane.k;
+			t.offT = Math.max(
+				lane.z * lane.k,
+				less < 1 ? foot(t.noun).z1 * t.k * 0.8 + 0.4 : -99,
+			);
 			if (pts) {
 				const z = pts[pts.length - 1][0];
 				const top = (x: number) => {
@@ -3508,7 +3547,7 @@ export class Stage {
 			// underneath. As high as there is road to climb with.
 			const steps = how === "climb" || how === "ladder" || how === "slip";
 			const steep = steps ? 0.8 : 0.6;
-			let top = t.h * (how === "slip" ? 0.6 : flank + 0.16);
+			let top = Math.min(CLIMB, t.h * (how === "slip" ? 0.6 : flank + 0.16));
 			let d = drape(
 				f.ridge.map(([x, y]) => [
 					x * t.k,
@@ -3543,12 +3582,12 @@ export class Stage {
 				sw.v = 0;
 			}
 			t.offT =
-				reachAt(t.noun, (d.top - 1.2) / t.h) * t.k +
+				Math.max(reachAt(t.noun, (d.top - 1.2) / t.h), f.z1 * 0.8) * t.k +
 				(t.state.heat > 0 ? 1.7 : 0.62);
 			/* flames reach further than the body */
 			t.ridden = true;
 		} else if (OVER.has(how) || HOP.has(how)) {
-			const h = t.h + 0.8;
+			const h = Math.min(CLIMB, t.h + 0.8);
 			const L = Math.max(8, h * 4.6);
 			if (t.u - L / 2 < start) {
 				t.u = start + L / 2;
@@ -3557,7 +3596,10 @@ export class Stage {
 				lift: (x) => h * Math.sin(Math.PI * x) ** 2,
 				stairs: true,
 			});
-			t.offT = t.state.heat > 0 ? 1.4 : 0.15;
+			t.offT = Math.max(
+				t.state.heat > 0 ? 1.4 : 0.15,
+				h < t.h ? f.z1 * t.k * 0.8 + 0.4 : 0,
+			);
 			t.ridden = true;
 		} else if (how === "through") {
 			const c =
@@ -4722,12 +4764,20 @@ export class Stage {
 		}
 	}
 	private show(l: Let, state: Letter["state"], tone = l.tone) {
+		/* the first letter of each of several: either will do */
+		const either =
+			state === "next" && l.i === 0 && (l.lane >= 0 || tone === "near");
 		if (l.state === state && l.tone === tone) {
 			return;
 		}
 		l.state = state;
 		l.tone = tone;
-		this.road.set(l.id, { state, tone });
+		this.road.set(
+			l.id,
+			l.ch === " " && !l.solid
+				? { state, tone, ch: state === "next" ? "n" : " ", blank: true }
+				: { state, tone, either },
+		);
 	}
 
 	// ---- weight

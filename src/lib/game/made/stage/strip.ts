@@ -603,7 +603,7 @@ export class Strip<L> {
 		 * of it is done when it lunges
 		 */
 		void back;
-		const y = -1.6;
+		const y = -1.6 + (w.state.noise < 0 ? 2.6 : 0);
 		const turned = !!jaw && to - from > 3 && jaw.s1 > (from + to) / 2 + 1;
 		const yaw = to - from > 3 ? 0.16 : 0.42;
 		const deep =

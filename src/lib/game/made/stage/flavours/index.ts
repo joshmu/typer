@@ -331,6 +331,7 @@ export class Flavours {
 			}
 			const big = staging.write(`${o.axis}${o.dir}`, o.live, f.id, w.floor, dt);
 			AIR_DATA[3] *= big;
+			AIR_DATA[55] *= 1 + 0.9 * k;
 		}
 		const m = this.a;
 		const dip = this.k < 1 ? Math.abs(this.k * 2 - 1) : 1;

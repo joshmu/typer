@@ -10,6 +10,7 @@
  * way is taken out by `Country.quiet`.
  */
 import * as THREE from "three";
+import type { State } from "../../contract";
 import { flat } from "../../scene/cast";
 import { AIR } from "../road/light";
 import { type Mood, REST } from "./flavours/types";
@@ -41,7 +42,7 @@ const KEEP: Record<string, Partial<Mood>> = {
 	mirror: {
 		sky: 0.5,
 		mist: 0.5,
-		twin: 0.9,
+		twin: 0.5,
 		sun: 0.6,
 		fill: 0.36,
 		shadeK: 0.8,
@@ -87,6 +88,7 @@ export class Staging {
 	private at: { x: number; z: number } | null = null;
 	private sinceN = 0;
 	private bend = [0, 0, 0];
+	private pale = 0;
 	constructor(private s: Stage) {}
 	reset() {
 		this.k = 0;
@@ -118,6 +120,7 @@ export class Staging {
 		said: Thing | "end" | null,
 		calm: boolean,
 		across: THREE.Vector3 | null,
+		cross: State | null = null,
 	) {
 		const s = this.s;
 		let who: Thing | null = null;
@@ -141,6 +144,17 @@ export class Staging {
 			}
 		}
 		this.sinceN += dt;
+		{
+			/* ice, paper and fire are light themselves */
+			const w = who as Thing | null;
+			const st = w?.state ?? cross;
+			const to =
+				st &&
+				(st.heat <= -1 || st.heat >= 1 || st.body < 0 || w?.noun === "moon")
+					? 1
+					: 0;
+			this.pale += (to - this.pale) * Math.min(1, dt * 5);
+		}
 		if (who) {
 			this.who = who;
 			this.at = who;
@@ -178,7 +192,7 @@ export class Staging {
 			this.bend[i] += (b[i] * this.k - this.bend[i]) * Math.min(1, dt * 8);
 		}
 		AIR[61].set(live ? shape : 0, 0, 0, floor);
-		AIR[62].set(this.bend[0], this.bend[1], this.bend[2], 0);
+		AIR[62].set(this.bend[0], this.bend[1], this.bend[2], this.pale);
 		return 1 + (big - 1) * this.k;
 	}
 	/**
