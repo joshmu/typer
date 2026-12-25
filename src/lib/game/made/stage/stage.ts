@@ -878,7 +878,7 @@ export class Stage {
 	 */
 	private crossed = new Set<string>();
 	private crossing(p: Piece, end?: number) {
-		if (!p.place) {
+		if (!p.place || this.only) {
 			return;
 		}
 		const key = `${p.id} ${p.place}`;
@@ -4439,7 +4439,12 @@ export class Stage {
 	 */
 	readonly passage = new Passage();
 	private under = "";
+	/** For pictures: one place, whatever the ride says. */
+	only = "";
 	private comes(id: string, from: string) {
+		if (this.only) {
+			return;
+		}
 		if (id === from) {
 			this.country.arrive(id);
 			return;
@@ -5037,7 +5042,7 @@ export class Stage {
 		for (const q of row) {
 			q.slipped = this.clock;
 			this.road.set(q.id, { state: "ahead" });
-			this.road.set(q.id, { state: "missed" });
+			this.road.set(q.id, { state: "missed", still: true });
 			q.state = "missed";
 		}
 		this.wobble = 1;
@@ -5229,7 +5234,7 @@ export class Stage {
 		}
 		l.state = state;
 		l.tone = tone;
-		this.road.set(l.id, { state, tone, either });
+		this.road.set(l.id, { state, tone, either, still: false });
 	}
 
 	// ---- weight

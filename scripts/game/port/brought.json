@@ -77,7 +77,7 @@
 		"src/lib/game/made/physics/water.ts": "76b2db9821de3a15c571657547ed4776e1f052c3",
 		"src/lib/game/made/physics/ways.ts": "2dff90ea18d83bdf99d4e4711ca82a9ea6222738",
 		"src/lib/game/made/places/forms.ts": "5d81331c1feaf2df6a249bb3fe80c156f2285b5b",
-		"src/lib/game/made/places/ground.ts": "adcfb51ce628460facc064419daccfb7a5709f97",
+		"src/lib/game/made/places/ground.ts": "2586d985409ccaf832bfbcfe5589a01c1cf17d76",
 		"src/lib/game/made/places/land.ts": "1c51d2551861a53ae0c4aae2539061322ccd66ce",
 		"src/lib/game/made/places/plan.ts": "2c914ad8c53fc3602f97bd9927123d34018d2995",
 		"src/lib/game/made/places/shapes.ts": "5ce9bcd0e153f8477bc60662037983e9955c0683",
@@ -134,7 +134,7 @@
 		"src/lib/game/made/sound/voice.ts": "7faba202f77cced1dd403ded77b15282dff10c68",
 		"src/lib/game/made/sound/worker.ts": "d040039cff789a11e325801506d4813637f820d1",
 		"src/lib/game/made/stage/bits.ts": "ad294f5b6af56efd2a6632fe74ef844ff61e6973",
-		"src/lib/game/made/stage/blocks.ts": "65b259bc952445cd53b70ab962080674d9e85a84",
+		"src/lib/game/made/stage/blocks.ts": "f5d3c7600ee75f53c87abdcad635ffd7005e0f96",
 		"src/lib/game/made/stage/brain.ts": "fe6603ec3179ca4801adb8ea602051244114d356",
 		"src/lib/game/made/stage/camera.ts": "bd928a9dd3a873b1f9d955a2e2fb184d876f862b",
 		"src/lib/game/made/stage/choose.ts": "aae12f138eb52bbba5ef869389da9630c80c8de1",
@@ -168,7 +168,7 @@
 		"src/lib/game/made/stage/scenery.ts": "1fb3bf2770b1a19e0a82420c58210d1d75d48606",
 		"src/lib/game/made/stage/send.ts": "580c9ffab0564f469e6328dbefab027476ccc219",
 		"src/lib/game/made/stage/shots.ts": "f786310cb8debc19a8a23d7921222358db75cfbf",
-		"src/lib/game/made/stage/stage.ts": "bda330e04687323d3737ec562ae740554d7637a0",
+		"src/lib/game/made/stage/stage.ts": "b5dbc50d0fb9d9f2a9b8c92cba5543370d72f2b1",
 		"src/lib/game/made/stage/staging.ts": "1632786cbd5a158f685051fe4e9259bfecd2fba0",
 		"src/lib/game/made/stage/strip.ts": "b280ae57f2fa45e3d255371b239ad940b6c9908b",
 		"src/lib/game/made/stage/tear.ts": "ed99b5c31e7e5f3691307d3c4557b5659b72db7b",
@@ -227,8 +227,8 @@
 			"laidOut": "64d44024f18f275e5fb2aee7ae104744f8a7186f"
 		},
 		"stage/main.ts": {
-			"source": "149f2185d9cfd24276b376cbe48eba29fac6acff",
-			"laidOut": "d6c0b35dd53c3fe03d675ab65724200a06d1022e"
+			"source": "5bf47c2fdfa83332ef3443d0373c7f7e1b5d28bf",
+			"laidOut": "6637e18d5317884017315eb00749be299081790b"
 		},
 		"stage/sample.ts": {
 			"source": "2b8a2288889c9259f696c0a0ea14948905696147",

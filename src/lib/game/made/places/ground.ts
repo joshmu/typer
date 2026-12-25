@@ -21,8 +21,8 @@ export const GROUND_PARS = /* glsl */ `
 		return ( at.x - uBorder.x ) * uBorder.y < 0.0 ? uBorder.z : uBorder.w;
 	}
 	void ground( inout vec3 c, inout vec4 mk, vec3 at, float steep, float s, float t ) {
-		vec2 q = at.xz;
-		float px = length( fwidth( q ) );
+		/* on the side of a cliff the pattern runs down it, or it would be drawn out into stripes */ vec2 q = steep > 0.45 ? vec2( at.x + at.z, at.y ) : at.xz;
+		float px = length( fwidth( at ) );
 		float fine = 1.0 - smoothstep( 0.05, 0.22, px );
 		float mid = 1.0 - smoothstep( 0.2, 1.1, px );
 		/* what repeats is for the far land, above the line of the eye: behind the words and the rider the ground is plain */ float open = gOpen;

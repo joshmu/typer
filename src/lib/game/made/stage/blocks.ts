@@ -61,6 +61,11 @@ export interface Block extends Letter {
 	 */
 	either?: boolean;
 	/**
+	 * Struck wrong, and still the one to be typed: it goes red and keeps its
+	 * mark.
+	 */
+	still?: boolean;
+	/**
 	 * It comes after a space that is to be typed: the edge of its plate says
 	 * where to go on.
 	 */
@@ -510,6 +515,11 @@ export class BlockRoad implements Road {
 							body = mix( body * 0.8, uMiss, 0.75 * hurt );
 							ink = mix( mix( body, ink, 0.5 ), vec3( 1.0 ), hurt );
 							glow = 0.5 * hurt;
+							if ( st > 3.2 ) {
+								body = mix( uHot, uMiss, 0.7 * hurt );
+								ink = vec3( 0.006 );
+								glow = -1.0;
+							}
 						}
 						if ( st > 3.5 && tone != 1 ) {
 							body *= 0.8;
@@ -868,7 +878,9 @@ export class BlockRoad implements Road {
 				? 0.3
 				: l.state === "ahead" && (l as Block).soon
 					? 0.2
-					: 0);
+					: l.state === "missed" && (l as Block).still
+						? 0.3
+						: 0);
 		a[o + 8] = TONES[l.tone];
 		this.write(i, l);
 		this.touch(i);
