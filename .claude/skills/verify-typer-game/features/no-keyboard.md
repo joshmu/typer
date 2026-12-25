@@ -32,7 +32,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   expect(await rows("rideRecords")).toHaveLength(0);
   ```
 
-- **A keyboard after all.** Press a letter. The words about the keyboard go, and the page asks who rides, as it asks everybody.
+- **A keyboard after all.** Press a letter. The words about the keyboard go, and the page asks who rides, as it asks everybody. The ride then waits for its first letter.
 
   ```js
   const page = await open("seed=7", { touch: true, door: false });
@@ -43,8 +43,8 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   await press("Enter");
   await phase("waiting");
   await expect(page.getByText("this one needs a keyboard")).toBeHidden();
-  const { view } = await now();
-  expect(view.ground).toBeLessThan(5);
+  await page.waitForTimeout(3000);
+  expect((await now()).view.ground).toBe(0);
   await ride(({ view }) => view.ground > 15);
   await shot("a-real-ride");
   ```

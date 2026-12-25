@@ -339,5 +339,13 @@ test.describe("on a phone", () => {
 				timeout: PATIENCE,
 			})
 			.toBeGreaterThan(5);
+
+		// a keyboard after all: from here on nothing rides by itself
+		await page.keyboard.press("o");
+		await expectPhase(page, "choosing");
+		await page.keyboard.press("Enter");
+		await expectPhase(page, "waiting");
+		await page.waitForTimeout(3000);
+		expect((await inspect(page)).view.ground).toBe(0);
 	});
 });

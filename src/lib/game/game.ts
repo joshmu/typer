@@ -154,6 +154,8 @@ export class Game {
 	/** Lays a ride and asks who rides it. Whoever types is told to `names`. */
 	async ask(setup: RideSetup, names: Names) {
 		await this.lay(setup);
+		// whoever is asked has keys
+		this.demonstration = null;
 		this.names = names;
 		this.choose = this.world.ask(names, (title, text) =>
 			this.listener.asking(title, text),
