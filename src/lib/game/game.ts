@@ -427,7 +427,9 @@ export class Game {
 		const words = options.length ? options.join(", ") : textAhead.trim();
 		if (!words || this.roadNow.endsWith(words)) return;
 		this.roadNow = words;
-		this.listener.road(words);
+		const { beside } = this.brain;
+		const lanes = beside.length ? `. Beside it: ${beside.join("; ")}` : "";
+		this.listener.road(words + lanes);
 	}
 
 	private after(seconds: number, run: () => void) {

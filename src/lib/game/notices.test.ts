@@ -5,7 +5,7 @@ const STEP = 0.1;
 function board() {
 	const shown: (string | null)[] = [];
 	const notices = new NoticeBoard((now: Notice | null) =>
-		shown.push(now && now.title),
+		shown.push(now?.title ?? null),
 	);
 	const wait = (seconds: number) => {
 		for (let t = 0; t < seconds; t += STEP) notices.tick(STEP, null, false);

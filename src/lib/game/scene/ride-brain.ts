@@ -7,7 +7,7 @@ import { Rogue } from "../made/rogue/layer";
 import type { StopKind } from "../made/rogue/types";
 import { beHero } from "../made/rules/heroes";
 import type { HeroId } from "../made/rules/paths";
-import type { Setup } from "../made/rules/ride";
+import type { Line, Setup } from "../made/rules/ride";
 import type { News, Piece, View } from "../made/stage/brain";
 import { Real } from "../made/stage/real";
 
@@ -127,7 +127,7 @@ export class RideBrain extends Real {
 			const key = wanted === " " ? "space" : wanted;
 			return { key, typed: "", next: "", rest: "", options: [] };
 		}
-		const text = [line.link, line.result, line.setup].filter(Boolean).join(" ");
+		const text = textOf(line);
 		const inText = stage === "text";
 		const choosing = stage === "gap";
 		const chosen = inText || choosing ? null : opt;
@@ -146,22 +146,40 @@ export class RideBrain extends Real {
 		};
 	}
 
-	/** What is written on the road from the next letter to the next choice. */
+	/** What is written on the road from the next letter to the next choice, with
+	 * the clauses of the lane he is in. */
 	get textAhead(): string {
 		const { stage, lines, cur, i, j, opt } = this.ride.s;
-		if (stage === "text") {
-			const { link, result, setup } = lines[cur];
-			return [link, result, setup].filter(Boolean).join(" ").slice(i);
-		}
+		if (stage === "text") return textOf(lines[cur]).slice(i);
+		// a word has been said, and the road goes on with the next line
+		if (stage === "branch") return lines[cur + 1] ? textOf(lines[cur + 1]) : "";
 		if (stage === "word") return opt?.text.slice(j) ?? "";
 		return stage === "space" || stage === "joint" ? " " : "";
 	}
 
+	/** What is written on the other lanes, from the next place to change over. */
+	get beside(): string[] {
+		const { stage, lines, cur } = this.ride.s;
+		const { lanes } = lines[cur];
+		if (stage !== "text" || !lanes) return [];
+		return lanes.lanes
+			.filter((_, lane) => lane !== lanes.mine)
+			.map(({ cells }) =>
+				cells
+					.slice(lanes.done)
+					.map(({ text }) => text)
+					.join(", "),
+			)
+			.filter(Boolean);
+	}
+
 	/** The words on offer, or nothing where this is not a choice. */
 	get options(): string[] {
-		const { stage, opts } = this.ride.s;
-		const isChoice = stage === "gap" || stage === "branch";
-		return isChoice ? opts.map(({ text }) => text) : [];
+		const { stage, opts, lines, cur } = this.ride.s;
+		if (stage !== "gap" && stage !== "branch") return [];
+		// a line can open with one of two words
+		const ways = stage === "branch" ? (lines[cur + 1]?.pair ?? []) : [];
+		return [...opts.map(({ text }) => text), ...ways];
 	}
 
 	/** Everybody on the road now, or already in its words. */
@@ -171,6 +189,10 @@ export class RideBrain extends Real {
 		return [...standing.flatMap((one) => (one ? [one.noun] : [])), ...coming];
 	}
 }
+
+/** All that is typed of a line before its gap. */
+const textOf = ({ link, result, mid, setup }: Line) =>
+	[link, result, mid, setup].filter(Boolean).join(" ");
 
 function splitAt(text: string, at: number) {
 	return {
