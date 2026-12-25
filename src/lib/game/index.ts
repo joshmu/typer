@@ -3,7 +3,7 @@ import type { Names } from "./choosing/names";
 import { Game, type Listener } from "./game";
 import { RideBrain, type RideSetup } from "./scene/ride-brain";
 import { idOfRule } from "./scene/riders";
-import { World } from "./scene/world";
+import { PictureLostError, World } from "./scene/world";
 
 export interface GameOptions {
 	first: RideSetup;
@@ -37,7 +37,12 @@ export async function openGame(
 	if (!before) {
 		const rider = names?.usual.id ?? idOfRule(first.hero);
 		const asked = names?.open.map(({ id }) => id) ?? [];
-		kept = World.open({ brain, rider, asked, options, size });
+		const opening = { brain, rider, asked, options, size };
+		kept = World.open(opening).catch((error) => {
+			// a busy card can lose a picture once: a new one often holds
+			if (!(error instanceof PictureLostError)) throw error;
+			return World.open(opening);
+		});
 	}
 	const world = await (kept as Promise<World>);
 	world.enter(host, size);
@@ -51,6 +56,7 @@ export async function openGame(
 export { chosenRide, freshRide, newSeed, pageAgain, rideFor } from "./choices";
 export { readFriendPage, writeFriendPage } from "./friend-link";
 export type { Ending, Game, Listener, Pace, Phase } from "./game";
+export { drawnBySoftware } from "./made/road/smooth";
 export { UNLOCKS } from "./made/rules/scenes";
 export { addEnded, newProgress } from "./progress";
-export { NoPictureError } from "./scene/world";
+export { NoPictureError, PictureLostError } from "./scene/world";

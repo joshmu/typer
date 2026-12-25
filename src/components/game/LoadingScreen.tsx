@@ -4,7 +4,11 @@ type State = "loading" | "failed" | "no-picture" | "lost";
 
 interface LoadingScreenProps {
 	state: State;
-	onRetry: () => void;
+	/** It has taken so long that it may never come. */
+	isLate?: boolean;
+	onRetry?: () => void;
+	/** Begins the whole page again. */
+	onAgain: () => void;
 }
 
 /** After this long without a picture, offer a way out as well. */
@@ -20,18 +24,24 @@ export default function LoadingScreen(props: LoadingScreenProps) {
 
 	const messages: Record<State, () => JSX.Element> = {
 		loading: () => (
-			<p class="text-sm text-text-sub">
-				{waited()
-					? "Still coming. It is a whole world."
-					: "type what the road says"}
-			</p>
+			<Show
+				when={!props.isLate}
+				fallback={<Wait isLate onAgain={props.onAgain} />}
+			>
+				<p class="text-sm text-text-sub">
+					{waited()
+						? "Still coming. It is a whole world."
+						: "type what the road says"}
+				</p>
+			</Show>
 		),
 		failed: () => (
 			<>
 				<p class="max-w-sm text-text">
-					The world didn't arrive. The connection may have dropped.
+					The world didn't arrive. The connection may have dropped, or the
+					computer is very busy.
 				</p>
-				<Action onClick={props.onRetry}>Try again</Action>
+				<Action onClick={() => props.onRetry?.()}>Try again</Action>
 			</>
 		),
 		"no-picture": () => (
@@ -56,9 +66,7 @@ export default function LoadingScreen(props: LoadingScreenProps) {
 					where you left it.
 				</p>
 				<Show when={waited()}>
-					<Action onClick={() => window.location.reload()}>
-						Open it again
-					</Action>
+					<Action onClick={props.onAgain}>Open it again</Action>
 				</Show>
 			</>
 		),
@@ -79,12 +87,31 @@ export default function LoadingScreen(props: LoadingScreenProps) {
 	);
 }
 
+/** What to say while the picture takes its time, and a way out once it has
+ * taken too long. */
+export function Wait(props: { isLate: boolean; onAgain: () => void }) {
+	return (
+		<div data-testid="game-wait" class="pb-3 text-base font-medium">
+			<Show
+				when={props.isLate}
+				fallback="This browser draws without a graphics card, so the picture comes slowly and looks simpler."
+			>
+				<p class="pb-2">
+					The picture takes longer than it should. Wait a little, or begin
+					again.
+				</p>
+				<Action onClick={props.onAgain}>Open it again</Action>
+			</Show>
+		</div>
+	);
+}
+
 function Action(props: { onClick: () => void; children: JSX.Element }) {
 	return (
 		<button
 			type="button"
 			onClick={() => props.onClick()}
-			class="rounded-lg bg-primary px-5 py-2 font-semibold text-on-primary outline-none hover:opacity-85 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+			class="pointer-events-auto rounded-lg bg-primary px-5 py-2 font-semibold text-on-primary outline-none hover:opacity-85 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
 		>
 			{props.children}
 		</button>

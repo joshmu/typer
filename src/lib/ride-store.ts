@@ -1,6 +1,7 @@
 import { db, type TyperDB } from "./db";
 import type { RideProgress } from "./game/progress";
 import type { RideRecord } from "./game/recorder";
+import { within } from "./utils/deadline";
 
 /** Rides kept key by key, the newest ones. */
 export const RECORDS_KEPT = 30;
@@ -21,6 +22,8 @@ export interface RideStore {
 }
 
 const ID = "come-true";
+/** Seconds. A browser that neither keeps nor refuses isn't waited for. */
+const ANSWERS = 5;
 
 /**
  * Where Come True keeps what a person has done. A browser that blocks storage,
@@ -38,7 +41,7 @@ export function createRideStore(database: TyperDB = db): RideStore {
 	): Promise<T> {
 		if (!kept) return otherwise();
 		try {
-			return await work();
+			return await within(ANSWERS, work(), "the storage");
 		} catch (error) {
 			console.warn("Come True cannot save in this browser:", error);
 			kept = false;

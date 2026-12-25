@@ -5,6 +5,7 @@
  */
 import * as THREE from "three";
 import type { Options } from "@/lib/game-options";
+import { within } from "@/lib/utils/deadline";
 import type { Names } from "../choosing/names";
 import {
 	drawnBySoftware,
@@ -31,6 +32,19 @@ import { want } from "./shapes/workshop";
 export class NoPictureError extends Error {
 	name = "NoPictureError";
 }
+
+/** The browser took the graphics memory away while the first picture was made. */
+export class PictureLostError extends Error {
+	name = "PictureLostError";
+}
+
+/** Seconds. Without its shaders a thing is drawn all the same, only later and
+ * with a stop in the picture, so nobody waits longer for them than this. */
+const SHADERS = 20;
+/** Seconds until the first picture counts as drawn, whatever the card says. */
+const DRAWN = 20;
+/** Seconds in which somebody can come before the ride goes on without him. */
+const COMES = 15;
 
 export interface Opening {
 	/** The first ride, laid while everything is made. */
@@ -59,10 +73,53 @@ async function drawnBy(renderer: THREE.WebGLRenderer) {
 	const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
 	if (!fence) return;
 	gl.flush();
-	while (gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED) {
+	const until = performance.now() + DRAWN * 1000;
+	while (
+		gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED &&
+		performance.now() < until
+	) {
 		await new Promise((done) => setTimeout(done, LOOK_AGAIN_MS));
 	}
 	gl.deleteSync(fence);
+}
+
+function rendererFor(isPlain: boolean): THREE.WebGLRenderer {
+	try {
+		return new THREE.WebGLRenderer({
+			antialias: !isPlain,
+			powerPreference: "high-performance",
+			// from one place into the next: who is not to be covered leaves a mark
+			stencil: true,
+		});
+	} catch (cause) {
+		throw new NoPictureError("WebGL 2 gave no picture", { cause });
+	}
+}
+
+/** Shaders that never say they are ready are not waited for. */
+function hurry(renderer: THREE.WebGLRenderer) {
+	const { compileAsync } = renderer;
+	renderer.compileAsync = (what, camera, scene) =>
+		within(
+			SHADERS,
+			compileAsync.call(renderer, what, camera, scene),
+			"a shader",
+		).catch((error) => {
+			console.warn("Come True goes on without waiting:", error);
+			return what;
+		});
+}
+
+/** Fails when the graphics memory goes, until `work` is done. */
+async function unlessLost<T>(canvas: HTMLCanvasElement, work: Promise<T>) {
+	const lost = Promise.withResolvers<never>();
+	const onLost = () => lost.reject(new PictureLostError());
+	canvas.addEventListener("webglcontextlost", onLost);
+	try {
+		return await Promise.race([work, lost.promise]);
+	} finally {
+		canvas.removeEventListener("webglcontextlost", onLost);
+	}
 }
 
 /** The page has asked the system already. */
@@ -101,31 +158,39 @@ export class World {
 	}
 
 	static async open(opening: Opening): Promise<World> {
-		const { brain, rider, asked, options } = opening;
-		const calm = isCalmIn(options);
 		if (!document.createElement("canvas").getContext("webgl2")) {
 			throw new NoPictureError("WebGL 2 is not available");
 		}
 		const isPlain = drawnBySoftware();
 		LOOK.grade();
 		installTear();
-		const renderer = new THREE.WebGLRenderer({
-			antialias: !isPlain,
-			powerPreference: "high-performance",
-			// from one place into the next: who is not to be covered leaves a mark
-			stencil: true,
-		});
+		const renderer = rendererFor(isPlain);
+		hurry(renderer);
 		LOOK.renderer(renderer);
 		// asking after each shader holds up the page until the card has it
 		renderer.debug.checkShaderErrors = import.meta.env.DEV;
 		// asked now, while the card has nothing to do: later the answer would have
 		// to wait behind the shaders
 		renderer.capabilities.getMaxAnisotropy();
+		const making = World.make(opening, renderer, isPlain);
+		try {
+			return await unlessLost(renderer.domElement, making);
+		} catch (error) {
+			renderer.dispose();
+			throw error;
+		}
+	}
 
+	private static async make(
+		{ brain, rider, asked, options, size }: Opening,
+		renderer: THREE.WebGLRenderer,
+		isPlain: boolean,
+	): Promise<World> {
+		const calm = isCalmIn(options);
 		const { place } = brain.view();
 		const early = new Early({ first: place });
 		const { country } = early;
-		const frame = { size: opening.size };
+		const frame = { size };
 		const quality = new Quality(
 			renderer,
 			country.sun,
@@ -140,14 +205,15 @@ export class World {
 		holdBack(rested.promise);
 		beginWith(rider);
 		const theRider = want(`me ${rider}`);
-		for (const other of asked) void want(`me ${other}`);
+		// whoever doesn't come is asked for again when he is chosen
+		for (const other of asked) want(`me ${other}`).catch(() => {});
 		await Promise.all([
 			timed("shaders", early.ready(renderer)),
 			theRider,
 			want("end"),
 			want(`place ${place}`),
 		]);
-		void load(brain.company);
+		load(brain.company).catch(() => {});
 
 		const start = performance.now();
 		const stage = new Stage({ calm, early, first: place });
@@ -207,7 +273,13 @@ export class World {
 	/** Puts somebody else on the road, once they are here. */
 	async ride(id: string) {
 		if (id === this.rider) return;
-		await want(`me ${id}`, true);
+		try {
+			await within(COMES, want(`me ${id}`, true), id);
+		} catch (error) {
+			// the ride is the same whoever is seen on it
+			console.warn(`${id} could not come:`, error);
+			return;
+		}
 		this.rider = id;
 		this.stage.become_(makeRider(id));
 	}
@@ -271,19 +343,29 @@ export class World {
 		const { renderer, stage, early } = this;
 		const put = (things: THREE.Object3D[]) =>
 			send(renderer, stage.scene, stage.camera, things);
-		await early.rest(renderer);
-		rested();
-		await put([
-			stage.country.root,
-			stage.doors.root,
-			stage.end.root,
-			stage.rider.root,
-		]);
-		await put([...lanesReady(), ...waysReady(), stage.passage.mesh]);
-		await warm(renderer, stage.scene, stage.camera);
-		for (const id of Object.keys(PLACES)) {
-			await want(`place ${id}`);
-			await put(stage.country.add(id));
+		try {
+			await early.rest(renderer);
+		} finally {
+			rested();
+		}
+		const steps = [
+			() =>
+				put([
+					stage.country.root,
+					stage.doors.root,
+					stage.end.root,
+					stage.rider.root,
+				]),
+			() => put([...lanesReady(), ...waysReady(), stage.passage.mesh]),
+			() => warm(renderer, stage.scene, stage.camera),
+			...Object.keys(PLACES).map((id) => async () => {
+				await want(`place ${id}`);
+				await put(stage.country.add(id));
+			}),
+		];
+		// what fails here is made when it is met, with a stop in the picture
+		for (const step of steps) {
+			await step().catch((error) => console.warn("Come True:", error));
 		}
 	}
 

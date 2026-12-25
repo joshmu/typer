@@ -26,7 +26,7 @@ import { createRideStore } from "@/lib/ride-store";
 import { useReducedMotion } from "@/lib/utils/reduced-motion";
 import BookPanel from "./BookPanel";
 import LastPage from "./LastPage";
-import LoadingScreen from "./LoadingScreen";
+import LoadingScreen, { Wait } from "./LoadingScreen";
 import Notice from "./Notice";
 import PausePanel from "./PausePanel";
 import Question from "./Question";
@@ -37,12 +37,15 @@ import { WORLD_INK } from "./world-ink";
 const OptionsMenu = lazy(() => import("./options/OptionsMenu"));
 
 const PACE_MS = 1000;
+/** A picture that takes longer than this may not be coming at all. */
+const LATE_MS = 20_000;
 
 type GameModule = typeof import("@/lib/game");
 type Making = "loading" | "ready" | "failed" | "no-picture";
 
 const isTouchOnly = () =>
 	window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+const openAgain = () => window.location.reload();
 const properName = ({ id }: { id: string }) =>
 	WHO.find((who) => who.id === id)?.name ?? id;
 
@@ -62,6 +65,10 @@ export default function GameShell() {
 	const [prefs, setPrefs] = usePreferences();
 	const isSystemCalm = useReducedMotion();
 	const [making, setMaking] = createSignal<Making>("loading");
+	/** The picture should have been here by now. */
+	const [isLate, setIsLate] = createSignal(false);
+	/** Nothing but the processor draws in this browser. */
+	const [isPlain, setIsPlain] = createSignal(false);
 	const [phase, setPhase] = createSignal<Phase>("waiting");
 	const [names, setNames] = createSignal<Names>();
 	/** Goes up with each key that is typed at the question. */
@@ -114,6 +121,12 @@ export default function GameShell() {
 	};
 	const tune = () => game?.setOptions(options(), prefs.keySound);
 	createEffect(on([options, () => prefs.keySound], tune, { defer: true }));
+	createEffect(() => {
+		setIsLate(false);
+		if (making() !== "loading") return;
+		const timer = setTimeout(() => setIsLate(true), LATE_MS);
+		onCleanup(() => clearTimeout(timer));
+	});
 	createEffect(() => {
 		if (!underWay() || !prefs.gameOptions.play.wpm) return;
 		const seen = setInterval(() => setPace(game?.pace()), PACE_MS);
@@ -182,6 +195,7 @@ export default function GameShell() {
 			}
 			code = await import("@/lib/game");
 			if (closed || !hostRef) return;
+			setIsPlain(code.drawnBySoftware());
 			const opened = await code.openGame(hostRef, {
 				first: firstRide(code),
 				names: who,
@@ -488,6 +502,9 @@ export default function GameShell() {
 								data-testid="game-ask"
 								class={`pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-[#15191d]/85 to-transparent px-[8vw] pt-10 pb-4 text-center font-display ${WORLD_INK}`}
 							>
+								<Show when={making() === "loading" && (isLate() || isPlain())}>
+									<Wait isLate={isLate()} onAgain={openAgain} />
+								</Show>
 								<b class="block text-2xl font-bold leading-tight text-balance">
 									{question().title}
 								</b>
@@ -510,11 +527,13 @@ export default function GameShell() {
 				>
 					<LoadingScreen
 						state={making() as Exclude<Making, "ready">}
+						isLate={isLate()}
 						onRetry={() => void open()}
+						onAgain={openAgain}
 					/>
 				</Match>
 				<Match when={pictureLost()}>
-					<LoadingScreen state="lost" onRetry={() => {}} />
+					<LoadingScreen state="lost" onAgain={openAgain} />
 				</Match>
 				<Match when={handsOff()}>
 					<div

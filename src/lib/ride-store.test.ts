@@ -72,4 +72,17 @@ describe("ride store", () => {
 		expect((await store.progress())?.saved.runs).toBe(2);
 		expect(await store.records()).toHaveLength(1);
 	});
+
+	it("doesn't wait for storage that never answers", async () => {
+		vi.useFakeTimers();
+		vi.spyOn(console, "warn").mockImplementation(() => {});
+		const never = () => new Promise(() => {});
+		vi.spyOn(database.rideProgress, "get").mockImplementation(never as never);
+		const store = createRideStore(database);
+		const progress = store.progress();
+		await vi.advanceTimersByTimeAsync(10_000);
+		vi.useRealTimers();
+		expect(await progress).toBeNull();
+		expect(store.keeping()).toBe(false);
+	});
 });

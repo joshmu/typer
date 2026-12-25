@@ -50,3 +50,4 @@ Each file has an H1 with one paragraph, then `Sub-features`, `How to get to it (
 - [settings](./settings.md): the menu for sound, picture, words and play, by keyboard, and what is kept of it.
 - [no-keyboard](./no-keyboard.md): a phone, and a keyboard that turns up after all.
 - [no-picture](./no-picture.md): no graphics card, no WebGL, a picture that is lost, a download that fails.
+- [stuck](./stuck.md): a worker, a shader, a picture, storage, a download or a rider that never comes.

@@ -69,6 +69,8 @@ const LAST_WORD = { stands: 5.4, waits: 16 };
 const READING = { won: 0.4, caught: 1.9 };
 /** A breath between typing the last gap and the next ride. */
 const NEXT_RIDE = 0.7;
+/** How long somebody who was chosen may take to come. */
+const COMING_MS = 15_000;
 const LETTERS_A_WORD = 5;
 /** The longest step of a frame. A slow computer plays slower, not jumpier. */
 const LONGEST_STEP = 0.05;
@@ -103,6 +105,8 @@ export class Game {
 	phase: Phase = "waiting";
 	private choose: Choose | null = null;
 	private names: Names | null = null;
+	/** When a name was typed whole whose rider isn't here yet. */
+	private chosenAt: number | null = null;
 	private later: Later[] = [];
 	private next: RideSetup | null = null;
 	private frame = 0;
@@ -324,8 +328,14 @@ export class Game {
 		const { choose, names } = this;
 		if (!choose || !names) return;
 		choose.update(seconds);
-		if (!choose.ready || !names.who) return;
+		if (!names.who) return;
 		const { id, rule } = names.who;
+		if (!choose.ready) {
+			if (!names.done) return;
+			this.chosenAt ??= performance.now();
+			if (performance.now() - this.chosenAt > COMING_MS) this.goWithout(rule);
+			return;
+		}
 		this.names = null;
 		this.brain.become(rule as HeroId);
 		this.world.chosen(id);
@@ -337,7 +347,16 @@ export class Game {
 		this.enter("waiting");
 	}
 
+	/** Whoever was chosen doesn't come over by himself, so the ride begins where
+	 * the road does, on his rules, with whoever is here to be seen. */
+	private goWithout(rule: string) {
+		const hero = rule as HeroId;
+		this.listener.goes(hero);
+		void this.begin({ ...this.brain.setup, hero });
+	}
+
 	private stopAsking() {
+		this.chosenAt = null;
 		this.choose?.leave();
 		this.choose = null;
 		this.names = null;
@@ -533,11 +552,13 @@ export class Game {
 	};
 
 	private onRestored = () => {
-		void this.world.restore().then(() => {
+		const back = () => {
 			this.lost = false;
 			this.sound.wait(this.paused);
 			this.listener.picture("back");
 			this.run();
-		});
+		};
+		// when it fails the page goes on offering to open everything again
+		this.world.restore().then(back, console.warn);
 	};
 }

@@ -1,10 +1,16 @@
 /** Has shapes made beside the page, so that the page never waits for one. */
 import { unpack } from "../../made/road/shaped";
+import type { Made } from "./maker";
 import Maker from "./maker?worker";
 import { fetchFor, type Job, make } from "./making";
 
 /** One processor is left to the page. */
 const MOST = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
+
+/** A job is a second or two of work. A worker that says nothing for this long,
+ * even on a very busy machine, is not coming back: the system took it, or it
+ * hangs. */
+const SILENT_MS = 25_000;
 
 interface Order {
 	job: Job;
@@ -30,6 +36,8 @@ export function want(job: Job, soon = false): Promise<void> {
 		});
 		promise = Promise.all([shaped, fetchFor(job)]).then(() => {});
 		asked.set(job, promise);
+		// whoever asks again after it has failed gets another try
+		promise.catch(() => asked.delete(job));
 		handOut();
 	}
 	return promise;
@@ -61,7 +69,20 @@ function hire(): Worker | undefined {
 }
 
 function give(worker: Worker, order: Order) {
-	worker.onmessage = ({ data }) => {
+	/** Whatever is wrong with the worker, the page can do its work. */
+	const giveUp = () => {
+		clearTimeout(silent);
+		worker.onmessage = worker.onerror = null;
+		worker.terminate();
+		hired--;
+		alone = true;
+		makeHere(order);
+		handOut();
+	};
+	const silent = setTimeout(giveUp, SILENT_MS);
+	worker.onmessage = ({ data }: MessageEvent<Made | null>) => {
+		if (!data) return giveUp();
+		clearTimeout(silent);
 		unpack(data.flat);
 		// for whoever measures how the page opens
 		const end = performance.now();
@@ -72,11 +93,7 @@ function give(worker: Worker, order: Order) {
 	};
 	worker.onerror = (event) => {
 		event.preventDefault();
-		worker.terminate();
-		hired--;
-		alone = true;
-		makeHere(order);
-		handOut();
+		giveUp();
 	};
 	worker.postMessage(order.job);
 }
