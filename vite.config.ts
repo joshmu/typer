@@ -40,6 +40,8 @@ export default defineConfig({
 	},
 	build: {
 		target: "esnext",
+		// read by scripts/check-budgets.mjs
+		manifest: true,
 	},
 	test: {
 		environment: "jsdom",

@@ -103,6 +103,20 @@ jobs:
           path: playwright-report/
           retention-days: 30
 
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: ".nvmrc"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm check:budgets
+
   gitleaks:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -133,7 +147,8 @@ jobs:
   ci-status:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [format, lint, typecheck, commitlint, test, e2e, gitleaks, audit]
+    needs:
+      [format, lint, typecheck, commitlint, test, build, e2e, gitleaks, audit]
     if: always()
     steps:
       - name: Check job results
