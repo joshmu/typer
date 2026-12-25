@@ -95,6 +95,8 @@ export class World {
 		const renderer = new THREE.WebGLRenderer({
 			antialias: !isPlain,
 			powerPreference: "high-performance",
+			// from one place into the next: who is not to be covered leaves a mark
+			stencil: true,
 		});
 		LOOK.renderer(renderer);
 		// asking after each shader holds up the page until the card has it
@@ -234,7 +236,7 @@ export class World {
 			stage.end.root,
 			stage.rider.root,
 		]);
-		await put([...lanesReady(), ...waysReady()]);
+		await put([...lanesReady(), ...waysReady(), stage.passage.mesh]);
 		await warm(renderer, stage.scene, stage.camera);
 		for (const id of Object.keys(PLACES)) {
 			await want(`place ${id}`);

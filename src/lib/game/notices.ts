@@ -17,6 +17,8 @@ export interface Notice {
  * waited longer is not said at all. */
 const SHOWN = { news: 2.6, find: 1.3, commas: 1.6 };
 const PATIENCE = { news: 8, find: 1, commas: 3 };
+/** The same for what waits for a quiet moment. */
+const PATIENT = 14;
 /** Between one and the next. */
 const APART = 0.45;
 /** Seconds until a find says again that it works. */
@@ -26,6 +28,13 @@ const ASKED = 0.5;
 /** Commas are drawn up to here, and then counted. */
 const DRAWN = 9;
 
+interface Waiting {
+	notice: Notice;
+	until: number;
+	/** Whether this is the moment for it. */
+	when?: () => boolean;
+}
+
 /** Whether a find did something worth its name. A comma can be seen. */
 const isSaid = (told: Told): told is Extract<Told, { by: string }> =>
 	!!told.by && !["caught", "comma", "deed"].includes(told.do);
@@ -34,7 +43,7 @@ const commasAs = (count: number) =>
 	count <= DRAWN ? ",".repeat(count) || "0" : `, ${count}`;
 
 export class NoticeBoard {
-	private waiting: { notice: Notice; until: number }[] = [];
+	private waiting: Waiting[] = [];
 	private now: Notice | null = null;
 	private clock = 0;
 	/** When what stands now goes, and when the next may come. */
@@ -62,6 +71,16 @@ export class NoticeBoard {
 		});
 	}
 
+	/** Said when `when` says that there is room for it, and whatever else waits
+	 * may go first. */
+	sayWhen(when: () => boolean, title: string, text = "") {
+		this.waiting.push({
+			notice: { kind: "news", title, text },
+			until: this.clock + PATIENT,
+			when,
+		});
+	}
+
 	/** Every step of the ride. `isPriced`: something near costs commas. */
 	tick(seconds: number, rogue: Rogue | null, isPriced: boolean) {
 		this.clock += seconds;
@@ -69,8 +88,10 @@ export class NoticeBoard {
 		if (this.now && this.clock >= this.goes) this.put(null);
 		if (this.now || this.clock < this.free) return;
 		this.waiting = this.waiting.filter(({ until }) => until > this.clock);
-		const next = this.waiting.shift();
-		if (next) this.put(next.notice, SHOWN[next.notice.kind]);
+		const next = this.waiting.find(({ when }) => !when || when());
+		if (!next) return;
+		this.waiting = this.waiting.filter((one) => one !== next);
+		this.put(next.notice, SHOWN[next.notice.kind]);
 	}
 
 	private put(notice: Notice | null, seconds = 0) {

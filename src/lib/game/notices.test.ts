@@ -34,6 +34,17 @@ describe("the notices", () => {
 		expect(shown).toEqual(["the library", null]);
 	});
 
+	it("wait for a quiet moment, and let others go first", () => {
+		const { notices, shown, wait } = board();
+		let isQuiet = false;
+		notices.sayWhen(() => isQuiet, "the library");
+		notices.say("a marching song");
+		wait(10);
+		isQuiet = true;
+		wait(1);
+		expect(shown).toEqual(["a marching song", null, "the library"]);
+	});
+
 	it("say nothing of the ride before", () => {
 		const { notices, shown, wait } = board();
 		notices.say("the library");

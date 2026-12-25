@@ -417,7 +417,8 @@ export class Game {
 		this.place = id;
 		if (id in PLACES) {
 			const { name } = PLACES[id as PlaceId];
-			this.notices.say(name, CARDS[id]);
+			const { stage } = this.world;
+			this.notices.sayWhen(() => stage.quiet, name, CARDS[id]);
 		}
 	}
 
