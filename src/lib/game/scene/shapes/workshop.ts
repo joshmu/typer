@@ -81,8 +81,13 @@ function give(worker: Worker, order: Order) {
 	};
 	const silent = setTimeout(giveUp, SILENT_MS);
 	worker.onmessage = ({ data }: MessageEvent<Made | null>) => {
-		if (!data) return giveUp();
 		clearTimeout(silent);
+		if (!data) {
+			// a file didn't come, perhaps: that is no fault of the worker's
+			idle.push(worker);
+			makeHere(order);
+			return handOut();
+		}
 		unpack(data.flat);
 		// for whoever measures how the page opens
 		const end = performance.now();

@@ -1,6 +1,7 @@
 import {
 	createEffect,
 	createSignal,
+	ErrorBoundary,
 	lazy,
 	Match,
 	on,
@@ -24,19 +25,22 @@ import { optionsFrom } from "@/lib/game-options";
 import { usePreferences } from "@/lib/preferences-context";
 import { createRideStore } from "@/lib/ride-store";
 import { useReducedMotion } from "@/lib/utils/reduced-motion";
-import BookPanel from "./BookPanel";
 import LastPage from "./LastPage";
-import LoadingScreen, { Wait } from "./LoadingScreen";
+import LoadingScreen, { Gone, Wait } from "./LoadingScreen";
 import Notice from "./Notice";
 import PausePanel from "./PausePanel";
 import Question from "./Question";
 import Shelf from "./Shelf";
 import { WORLD_INK, WORLD_PLATE } from "./world-ink";
 
-/** Opened by few, and never first. */
+/** Opened by few, and never first. They are fetched once the picture is here, so
+ * that they open at once, and also when the connection has gone. */
+const BookPanel = lazy(() => import("./BookPanel"));
 const OptionsMenu = lazy(() => import("./options/OptionsMenu"));
 
 const PACE_MS = 1000;
+/** The road can go on without a key, when a word has come true. */
+const WRITTEN_MS = 100;
 /** A picture that takes longer than this may not be coming at all. */
 const LATE_MS = 20_000;
 /** Without a graphics card it is late when it takes this long. */
@@ -186,8 +190,23 @@ export default function GameShell() {
 	const write = () => {
 		if (isPlain()) setWritten(game?.ahead() ?? "");
 	};
+	createEffect(() => {
+		if (!isPlain() || making() !== "ready") return;
+		const seen = setInterval(write, WRITTEN_MS);
+		onCleanup(() => clearInterval(seen));
+	});
 
 	// ---- opening
+
+	/** The game failed to arrive, and somebody asks for it again. A browser can
+	 * hold on to a file that failed, or ask for one that a newer version of the
+	 * site has replaced: then only a new page helps. */
+	function onRetry() {
+		if (hasRetried && navigator.onLine) openAgain();
+		else void open();
+		hasRetried = true;
+	}
+	let hasRetried = false;
 
 	/** Keys that came before the names were there to take them. */
 	const early: string[] = [];
@@ -219,10 +238,7 @@ export default function GameShell() {
 					goes: (hero) =>
 						void keep((was) => ({ ...was, hero, next: undefined })),
 					notice: setNotice,
-					road: (words) => {
-						setRoad(words);
-						write();
-					},
+					road: setRoad,
 					ending: finish,
 					lastLine: setLastLine,
 					chosen: chooseNext,
@@ -232,7 +248,6 @@ export default function GameShell() {
 			});
 			if (closed) return opened.close();
 			game = opened;
-			write();
 			if (handsOff()) game.demonstrate();
 			if (document.hidden) game.pause();
 			if (testMode) {
@@ -241,6 +256,9 @@ export default function GameShell() {
 			}
 			setPhase(opened.phase);
 			setMaking("ready");
+			for (const later of [BookPanel, OptionsMenu]) {
+				later.preload().catch(() => {});
+			}
 		} catch (error) {
 			if (closed) return;
 			const noPicture = error instanceof Error && error.name;
@@ -545,7 +563,7 @@ export default function GameShell() {
 					<LoadingScreen
 						state={making() as Exclude<Making, "ready">}
 						isLate={isLate()}
-						onRetry={() => void open()}
+						onRetry={onRetry}
 						onAgain={openAgain}
 					/>
 				</Match>
@@ -626,47 +644,59 @@ export default function GameShell() {
 				</Show>
 			</Show>
 
-			<Show when={optionsOpen()}>
-				<OptionsMenu
-					options={prefs.gameOptions}
-					isAloud={prefs.keySound}
-					onChange={(options) => setPrefs("gameOptions", options)}
-					onAloud={(isAloud) => setPrefs("keySound", isAloud)}
-					onSample={(bus) => game?.sample(bus)}
-					onClose={closeOptions}
-				/>
-			</Show>
-			<Show when={paused() && !bookOpen() && !optionsOpen()}>
-				<PausePanel
-					pockets={pockets()}
-					sound={prefs.keySound}
-					onSound={(on) => setPrefs("keySound", on)}
-					onOptions={openOptions}
-					onResume={resume}
-					onAgain={() => {
-						const hero = game?.brain.setup.hero;
-						if (code) begin({ ...code.freshRide(offer(code)), hero });
-					}}
-					onWho={() => {
-						if (code) ask(code.freshRide(offer(code)));
-					}}
-					onBook={() => void openBook()}
-				/>
-			</Show>
-			<Show when={bookOpen()}>
-				<BookPanel
-					pages={progress()?.saved.book ?? []}
-					records={records()}
-					keeping={keeping()}
-					onClose={closeBook}
-					onRide={(page, first) => {
-						if (!code) return;
-						const setup = code.pageAgain(offer(code), page, first);
-						if (setup.hero) begin(setup);
-						else ask(setup);
-					}}
-				/>
-			</Show>
+			<ErrorBoundary
+				fallback={(_, again) => (
+					<Gone
+						onClose={() => {
+							closeOptions();
+							closeBook();
+							again();
+						}}
+					/>
+				)}
+			>
+				<Show when={optionsOpen()}>
+					<OptionsMenu
+						options={prefs.gameOptions}
+						isAloud={prefs.keySound}
+						onChange={(options) => setPrefs("gameOptions", options)}
+						onAloud={(isAloud) => setPrefs("keySound", isAloud)}
+						onSample={(bus) => game?.sample(bus)}
+						onClose={closeOptions}
+					/>
+				</Show>
+				<Show when={paused() && !bookOpen() && !optionsOpen()}>
+					<PausePanel
+						pockets={pockets()}
+						sound={prefs.keySound}
+						onSound={(on) => setPrefs("keySound", on)}
+						onOptions={openOptions}
+						onResume={resume}
+						onAgain={() => {
+							const hero = game?.brain.setup.hero;
+							if (code) begin({ ...code.freshRide(offer(code)), hero });
+						}}
+						onWho={() => {
+							if (code) ask(code.freshRide(offer(code)));
+						}}
+						onBook={() => void openBook()}
+					/>
+				</Show>
+				<Show when={bookOpen()}>
+					<BookPanel
+						pages={progress()?.saved.book ?? []}
+						records={records()}
+						keeping={keeping()}
+						onClose={closeBook}
+						onRide={(page, first) => {
+							if (!code) return;
+							const setup = code.pageAgain(offer(code), page, first);
+							if (setup.hero) begin(setup);
+							else ask(setup);
+						}}
+					/>
+				</Show>
+			</ErrorBoundary>
 		</main>
 	);
 }

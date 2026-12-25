@@ -138,7 +138,7 @@
 		"src/lib/game/made/stage/blocks.ts": "af5e31416a010818dbb2a752536b6fb5fab853dd",
 		"src/lib/game/made/stage/brain.ts": "fe6603ec3179ca4801adb8ea602051244114d356",
 		"src/lib/game/made/stage/camera.ts": "bd928a9dd3a873b1f9d955a2e2fb184d876f862b",
-		"src/lib/game/made/stage/choose.ts": "280377c7e167e77a7adc70cd855b76c042a5a028",
+		"src/lib/game/made/stage/choose.ts": "2f82d653f1c8562e8ffd92b84c868e1e971a4c5f",
 		"src/lib/game/made/stage/country.ts": "5d661597a95ae9f4eea2016fced0fb0f34a04b48",
 		"src/lib/game/made/stage/doors.ts": "904bdea952639d36f9d15f4b7db42d2613b1bdd1",
 		"src/lib/game/made/stage/early.ts": "b71a7c53770133462935de4c7995ff76ce67d3aa",

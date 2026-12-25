@@ -246,6 +246,17 @@ export const EDITS = {
 			'"Or press Enter, and be Vellum."',
 			'"Or press Enter, and be " + n.usual.name + "."',
 		],
+		// one who can't come keeps nobody else away
+		[".then(() => all[i]())", ".then(() => all[i](), () => {})"],
+		[
+			"await Promise.all(names.open.map(",
+			"await Promise.allSettled(names.open.map(",
+		],
+		[
+			"i < who.length; i++) { await want(",
+			"i < who.length; i++) try { await want(",
+		],
+		["await all[i](); } })();", "await all[i](); } catch {} })();"],
 		// somebody can leave the page before anybody is chosen
 		[
 			"private dispose() { for (const f of this.figures) f.who.dispose();",

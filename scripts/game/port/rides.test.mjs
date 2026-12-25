@@ -1,11 +1,15 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { RideBrain } from "../../../src/lib/game/scene/ride-brain";
 import { MADE } from "./plan.mjs";
 import { filesIn } from "./port.mjs";
 import { RIDES, rideThrough } from "./rides.mjs";
+
+/** Thousands of letters each: a second or two of work, and more on a machine
+ * that is busy with other things. Nothing here waits. */
+vi.setConfig({ testTimeout: 60_000 });
 
 const rides = JSON.parse(readFileSync(RIDES, "utf8"));
 

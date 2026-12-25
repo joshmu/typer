@@ -54,6 +54,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   const page = await open("");
   await page.getByTestId("game-settings").click();
   const menu = page.getByRole("dialog", { name: "settings" });
+  await expect(menu).toBeVisible();
   await page.keyboard.type("play", { delay: 40 });
   await page.keyboard.type("speed", { delay: 40 });
   await press("Enter");

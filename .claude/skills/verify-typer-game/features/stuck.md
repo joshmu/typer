@@ -8,6 +8,7 @@ A slow computer is slow, and never stuck. Whatever the game waits for at its ope
 - `stuck-card` goes on when a shader or the first picture never counts as ready, and makes another picture when the first one is lost before it was seen.
 - `stuck-storage` asks its question though the browser's storage never answers, and says that nothing is kept.
 - `stuck-download` says that the picture is late, and offers to begin again.
+- `stuck-offline` goes on when the connection drops, once the picture is there, and opens the menu and the book.
 - `stuck-rider` rides by the rules of whoever was chosen, though his body can't be had.
 
 ## How to get to it (user POV)
@@ -129,6 +130,44 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   await shot("late");
   await page.unroute(GAME);
   await again.click();
+  await page.waitForFunction(() => window.__comeTrue);
+  ```
+
+- **Offline.** Pull the plug a few seconds after the picture is there. Somebody who wasn't in it is chosen and comes, letters are typed for a while, and the menu opens.
+
+  ```js
+  allowErrors();
+  const page = await open("");
+  // everybody's code comes right after the picture
+  await page.waitForLoadState("networkidle");
+  await page.context().setOffline(true);
+  await page.keyboard.type("juno", { delay: 80 });
+  await phase("waiting");
+  await ride(({ view }) => view.ground > 150);
+  await shot("rides");
+  await press("Escape");
+  await page.getByTestId("game-settings").click();
+  await expect(page.getByRole("dialog", { name: "settings" })).toBeVisible();
+  await shot("menu");
+  ```
+
+- **Files of an older site.** After a deploy the host answers for a file that is gone with the page itself. The first `Try again` asks once more; the second begins a new page, which knows the new names.
+
+  ```js
+  allowErrors();
+  const page = await open("");
+  const GAME = await page.evaluate(() => {
+    const scripts = performance.getEntriesByType("resource").filter(({ name }) => name.endsWith(".js"));
+    return scripts.toSorted((a, b) => b.decodedBodySize - a.decodedBodySize)[0].name;
+  });
+  await page.route(GAME, (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html>" }));
+  await page.reload();
+  const again = page.getByRole("button", { name: "Try again" });
+  await again.click();
+  await expect(again).toBeVisible();
+  await page.unroute(GAME);
+  await Promise.all([page.waitForEvent("load"), again.click()]);
+  await phase("choosing");
   await page.waitForFunction(() => window.__comeTrue);
   ```
 

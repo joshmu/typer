@@ -26,7 +26,7 @@ import { waysReady } from "../made/stage/ways";
 import { holdBack, load, makeRider, warm } from "./cast";
 import { CREATURES } from "./creatures";
 import type { RideBrain } from "./ride-brain";
-import { beginWith } from "./riders";
+import { beginWith, fetchRider, RIDERS } from "./riders";
 import { want } from "./shapes/workshop";
 
 /** Nothing here can be drawn: the browser has no WebGL 2 at all. */
@@ -148,6 +148,19 @@ const LEVELS = { low: "low", medium: "middle", high: "high" } as const;
 /** Pixels drawn to a pixel of the page. */
 const ratioOf = (level: Level, thin: number) =>
 	Math.min(devicePixelRatio, DRAWS[level].dpr) * (level === "low" ? thin : 1);
+
+/** The code of everybody there is, so that a ride goes on when the connection
+ * doesn't. What they are made of is only made when they are met. */
+async function fetchEverybody() {
+	const all = [
+		...Object.values(CREATURES),
+		...RIDERS.map((id) => () => fetchRider(id)),
+	];
+	for (const fetchOne of all) {
+		// whoever is missing is asked for again when he is needed
+		await fetchOne().catch(() => {});
+	}
+}
 
 export class World {
 	readonly canvas: HTMLCanvasElement;
@@ -423,7 +436,8 @@ export class World {
 		} finally {
 			rested();
 		}
-		const steps = [
+		void fetchEverybody();
+		const steps: (() => Promise<unknown>)[] = [
 			() =>
 				put([
 					stage.country.root,

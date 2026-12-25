@@ -143,16 +143,22 @@ export class Choose {
 			}
 		} else {
 			names.open.forEach(
-				(n, i) => void want(`me ${n.id}`).then(() => all[i]()),
+				(n, i) =>
+					void want(`me ${n.id}`).then(
+						() => all[i](),
+						() => {},
+					),
 			);
 			void (async () => {
-				await Promise.all(names.open.map((n) => want(`me ${n.id}`)));
+				await Promise.allSettled(names.open.map((n) => want(`me ${n.id}`)));
 				for (let i = names.open.length; i < who.length; i++) {
-					await want(`me ${who[i].id}`);
-					if (this.off >= 0) {
-						return;
-					}
-					await all[i]();
+					try {
+						await want(`me ${who[i].id}`);
+						if (this.off >= 0) {
+							return;
+						}
+						await all[i]();
+					} catch {}
 				}
 			})();
 		}

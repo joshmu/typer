@@ -28,6 +28,16 @@ const LIMITS = {
 	/** The same with every creature and rider, each fetched when it is needed. */
 	everything: 1.6 * KB * KB,
 };
+/** Recorded sounds, which come beside a ride and are never waited for: they
+ * begin once there is something to type, for whoever plays with sound. */
+const SOUND_LIMITS = {
+	/** What every place needs, and the first place. */
+	"first sounds": 500 * KB,
+	/** The most that any other place adds. */
+	"a place's sounds": 700 * KB,
+	"every sound": 6 * KB * KB,
+};
+const SOUNDS = "src/lib/game/sound/packs.json";
 const SHELL = "index.html";
 const GAME = "src/lib/game/index.ts";
 /** What Vite calls the worker that shapes bodies. */
@@ -141,8 +151,27 @@ const sizes = {
 	everything: gzipped(everything) + gzippedFiles(workerFiles(() => true)),
 };
 
+const packs = Object.entries(JSON.parse(readFileSync(SOUNDS, "utf8")));
+const heard = new Map(
+	packs.map(([name, files]) => [
+		name,
+		files.reduce((sum, { bytes }) => sum + bytes, 0),
+	]),
+);
+const everySound = [...heard.values()].reduce((sum, bytes) => sum + bytes, 0);
+const soundSizes = {
+	"first sounds": (heard.get("all") ?? 0) + (heard.get("field") ?? 0),
+	"a place's sounds": Math.max(
+		0,
+		...[...heard].filter(([name]) => name !== "all").map(([, bytes]) => bytes),
+	),
+	"every sound": everySound,
+};
+
 const problems = [];
-for (const [name, limit] of Object.entries(LIMITS)) {
+const limits = { ...LIMITS, ...SOUND_LIMITS };
+Object.assign(sizes, soundSizes);
+for (const [name, limit] of Object.entries(limits)) {
 	const size = sizes[name];
 	const over = size > limit;
 	console.log(

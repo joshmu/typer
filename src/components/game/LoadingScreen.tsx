@@ -1,4 +1,5 @@
 import { createSignal, type JSX, onCleanup, onMount, Show } from "solid-js";
+import { WORLD_PLATE } from "./world-ink";
 
 type State = "loading" | "failed" | "no-picture" | "lost";
 
@@ -102,6 +103,21 @@ export function Wait(props: { isLate: boolean; onAgain: () => void }) {
 				</p>
 				<Action onClick={props.onAgain}>Open it again</Action>
 			</Show>
+		</div>
+	);
+}
+
+/** A part of the page that was asked for, and is not there without a
+ * connection. The ride is, and goes on. */
+export function Gone(props: { onClose: () => void }) {
+	return (
+		<div
+			data-testid="game-gone"
+			role="alert"
+			class={`absolute inset-x-4 top-20 z-20 mx-auto grid max-w-sm justify-items-center gap-3 rounded-xl px-6 py-5 text-center font-display ${WORLD_PLATE}`}
+		>
+			<p>This part didn't arrive. The connection may have dropped.</p>
+			<Action onClick={props.onClose}>Go on</Action>
 		</div>
 	);
 }
