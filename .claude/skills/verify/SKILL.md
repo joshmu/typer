@@ -23,10 +23,15 @@ description: Verify a typer change at its runtime surface by driving the app in 
 
 Route `https://standardebooks.org/**` to the fixtures in `e2e/fixtures/standardebooks.ts` (same stub as `e2e/book-mode.spec.ts`) and delete IndexedDB `TyperDB` first. The fixture book is about 72 words over 2 chapters, so the end of the book is reachable. The stub 404s unmapped paths, but the app only asks for mapped ones: covers are drawn, not fetched.
 
-## Horde
+## Come True
 
-`/game?testMode=1` exposes `window.__game` (`getState`, `sendKeys`, `stepTicks`, `sendPerk`, `renderReady`). Wait for `renderReady()`, `stepTicks(120)` to spawn, type the target's current word with `sendKeys`, `stepTicks(1)`, then read HUD test ids (`game-combo`, `game-kills`, `boss-bar`).
+- `/game?seed=7` always begins the same ride. Add `&testMode=1` for `window.__comeTrue`: `inspect()` (phase, the letters that would be right, the ride's view, draw calls, memory) and `skip(seconds)`, which moves time without drawing.
+- Wait for `[data-testid="game-shell"][data-phase="waiting"]`: until then the world is loading. Type with real keys: press `inspect().wants[0]`, one letter at a time. A gap wants several letters, one for each option.
+- Nobody is caught on page one, nor while the road turns off to a new place. To be caught, ride past them and `skip(60)` until `inspect().view.over`: the first time takes the hat, the second ends the ride (`data-phase="ended"`). `beCaught` in `e2e/fixtures/come-true.ts` does it.
+- Headless Chromium draws without a graphics card, a few frames a second. To see it as people do, launch with `--use-angle=metal` on a Mac, or headed.
+- Without a picture: `bun scripts/game/play.ts`.
+- Progress and records are in IndexedDB `TyperDB` (`rideProgress`, `rideRecords`). Never clear `gameRuns` on a real profile.
 
 ## Flows worth driving
 
-Time mode idle end and typing past the generated words; Tab then Enter on results; Word remount count per keystroke (MutationObserver on the words container); book Esc mid-chunk then Continue; Settings caret/font size/live WPM/theme then the typing view; Horde kill and combo bar decay.
+Time mode idle end and typing past the generated words; Tab then Enter on results; Word remount count per keystroke (MutationObserver on the words container); book Esc mid-chunk then Continue; Settings caret/font size/live WPM/theme then the typing view; Come True from a cold load to the second page, Esc and leave mid-ride, and the book.

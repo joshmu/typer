@@ -20,9 +20,21 @@ Names for the concepts the code is organised around. Use these terms in code, te
 - **Cursor**: a throwaway feed that starts at the committed position. The session reads ahead from it, and reading ahead never changes the committed position.
 - **Book percent**: committed word offset divided by the book's total words.
 
-## Horde (game mode)
+## Come True (the game)
 
-- **Sim**: the pure, deterministic fixed-timestep simulation. `step()` is its only mutator.
-- **Sim event**: a fact the sim reports about a tick (kill, breach, absorb, hit, powerup). Events are deterministic but are not part of the hashed game state.
-- **Combo**: the kill streak that multiplies score and decays over ticks. Its decay window can be changed by perks.
-- **HUD view**: a pure projection of game state into what the HUD shows (combo fraction, multiplier, boss, wave label).
+- **Ride**: one game, from the first letter to the last. In the code a **run** is a ride's number: run 1 is somebody's first.
+- **Road**: the sentence being typed. It is laid in **lines**: a link, a result, a setup, and a gap.
+- **Gap**: where the road waits for a word. Its **options** are the words offered. A gap is _about_ somebody.
+- **State**: the six numbers that everything is (size, heat, water, noise, heart, body). An **axis** is one of them.
+- **Thing**: anything on the road. The rider is **me** and the full stop that follows is **the end**. Both are things with the same numbers.
+- **Lead**: how many letters the end is behind. **Danger** is the same as 0 (safe) to 1 (caught).
+- **Meeting**: the rider getting to a thing. How he gets past it (over, through, along) follows from the numbers.
+- **Chain**: what a word sets off among neighbours. Its depth is how far each step is from the word.
+- **Rubs off**: the last thing said of somebody passes to whoever meets it, or eats it.
+- **Untaught**: a rule no scene has shown this person yet. It is not true for them.
+- **Happening**: a fact the ride reports. Pictures and sound listen to these and decide nothing.
+- **Page**: a ride that has ended, as text. **The book** is every page so far.
+- **Spine**: another way to ride, opened by one act.
+- **Record**: a ride key by key, enough to play it again exactly.
+- **Body**: the drawn shape of a thing. It is shown a state and owns no rules.
+- **World**: the renderer and the scene in it. There is one, made once and kept.

@@ -10,7 +10,9 @@ typer/
       results/              # ResultsScreen, StatsCard, WPMChart
       settings/             # ThemePicker, TestConfig
       layout/               # Header, Footer
+      game/                 # Come True's page
     lib/
+      game/                 # Come True: rules, scene, sound (see game-design.md)
       core/                 # Pure TypeScript — zero framework deps
         engine/             # Typing engine (state machine)
         calc/               # WPM, accuracy, consistency calculations
@@ -306,10 +308,11 @@ Themes are defined as JSON objects and compiled into CSS at build time.
 
 All data stays in the browser. No backend, no accounts, no sync.
 
-| Storage      | Use Case                                | Library                          |
-| ------------ | --------------------------------------- | -------------------------------- |
-| IndexedDB    | Typing results, history, personal bests | Dexie.js v4 (30 KB)              |
-| localStorage | User preferences (theme, config)        | @solid-primitives/storage (2 KB) |
+| Storage      | Use Case                                | Library                              |
+| ------------ | --------------------------------------- | ------------------------------------ |
+| IndexedDB    | Typing results, history, personal bests | Dexie.js v4 (30 KB)                  |
+| IndexedDB    | Come True: progress, the last 30 rides  | Dexie.js v4, `src/lib/ride-store.ts` |
+| localStorage | User preferences (theme, config)        | @solid-primitives/storage (2 KB)     |
 
 ```
 ┌─────────┐    ┌───────────┐

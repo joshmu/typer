@@ -61,41 +61,13 @@
 - [x] 4.8: Pre-commit hook (typecheck + lint)
 - [x] 4.9: Commitlint CI validation + book scope
 
-## Horde Game Mode (v3.1)
+## Come True (the game at `/game`)
 
-- [x] Walking skeleton: /game route, deterministic sim + replay hash, Babylon arena, E2E smoke + visual snapshot
-- [x] Sim depth: waves, combat, powerups, combo scoring
-- [x] Content breadth: 30-archetype roster (6 families × 4 tiers + 6 bosses), tier-gated spawner
-- [x] Render polish + generated-procedural asset pipeline (`scripts/gen-assets.ts`)
-- [x] Persistence: `gameRuns` (db v4), `saveGameRun` once per run, best-run / recent queries
-- [x] Start + death screens with derived run stats (WPM, accuracy) and NEW BEST surfacing
-- [x] App integration: Horde entry in mode selector + header nav
-- [x] Docs: gameplay reference, determinism/replay guide, perf budgets, asset pipeline
+Replaces the first game, Horde. Saved Horde runs stay in the database, unread.
 
-### Premium visual + physics overhaul (playtest response)
-
-- [x] True top-down camera (beta 0.12) + 70%-larger arena (spawnRadius 34, killRadius 1.6) with survivable wave pacing (`waveSpawnCooldown`)
-- [x] Deterministic motion physics: steering/inertia, crowd separation, knockback (`sim/physics.ts`, enemy `vel`)
-- [x] Rotating player turret with keystroke projectile tracers + muzzle flash (`render/turret.ts`, pooled tracers in `render/effects.ts`)
-- [x] Sculpted per-family multi-part enemy models with idle animation (`render/enemy-models.ts`)
-- [x] AI-generated terrain + nebula textures (OpenRouter/Gemini, `scripts/gen-ai-assets.mjs`), glow layer, core danger ring
-- [x] Word label plates + HUD combo emphasis; darwin visual baseline rebaselined
-
-### Combat feel & battlefield persistence (Plan 7, round-2 playtest)
-
-- [x] Word chains assigned at spawn: `EnemyState.words[]` + `wordIndex` (`words.length === hp`), `currentWord()`, `advanceWord` appends on absorb (`reassignWord` deleted); golden fixtures re-recorded
-- [x] Free-flow ZType routing in `step.ts`: continue lock → nearest re-route (progress preserved) → cloaked-ignore → miss; Backspace release event wired through GameShell (preventDefault) + `window.__game.sendBackspace`
-- [x] Stacked word-chain labels: current word + queued (55%/40%) + "+n" chip, 0.92 plate + 3px text outline (bright-glow washout fix), progress underline + active chevron
-- [x] Turret aims (atan2 + slerp, holds heading, no idle spin) with hex base, cooling fins, twin recoiling barrels, radar sweep, combo-scaled core
-- [x] Per-family locomotion gaits driven read-only by sim state (`|vel|`-scaled amplitude, dash-phase sync)
-- [x] Corpse/breach decals baked into a ground `DynamicTexture` (Crimsonland technique) — zero live entities, unbounded accumulation
-- [x] E2E: free-flow switch/return + Backspace release specs; docs (routing model, gait table, decal bake); darwin baseline rebaselined
-
-### 2D pixel-art pivot (Plan 8, round-3 playtest — "Crimsonland is 2D top-down, use sprites")
-
-- [x] Absorb rule: a shield/armored clang resets `typedCount` on the SAME word (no advance, no append); `words.length === hp` invariant for the enemy's whole life; deep-run fixture re-recorded
-- [x] Sprite pipeline (`scripts/gen-sprites.mjs`): OpenRouter per-family magenta sprites → chroma-key + crop + NEAREST downscale + quantize → one 64px atlas (`sprites.png`/`sprites.json`); all 16 creature/hero cells AI, procedural dot/crystal + fallback painter
-- [x] True overhead orthographic camera (no foreshortening, uniform tiles, edge-to-edge floor)
-- [x] Enemies + hero rendered as Babylon `SpriteManager` sprites (NEAREST): enemy angle = atan2(vel), 2 walk cells by distance, boss ×1.6 + pulse, cloak alpha flutter; hero heading = last-shot only (fire/lock, never re-anchors), recoil cell; powerup = crystal sprite; deleted `enemy-models.ts` + mesh turret guts
-- [x] Pixel floor (`terrain.png` regenerated) + chunky hard-edged pixel blood splats (~2×, family-coloured), probe-verified visible after ~10 normal kills; death burst = pixel gibs
-- [x] Docs (art direction, sprite pipeline, absorb rule); darwin visual baseline rebaselined
+- [x] Rules, scenes and voice as a pure, seeded module, with recorded rides that must replay exactly
+- [x] Scene, cast and sound behind one lazy entry
+- [x] The page: title in the world, last page, pause, the book, spines, quiet mode
+- [x] Progress and the last 30 rides saved in the browser, versioned
+- [x] Awkward cases: no graphics card, picture lost, hidden tab, no keyboard, blocked storage, other layouts, less motion
+- [x] Budgets for its download, and a count of the work each key does

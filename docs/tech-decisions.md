@@ -233,3 +233,51 @@ const [theme, setTheme] = makePersisted(createSignal("dark"), {
 - File-based or config-based routing
 - Lazy loading built-in for code splitting (results page, settings page)
 - TanStack Router has a SolidJS adapter but is overkill for this app's simple routing needs
+
+---
+
+## 11. Game rendering: three.js
+
+**Context:** The game's picture is a road of a few hundred letters through a storybook country, with up to ten animated bodies, all restyled (ice, paper, iron, fire) while it moves. The game before it used Babylon.js.
+
+| Option        | For                                                                                                                                            | Against                                                                                                                                                                                                         |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **three.js**  | Small when tree-shaken. Materials can be changed at the level of a shader line, which the states need. Instancing and batching for the letters | We write our own loader, warm-up and quality control                                                                                                                                                            |
+| Babylon.js    | An engine with everything in it, and already here                                                                                              | A bigger download: the earlier game's code came to 535 KB gzipped, against about 320 KB for all of this one. Shader chunks are fetched one by one at run time, and changing a material means replacing it whole |
+| WebGL by hand | Smallest                                                                                                                                       | Skinning, shadows and lights would all be ours to maintain                                                                                                                                                      |
+
+**Decision:** three.js, pinned to an exact version, because the scene patches its shader chunks by name. Read the release notes before moving it, and look at the picture afterwards: a renamed chunk fails quietly.
+
+**Consequences:** the scene is one lazy entry (`src/lib/game/index.ts`) and nothing else on the site may import three.js. The build's budget check holds both.
+
+---
+
+## 12. Game rules: six numbers and few rules
+
+**Context:** Twelve words have to come true of twenty-seven things, of the rider and of the end, in any order. Written as cases, that is thousands of outcomes to write, draw and test.
+
+**Decision:** a thing is six numbers. A word moves one. A short list of rules, held as data, runs over neighbours until nothing changes. A new thing is one row of numbers and never a rule of its own.
+
+**Rationale:**
+
+- A player can work out what will happen, because it is the same everywhere: a burning goose lights a paper editor exactly as it lights a paper chair.
+- Pictures and sound need twelve states, not a case for each thing.
+- The rules are pure and seeded, so thousands of rides can be played in a test, and any ride can be played again from its keys.
+
+**What this rules out:** exceptions. A special case nobody could see coming was cut each time it was tried (iron cracking ice, sleepers that only seem asleep). If something needs one, change the numbers or cut the thing.
+
+---
+
+## 13. Game models: built from scripts
+
+**Context:** Twenty-nine bodies, each with four skins that share one skeleton and twelve states that must read at 120 pixels. They were tried three ways: sculpted at run time in three.js, in a text-based modelling tool, and by Python scripts in Blender.
+
+**Decision:** Blender, driven by Python in `scripts/game/models/blender/`. One command goes from a script to the file the game loads. The scripts are the source; no `.blend` or `.glb` is kept.
+
+**Rationale:**
+
+- Real skinning, remeshing and baked shading, which code at run time could not match without a long wait on the first load.
+- One kit gives every body its states, sleep, fire and road, so a new thing is two short files.
+- A change can be read in a review. Everything random is seeded, so a rebuild gives the same body, though Blender's own export differs by a few bytes from one run to the next.
+
+**Cost:** Blender has to be installed to change a model, never to run or build the site. The built files are in `public/game/cast/`, about 4.4 MB together; a first ride fetches the 0.6 MB it needs before the first key and the rest while it is being ridden.

@@ -32,6 +32,7 @@ pnpm test:e2e         # Playwright E2E tests
 pnpm lint             # Biome lint
 pnpm format           # Biome format
 pnpm typecheck        # tsc --noEmit
+pnpm check:budgets    # Download sizes, after a build
 ```
 
 ## v3 Architecture
@@ -45,17 +46,16 @@ src/
     results/          # ResultsScreen, StatsCard, WPMChart
     settings/         # ThemePicker, TestConfig
     layout/           # Header, Footer
-    game/             # Horde shell: GameShell, StartScreen, DeathScreen
+    game/             # Come True's page: GameShell, TitleScreen, LastPage, BookPanel
   lib/core/           # Pure TypeScript — zero framework deps
     engine/           # Typing engine state machine
     calc/             # WPM, accuracy, consistency
     text/             # Text processing, word lists
     types/            # Shared types
-  lib/game/           # Horde mode (see docs/game-design.md)
-    sim/              # Pure fixed-timestep sim — step() sole mutator, seeded rng
-    content/          # Data-driven enemy archetypes + word banding
-    session/          # RunSession + FixedStepClock behind a RunRenderer seam (null renderer in tests)
-    render/           # Babylon renderer adapter + loop wiring (lazy-loaded with /game)
+  lib/game/           # Come True (see docs/game-design.md); index.ts is the one lazy way in
+    ride/             # The whole game with no pictures: pure, seeded, plain data
+    scene/            # three.js: stage/ joins, road/ letters and light, cast/ bodies
+    sound/            # Synthesised music and effects
   routes/             # @solidjs/router pages
   styles/             # Tailwind config, themes
 e2e/                  # Playwright tests
@@ -69,7 +69,10 @@ e2e/                  # Playwright tests
 - **Caret positions pre-computed at render time** — never read `offsetLeft`/`offsetTop` during keystroke handling.
 - **WPM/accuracy computed inline** on the main thread — it's nanosecond math, never offload to Web Workers.
 - **No `requestIdleCallback`** for deferred work during typing — it won't fire during sustained input. Use throttled `rAF` or `setTimeout`.
-- **Horde sim (`src/lib/game/sim/`) is pure & deterministic** — `step()` is the sole mutator, seeded rng only, no DOM/framework imports. Use the `cosR/sinR`/`math.ts` helpers (not `Math.cos/sin/hypot`) and never `Math.random`/`Date.now`; `determinism.test.ts` enforces this. A sim change that shifts the replay hash requires an intentional fixture re-record (RECORD_FIXTURE). Rendering (Babylon) is isolated in `src/lib/game/render/` and lazy-loaded with `/game`; the Solid shell lives in `src/components/game/`.
+- **The ride (`src/lib/game/ride/`) is pure and seeded.** `key` and `tick` are the only ways in. No DOM, three.js, clock or `Math.random`; `determinism.test.ts` enforces it and replays recorded rides. A change that shifts those recordings must be meant: record them again in the same commit and say what changed for the player.
+- **Pictures and sound decide nothing.** They listen to `Happening` events and show the state they are given.
+- **Nothing outside `src/lib/game/` imports three.js**, and nothing on other pages loads the game. `pnpm check:budgets` holds this and the download sizes after a build.
+- **Never remove the `gameRuns` table** from `src/lib/db.ts`. It holds people's runs of an earlier game; dropping it from the schema deletes them.
 
 ### Performance Constraint
 
@@ -107,7 +110,7 @@ Pure engine functions (`src/lib/core/`) are the primary TDD targets. UI componen
 ```
 type(scope): description
 ```
-Allowed scopes: `scaffold`, `engine`, `calc`, `text`, `types`, `typing`, `results`, `settings`, `layout`, `theme`, `db`, `prefs`, `ci`, `deploy`, `e2e`, `deps`, `book`, `game` (Horde sim/content/render/shell)
+Allowed scopes: `scaffold`, `engine`, `calc`, `text`, `types`, `typing`, `results`, `settings`, `layout`, `theme`, `db`, `prefs`, `ci`, `deploy`, `e2e`, `deps`, `book`, `game` (Come True: rules, scene, sound, page, models)
 
 ### Git Hooks (husky)
 
@@ -136,4 +139,6 @@ See `docs/` for full specifications:
 - `docs/tech-decisions.md` — ADRs with options considered and rationale
 - `docs/roadmap.md` — phased delivery plan (Phase 0–3)
 - `docs/performance-guide.md` — keystroke hot path, rendering rules, bundle budgets
+- `docs/game-design.md`: Come True, its rules, parts, storage and limits
+- `docs/game-models.md`: how its bodies are made and changed
 - `docs/competitive-analysis.md` — Monkeytype, Keybr, TypeRacer comparison

@@ -110,6 +110,14 @@ This is the implementation of the "pre-compute caret positions at render time" r
 | Settings chunk | <20KB gz  | Theme picker, config UI (lazy loaded)          |
 | Total          | <115KB gz | Everything                                     |
 
+Come True is outside that total: only `/game` loads it. `pnpm check:budgets`, after a build, fails when another page would load any of it, or when it outgrows its own limits:
+
+| Part of the game                        | Budget    |
+| --------------------------------------- | --------- |
+| Code (three.js included)                | <330KB gz |
+| Bodies before the first key, first ride | <700KB    |
+| All bodies                              | <4.8MB    |
+
 ## Measuring Performance
 
 ### Key Metrics
