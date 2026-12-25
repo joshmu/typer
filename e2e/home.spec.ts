@@ -53,14 +53,6 @@ test("about moves to a footer link", async ({ page }) => {
 	await expect(page).toHaveURL(/\/about$/);
 });
 
-test("the earlier game's address leads to /game and keeps the query", async ({
-	page,
-}) => {
-	await page.goto("/horde?seed=42");
-	await expect(page).toHaveURL(/\/game\?seed=42$/);
-	await expect(page.getByTestId("game-shell")).toBeVisible();
-});
-
 test("the mode bar holds only the typing modes", async ({ page }) => {
 	await page.goto("/");
 	const bar = page.getByTestId("mode-selector");

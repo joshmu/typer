@@ -2,8 +2,8 @@ import "fake-indexeddb/auto";
 import Dexie from "dexie";
 import { createRoot } from "solid-js";
 import { afterEach, expect, it, vi } from "vitest";
+import type { RideRecord } from "./come-true/recorder";
 import { openDatabase, TyperDB } from "./db";
-import type { RideRecord } from "./game/recorder";
 import { safeFrom } from "./safe-query";
 
 afterEach(() => vi.restoreAllMocks());

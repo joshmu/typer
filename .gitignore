@@ -29,8 +29,6 @@ playwright-report/
 # Logs
 *.log
 
-# Models on their way from Blender to public/game/cast
-scripts/game/models/build/
 
 # Local scratch
 .local/

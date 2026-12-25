@@ -1,6 +1,6 @@
 /* @refresh reload */
 
-import { Navigate, Route, Router } from "@solidjs/router";
+import { Route, Router } from "@solidjs/router";
 import { lazy } from "solid-js";
 import { render } from "solid-js/web";
 import "./styles/app.css";
@@ -29,13 +29,6 @@ render(
 			<Route path="/settings" component={Settings} />
 			<Route path="/library" component={Library} />
 			<Route path="/game" component={Game} />
-			{/* An address people have bookmarked, from the game before this one */}
-			<Route
-				path="/horde"
-				component={() => (
-					<Navigate href={({ location }) => `/game${location.search}`} />
-				)}
-			/>
 			<Route path="*" component={NotFound} />
 		</Router>
 	),
