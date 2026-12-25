@@ -35,15 +35,19 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   note("smallest letter in pixels", smallest);
   ```
 
-- **A law that holds.** Ride until a place with a law. The rules hold everybody there to it: what stands on the road has that number moved the way the place says.
+- **A law that holds.** Ride until somebody stands on the road of a place with a law and has that number moved the way the place says.
 
   ```js
   const laws = { library: ["body", -1], harbour: ["water", 1], winter: ["heat", -1], nursery: ["noise", -1], circus: ["heart", -1] };
   const page = await open("seed=7", { runs: 6, quiet: true });
-  const { view } = await ride(({ view }) => view.place in laws && view.ahead.length > 0);
-  const [number, way] = laws[view.place];
+  const isHeld = ({ place, ahead }) => {
+    const [number, way] = laws[place] ?? [];
+    return ahead.some((one) => one[number] * way > 0);
+  };
+  const { view } = await ride(({ view }) => view.over || isHeld(view));
+  const [number] = laws[view.place] ?? [];
   note("place, and who is there", { place: view.place, ahead: view.ahead.map((one) => [one.noun, one[number]]) });
-  expect(view.ahead.some((one) => one[number] * way > 0)).toBe(true);
+  expect(isHeld(view)).toBe(true);
   await shot("law");
   ```
 
@@ -66,6 +70,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
 
 ## Gotchas
 
+- A law is not true before a scene has shown it, so the first people of a place may not be held to it.
 - The name waits fourteen seconds for a quiet moment. Where none comes it isn't said at all, and that is meant.
 - `&place=` is only heard with `testMode`. It keeps the **picture** in a place; the rules go on through theirs. So `view.place` says the picture's, and a law can't be checked with it.
 - To hold one place to all the limits: `COME_TRUE='place=nursery' ride.mjs --for 60`, then `measure.mjs` with the same.

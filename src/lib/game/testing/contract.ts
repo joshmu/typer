@@ -130,7 +130,8 @@ export interface Limb {
 }
 
 export interface BodyNow {
-	/** "rider", "pursuer", or the noun of a thing. */
+	/** "rider", "pursuer", or the noun of a thing, with a number behind it from
+	 * the second of its kind on. */
 	who: string;
 	at: Point;
 	/** Feet or hands that touch the road. Empty for a body that has none. */

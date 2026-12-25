@@ -1,7 +1,7 @@
 /** Where everybody is, and what they stand on, in the world's own units. */
 import * as THREE from "three";
 import type { End } from "../made/bodies/end";
-import type { Stage } from "../made/stage/stage";
+import type { Stage, Thing } from "../made/stage/stage";
 import { spot } from "../made/stage/track";
 import type { BodyNow, Limb, Point } from "./contract";
 
@@ -76,6 +76,21 @@ function feetOf(stage: Stage): Limb[] {
 	});
 }
 
+const names = new WeakMap<Thing, string>();
+const met = new Map<string, number>();
+
+/** Two trees one after the other are two, and not one that jumped. */
+function nameOf(thing: Thing): string {
+	const known = names.get(thing);
+	if (known) return known;
+	const { noun } = thing;
+	const count = (met.get(noun) ?? 0) + 1;
+	met.set(noun, count);
+	const name = count > 1 ? `${noun} ${count}` : noun;
+	names.set(thing, name);
+	return name;
+}
+
 export function bodiesNow(stage: Stage): BodyNow[] {
 	stage.scene.updateMatrixWorld();
 	const placeOf = (object: THREE.Object3D) =>
@@ -90,9 +105,10 @@ export function bodiesNow(stage: Stage): BodyNow[] {
 		bodies.push({ who: "pursuer", at, limbs: handsOf(stage) });
 	}
 	for (const thing of stage.things) {
-		if (thing.gone) continue;
+		// whoever doesn't have the picture is put where he will be seen next
+		if (thing.gone || !thing.body.root.visible) continue;
 		const at = placeOf(thing.body.root);
-		bodies.push({ who: thing.noun, at, limbs: [] });
+		bodies.push({ who: nameOf(thing), at, limbs: [] });
 	}
 	return bodies;
 }
