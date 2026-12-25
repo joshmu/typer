@@ -40,7 +40,7 @@ The [feature map](./features/README.md) says what each feature is, how a user re
 .claude/skills/verify-typer-site/scripts/drive.mjs typing-test --step "Extra"   # one step
 ```
 
-Each step runs in a fresh browser profile, so nobody's saved results are touched. It types with real keys, and fails on an error in the console.
+Each step runs in a fresh browser profile, so nobody's saved results are touched. It types with real keys, and fails on an error in the console. A feature takes up to a minute or two on a busy machine, so give each a command of its own, and don't run `down` before it has ended.
 
 A change that the map doesn't cover needs a step of its own. Try it from stdin, with the names listed at the top of `drive.mjs`, and add it to the map if it will be needed again:
 
