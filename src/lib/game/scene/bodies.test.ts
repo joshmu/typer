@@ -3,10 +3,14 @@ import * as THREE from "three";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Act, State } from "../contract";
 import { End } from "../made/bodies/end";
-import { AXES, NOUNS } from "../made/rules/content";
+import { AXES, NOUNS, PLACES } from "../made/rules/content";
+import { HEROES } from "../made/rules/paths";
+import { BOSSES } from "../made/rules/scenes";
+import { PLACES as STAGED } from "../made/stage/places";
+import { WHO } from "../made/stage/who";
 import type { Told } from "./bodies";
-import { foot, natural, scaleOf } from "./cast";
-import { CREATURES, NOT_DRAWN } from "./creatures";
+import { flat, foot, natural, scaleOf } from "./cast";
+import { CREATURES } from "./creatures";
 import { fetchRider, RIDERS } from "./riders";
 
 /**
@@ -76,9 +80,34 @@ const lookOf = (body: Told): number[] =>
 		typeof value === "number" ? [value] : (value?.toArray?.() ?? []),
 	);
 
-it("has a body for everybody the story tells of, or says who has none", () => {
-	const told = Object.keys(NOUNS).sort();
-	expect([...Object.keys(CREATURES), ...NOT_DRAWN].sort()).toEqual(told);
+describe("whatever a ride can name can be seen", () => {
+	// a river may be the country's own water, and no body
+	const drawn = [...Object.keys(CREATURES), "end"].concat(
+		flat("river") ? "river" : [],
+	);
+
+	it("everybody the story tells of, with nobody left out", () => {
+		const unseen = Object.keys(NOUNS).filter((id) => !drawn.includes(id));
+		expect(unseen).toEqual([]);
+	});
+
+	it("every boss, and whoever comes with one", () => {
+		const met = BOSSES.flatMap(({ id, beats }) => [
+			id,
+			// one letter stands for whoever the ride picks
+			...beats.flatMap(({ brings = [] }) => brings.filter((n) => n.length > 1)),
+		]);
+		expect(met.filter((id) => !drawn.includes(id))).toEqual([]);
+	});
+
+	it("every place", () => {
+		expect(Object.keys(STAGED).sort()).toEqual(Object.keys(PLACES).sort());
+	});
+
+	it("every hero", () => {
+		const seen = WHO.map(({ rule }) => rule).sort();
+		expect(seen).toEqual(Object.keys(HEROES).sort());
+	});
 });
 
 describe.each(Object.keys(CREATURES))("the %s", (noun) => {

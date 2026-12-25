@@ -147,6 +147,8 @@ export function holdBack(until: Promise<unknown>) {
 	});
 }
 
+const ASKED_AGAIN_MS = 3000;
+
 /** Holds a place in the road for somebody who has not come yet, or who is not
  * drawn yet and never comes. */
 class Late implements Told {
@@ -158,13 +160,26 @@ class Late implements Told {
 	constructor(private readonly noun: string) {
 		this.state = natural(noun);
 		if (NOT_DRAWN.includes(noun)) return;
-		void Promise.all([load([noun]), letIn]).then(() => {
-			if (this.left) return;
-			this.real = borrow(noun);
-			this.real.set(this.state, true);
-			this.real.act("arrive");
-			this.root.add(this.real.root);
-		});
+		void this.come();
+	}
+
+	/** Is asked for until he comes, or until the road has gone on without him. */
+	private async come() {
+		const { noun } = this;
+		while (!this.left) {
+			try {
+				await Promise.all([load([noun]), letIn]);
+				break;
+			} catch (error) {
+				console.warn(`${noun} could not come:`, error);
+				await new Promise((done) => setTimeout(done, ASKED_AGAIN_MS));
+			}
+		}
+		if (this.left) return;
+		this.real = borrow(noun);
+		this.real.set(this.state, true);
+		this.real.act("arrive");
+		this.root.add(this.real.root);
 	}
 
 	get bounds() {
