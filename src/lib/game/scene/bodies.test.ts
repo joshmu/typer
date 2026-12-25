@@ -10,7 +10,7 @@ import { type Thing, tell } from "../made/rules/world";
 import { PLACES as STAGED } from "../made/stage/places";
 import { WHO } from "../made/stage/who";
 import type { Told } from "./bodies";
-import { foot, natural, scaleOf } from "./cast";
+import { borrow, foot, natural, scaleOf } from "./cast";
 import { CREATURES } from "./creatures";
 import { fetchRider, RIDERS } from "./riders";
 
@@ -227,6 +227,22 @@ describe.each(RIDERS)("%s", (id) => {
 });
 
 describe("the end", () => {
+	it(
+		"gives back what it was drawn with once it has stood in the road",
+		() => {
+			const front = borrow("end");
+			const { material, customDepthMaterial } = meshOf(front.root);
+			const gone: THREE.Material[] = [];
+			const worn = [material, customDepthMaterial] as THREE.Material[];
+			for (const one of worn) {
+				one.addEventListener("dispose", () => gone.push(one));
+			}
+			front.dispose();
+			expect(gone).toHaveLength(2);
+		},
+		PATIENCE,
+	);
+
 	it(
 		"pulls itself along the road by its hands",
 		() => {

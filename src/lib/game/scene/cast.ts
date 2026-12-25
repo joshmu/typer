@@ -234,7 +234,7 @@ class Late implements Told {
 class Front implements Told {
 	readonly root = new THREE.Group();
 	readonly bounds = { width: 4.8, height: 3.3, depth: 4.8 };
-	private readonly end = makeEnd();
+	private readonly end: Chaser & Pick<End, "p"> = dress(new End());
 	private readonly prey = new THREE.Vector3(8, 1.4, 0);
 
 	constructor() {
@@ -266,6 +266,10 @@ class Front implements Told {
 
 	dispose() {
 		this.root.removeFromParent();
+		const { p } = this.end;
+		p.dispose();
+		(p.mesh.material as THREE.Material).dispose();
+		p.mesh.customDepthMaterial?.dispose();
 	}
 }
 
