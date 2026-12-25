@@ -15,7 +15,7 @@ import {
 	waitForGpu,
 } from "../made/road/smooth";
 import { Choose } from "../made/stage/choose";
-import { Early } from "../made/stage/early";
+import { Early, withoutProps } from "../made/stage/early";
 import { LOOK } from "../made/stage/look";
 import { PLACES } from "../made/stage/places";
 import { paceBy, send } from "../made/stage/send";
@@ -26,6 +26,7 @@ import { waysReady } from "../made/stage/ways";
 import { fetchFace, hasFace } from "../road/glyphs";
 import { holdBack, load, makeRider, warm } from "./cast";
 import { CREATURES } from "./creatures";
+import { installReach } from "./reach";
 import type { RideBrain } from "./ride-brain";
 import { beginWith, fetchRider, RIDERS } from "./riders";
 import { want } from "./shapes/workshop";
@@ -47,6 +48,8 @@ const SHADERS = 20;
  * Without one its shaders alone can take a minute. */
 const DRAWN = 20;
 const DRAWN_PLAINLY = 90;
+/** After the first picture, before anything else goes to the card. */
+const FIRST_KEY_MS = 700;
 /** Seconds in which somebody can come before the ride goes on without him. */
 const COMES = 15;
 
@@ -146,10 +149,6 @@ const isCalmIn = ({ picture }: Options) => picture.calm === "on";
 
 const LEVELS = { low: "low", medium: "middle", high: "high" } as const;
 
-/** Pixels drawn to a pixel of the page. */
-const ratioOf = (level: Level, thin: number) =>
-	Math.min(devicePixelRatio, DRAWS[level].dpr) * (level === "low" ? thin : 1);
-
 /** The code of everybody there is, so that a ride goes on when the connection
  * doesn't. What they are made of is only made when they are met. */
 async function fetchEverybody() {
@@ -174,6 +173,8 @@ export class World {
 	private measured: Level = "high";
 	/** The last thing that a player wanted. */
 	private asked: Options | null = null;
+	/** Pixels that the screen had to a pixel of the page when it was fitted. */
+	private density = 0;
 	/** Which of all that was drawn was the picture. */
 	private drawn = -1;
 	/** Whoever is on the road. */
@@ -206,6 +207,7 @@ export class World {
 		const isPlain = drawsPlainly();
 		LOOK.grade();
 		installTear();
+		installReach();
 		const renderer = rendererFor(isPlain);
 		hurry(renderer);
 		if (isPlain) paceBy(() => drawnBy(renderer));
@@ -244,7 +246,8 @@ export class World {
 		);
 		quality.onChange = (level) => {
 			if (level !== "low" || frame.thin === 1) return;
-			renderer.setPixelRatio(ratioOf(level, frame.thin));
+			const finest = Math.min(devicePixelRatio, DRAWS.low.dpr);
+			renderer.setPixelRatio(finest * frame.thin);
 			renderer.setSize(...frame.size(), false);
 		};
 		quality.set(isPlain ? "low" : "high");
@@ -281,13 +284,17 @@ export class World {
 			rider,
 		);
 		world.fit();
+		early.leave();
 		stage.start(brain);
 		if (!isPlain) await quality.choose(() => world.draw());
 		stage.start(brain);
+		// what stands about comes a moment later, and the picture sooner. Without a
+		// card it is all one wait
+		const standUp = isPlain ? null : withoutProps(stage.scene, renderer);
 		world.draw();
 		await drawnBy(renderer, isPlain ? DRAWN_PLAINLY : DRAWN);
 		performance.measure("first picture", { start });
-		world.coming = world.finish(rested.resolve);
+		world.coming = world.finish(rested.resolve, standUp);
 		return world;
 	}
 
@@ -379,12 +386,14 @@ export class World {
 		stage.camera.updateProjectionMatrix();
 		// The canvas is emptied by this, and the page waits for the card: not for
 		// nothing.
-		const { canvas, frame } = this;
-		const ratio = ratioOf(quality.level, frame.thin);
+		const { canvas, renderer } = this;
+		const ratio = renderer.getPixelRatio();
 		const isAsBefore =
+			this.density === devicePixelRatio &&
 			canvas.width === Math.floor(width * ratio) &&
 			canvas.height === Math.floor(height * ratio);
-		if (!isAsBefore) quality.set(quality.level);
+		this.density = devicePixelRatio;
+		if (!isAsBefore) quality.set(quality.level, quality.fine);
 	}
 
 	draw() {
@@ -444,11 +453,17 @@ export class World {
 	}
 
 	/** Whatever the opening picture could do without, while somebody rides. */
-	private async finish(rested: () => void) {
+	private async finish(
+		rested: () => void,
+		standUp: (() => Promise<void>) | null,
+	) {
 		const { renderer, stage, early } = this;
 		const put = (things: THREE.Object3D[]) =>
 			send(renderer, stage.scene, stage.camera, things);
 		try {
+			await standUp?.();
+			// the next shaders would hold up the first key
+			await new Promise((done) => setTimeout(done, FIRST_KEY_MS));
 			await early.rest(renderer);
 		} finally {
 			rested();
@@ -462,7 +477,13 @@ export class World {
 					stage.end.root,
 					stage.rider.root,
 				]),
-			() => put([...lanesReady(), ...waysReady(), stage.passage.mesh]),
+			() =>
+				put([
+					...lanesReady(),
+					...waysReady(),
+					stage.passage.mesh,
+					stage.red.root,
+				]),
 			() => warm(renderer, stage.scene, stage.camera),
 			// without a card each holds up the picture for seconds, and most rides
 			// see three or four of them
