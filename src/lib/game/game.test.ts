@@ -202,6 +202,15 @@ describe("a visit", () => {
 		expect(game.brain.setup.seed).toBe(2);
 	});
 
+	it("asks with whoever went last time on the road, and fetches nobody else for it", async () => {
+		const { openGame } = await import("./index");
+		opening.mockResolvedValue(stand.world);
+		const { host, asked } = visit();
+		const names = new Names(WHO, { last: "machine" });
+		await openGame(host, { ...asked, names });
+		expect(stand.fake.riders).toEqual(["toll"]);
+	});
+
 	it("sends for whoever was typed before its code was here", async () => {
 		const { openGame } = await import("./index");
 		opening.mockResolvedValue(stand.world);

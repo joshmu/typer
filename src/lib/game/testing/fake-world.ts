@@ -41,6 +41,8 @@ export function fakeWorld() {
 		sent,
 		/** What was told of the ride that lies there already, if one does. */
 		laid: null as Happening[] | null,
+		/** Who every ride was asked for. */
+		riders: [] as string[],
 		/** How often it was said that nothing moves. */
 		stood: 0,
 		/** Bodies are here at once, unless a test holds them back. */
@@ -55,6 +57,7 @@ export function fakeWorld() {
 			return laid;
 		},
 		ride(id: string) {
+			world.riders.push(id);
 			if (!world.isSlow) return Promise.resolve();
 			return new Promise<void>((come) => sent.push({ id, come }));
 		},

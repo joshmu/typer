@@ -159,7 +159,8 @@ export class Game {
 
 	/** Lays a ride and asks who rides it. Whoever types is told to `names`. */
 	async ask(setup: RideSetup, names: Names) {
-		if (!(await this.lay(setup))) return;
+		// until somebody is chosen, whoever went last time is on the road
+		if (!(await this.lay(setup, names.usual.id))) return;
 		// whoever is asked has keys
 		this.demonstration = null;
 		this.names = names;
@@ -326,11 +327,13 @@ export class Game {
 
 	/** False when another ride was asked for before whoever rides this one had
 	 * come, or the page was left. */
-	private async lay(setup: RideSetup): Promise<boolean> {
+	private async lay(
+		setup: RideSetup,
+		rider = idOfRule(setup.hero),
+	): Promise<boolean> {
 		const request = ++this.request;
 		this.leave();
 		this.stopAsking();
-		const rider = idOfRule(setup.hero);
 		const told = this.world.takeLaid(this.brain, rider);
 		await this.world.ride(rider);
 		if (request !== this.request) return false;
