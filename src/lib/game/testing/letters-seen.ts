@@ -65,6 +65,7 @@ export class LettersSeen {
 		const isIn = (at: number, size: number) =>
 			at > MARGIN && at < size - MARGIN;
 		return {
+			id: letter.id,
 			letter: letter.ch,
 			px: Math.hypot(top.x - bottom.x, top.y - bottom.y),
 			x,

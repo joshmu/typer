@@ -7,13 +7,16 @@
  *   read()          the picture that was just drawn, kept for the others
  *   changes()       the cells of the picture that turned lighter, as their
  *                   numbers from 1, or darker, the same below 0
+ *   follow(ls, isTurn)  told in every frame of the letters to come: which of
+ *                   them are still coming up and were never seen, and whether
+ *                   the turn of one has come before that
  *   contrast(l)     how far the ink of a letter is from what is round it
  *   ink(l)          the colour of a letter as it is drawn, and how tall it is
  *   outline(who)    how much of somebody's outline stands out, and where their
  *                   feet are
  *   shapes(whos)    a PNG with them in black on white
  */
-export function install({ flash, stands }) {
+export function install({ flash, stands, comes }) {
 	const canvas = document.querySelector('[data-testid="game-world"] canvas');
 	const gl = canvas.getContext("webgl2");
 	const { width, height } = canvas;
@@ -37,6 +40,39 @@ export function install({ flash, stands }) {
 			linear[picture[at + 2]],
 		);
 	const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+
+	// ---- letters that are only just laid
+
+	/** By id: how many frames it has been one of the next, and if it was seen. */
+	let known = new Map();
+
+	function follow(letters, isTurn) {
+		const before = known;
+		known = new Map();
+		const coming = [];
+		const came = [];
+		let blind = null;
+		for (const [
+			places,
+			{ id, letter, covered, onScreen },
+		] of letters.entries()) {
+			const old = before.get(id) ?? { frames: 0, isSeen: false };
+			const isSeen = onScreen && !covered;
+			known.set(id, {
+				frames: old.frames + 1,
+				isSeen: old.isSeen || isSeen,
+			});
+			if (old.isSeen) continue;
+			if (isSeen) {
+				if (old.frames) came.push({ id, letter, places, frames: old.frames });
+			} else if (places === 0 && isTurn) {
+				blind = { id, letter };
+			} else if (old.frames < comes) {
+				coming.push(id);
+			}
+		}
+		return { coming, came, blind };
+	}
 
 	// ---- flashing
 
@@ -300,6 +336,7 @@ export function install({ flash, stands }) {
 	window.__look = {
 		read: () => readInto(picture),
 		changes,
+		follow,
 		forget,
 		contrast,
 		ink,

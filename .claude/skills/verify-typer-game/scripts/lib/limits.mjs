@@ -1,7 +1,9 @@
 /** What the game is held to. The table in SKILL.md says why, and what each
  * number can't tell. Change both together. */
 export const LIMITS = {
-	letters: { px: 22, contrast: 4.5 },
+	/** A word that is just laid comes up from under the road, and may take so
+	 * many frames to be there. It is not let off once it is a letter's turn. */
+	letters: { px: 22, contrast: 4.5, comes: 12 },
 	/** Flashes in any one second, over a quarter of the picture. */
 	flashes: { most: 3, share: 0.25 },
 	/** Half of somebody's outline has to stand out, in nine looks out of ten. */

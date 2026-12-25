@@ -9,7 +9,7 @@ const LOOKS_A_SECOND = 4;
 
 /** One second of the ride, looked at from inside the page. */
 function lookAtSecond([frames, every, whole]) {
-	const rows = { flips: [], looks: [], bodies: [] };
+	const rows = { flips: [], looks: [], bodies: [], laid: [] };
 	for (let i = 0; i < frames; i++) {
 		__step();
 		const frame = window.__frame;
@@ -20,8 +20,12 @@ function lookAtSecond([frames, every, whole]) {
 		if (!whole) continue;
 		rows.bodies.push([frame, __comeTrue.bodies()]);
 		const { phase, view, text } = __comeTrue.inspect();
-		if (frame % every || phase !== "riding" || view.over) continue;
+		if (phase !== "riding" || view.over) continue;
 		const { next, options, ahead } = __comeTrue.sample();
+		const { coming, came, blind } = __look.follow(next, text[0] !== " ");
+		for (const letter of came) rows.laid.push({ frame, ...letter });
+		if (blind) rows.laid.push({ frame, ...blind, isBlind: true });
+		if (frame % every) continue;
 		const outlines = {};
 		// drawn again first, so that every picture has the same shadows
 		__comeTrue.draw();
@@ -37,6 +41,7 @@ function lookAtSecond([frames, every, whole]) {
 			text,
 			next: next.map((letter) => ({
 				...letter,
+				isComing: coming.includes(letter.id),
 				contrast: letter.onScreen ? __look.contrast(letter) : null,
 				ink: letter.onScreen ? __look.ink(letter) : null,
 			})),
@@ -56,9 +61,19 @@ function lookAtSecond([frames, every, whole]) {
 export async function lookAt({ url, recording, parts, calm, whole = true }) {
 	const opened = await openReplay({ url, recording, calm });
 	const { page } = opened;
-	const all = { flips: [], looks: [], bodies: [], errors: opened.errors };
+	const all = {
+		flips: [],
+		looks: [],
+		bodies: [],
+		laid: [],
+		errors: opened.errors,
+	};
 	try {
-		await page.evaluate(install, { flash: FLASH, stands: STANDS });
+		await page.evaluate(install, {
+			flash: FLASH,
+			stands: STANDS,
+			comes: LIMITS.letters.comes,
+		});
 		for (const [from, to] of parts) {
 			await stepTo(page, Math.round(from * FRAMES_A_SECOND));
 			await page.evaluate(() => __look.forget());
@@ -70,7 +85,7 @@ export async function lookAt({ url, recording, parts, calm, whole = true }) {
 					FRAMES_A_SECOND / LOOKS_A_SECOND,
 					whole,
 				]);
-				for (const kind of ["flips", "looks", "bodies"]) {
+				for (const kind of ["flips", "looks", "bodies", "laid"]) {
 					all[kind].push(...rows[kind]);
 				}
 				at += frames;
@@ -157,9 +172,25 @@ const line = (id, what, limit, value, bad, note = "", worst = bad[0]) => ({
 	note,
 });
 
-export function judgeLetters(looks) {
+/**
+ * The letters that are next. One that is only just coming up from under the
+ * road is not judged yet, for as long as `LIMITS.letters.comes` says and only
+ * until its turn. That none comes too late is a line of its own.
+ */
+export function judgeLetters({ looks, laid }) {
 	const { px, contrast } = LIMITS.letters;
-	const rows = looks.filter(({ next }) => next.length);
+	const rows = looks
+		.map((look) => ({
+			...look,
+			next: look.next
+				.map((letter, i) => ({ ...letter, i }))
+				.filter(({ isComing }) => !isComing),
+		}))
+		.filter(({ next }) => next.length);
+	const blind = laid.filter(({ isBlind }) => isBlind);
+	const came = laid.filter(({ isBlind }) => !isBlind);
+	const nearest = Math.min(...came.map(({ places }) => places));
+	const longest = Math.max(...came.map(({ frames }) => frames));
 	/** Letters without anything above or below the line. */
 	const plain = /[acemnorsuvwxz]/;
 	/** As tall as the game says it is, or as it is drawn if that is less. */
@@ -185,12 +216,20 @@ export function judgeLetters(looks) {
 	const looksOf = (bad) => `${bad.length} of ${rows.length} looks`;
 	/** Which letters, and how many places before them in the seven. */
 	const faintest = rows
-		.flatMap(({ next, frame }) =>
-			next.map((letter, i) => ({ ...letter, i, frame })),
-		)
+		.flatMap(({ next, frame }) => next.map((letter) => ({ ...letter, frame })))
 		.filter((letter) => letter.contrast !== null)
 		.sort((a, b) => a.contrast - b.contrast)[0];
 	return [
+		line(
+			"letter-in-time",
+			"every letter was seen before its turn",
+			"0 letters",
+			rows.length ? new Set(blind.map(({ id }) => id)).size : null,
+			blind.map(({ frame }) => seconds(frame)),
+			came.length
+				? `${came.length} came up while they were among the seven: the slowest took ${longest} frames, the nearest was ${nearest} after the next key`
+				: "",
+		),
 		line(
 			"letter-size",
 			"the next seven letters are big enough",

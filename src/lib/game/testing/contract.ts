@@ -92,6 +92,8 @@ export interface Cost {
 
 /** One letter as it is in the picture, in CSS pixels from the top left. */
 export interface LetterSeen {
+	/** The same for as long as the letter lies there. */
+	id: number;
 	letter: string;
 	/** Height of a small letter such as an x. */
 	px: number;
