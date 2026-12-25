@@ -28,7 +28,7 @@ const lamplight: Theme = {
 	bgSecondary: "#25221d",
 	text: "#ece4d2",
 	textSub: "#9a8f7f",
-	textPending: "#968c7d",
+	textPending: "#988e7f",
 	primary: "#f2873d",
 	primaryText: "#f2873d",
 	onPrimary: "#1c1a17",
@@ -36,7 +36,7 @@ const lamplight: Theme = {
 	error: "#ff6382",
 	errorExtra: "#7a2338",
 	caret: "#ffb35c",
-	correct: "#fcf4e2",
+	correct: "#fef7e6",
 };
 
 const serikaDark: Theme = {

@@ -1,17 +1,17 @@
 /* @refresh reload */
 
 import { Route, Router } from "@solidjs/router";
-import { lazy } from "solid-js";
 import { render } from "solid-js/web";
 import "./styles/app.css";
 import App from "./App";
+import { lazyPage } from "./lib/lazy-page";
 
-const Home = lazy(() => import("./routes/Home"));
-const About = lazy(() => import("./routes/About"));
-const Settings = lazy(() => import("./routes/Settings"));
-const Game = lazy(() => import("./routes/Game"));
-const Library = lazy(() => import("./routes/Library"));
-const NotFound = lazy(() => import("./routes/NotFound"));
+const Home = lazyPage(() => import("./routes/Home"));
+const About = lazyPage(() => import("./routes/About"));
+const Settings = lazyPage(() => import("./routes/Settings"));
+const Game = lazyPage(() => import("./routes/Game"));
+const Library = lazyPage(() => import("./routes/Library"));
+const NotFound = lazyPage(() => import("./routes/NotFound"));
 
 const root = document.getElementById("root");
 

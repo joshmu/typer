@@ -16,6 +16,20 @@ test("a first visit lands on a ready time 30 test", async ({ page }) => {
 	await expect(page.getByTestId("mode-selector")).toHaveClass(/opacity-0/);
 });
 
+test("the code of the results loads once typing starts, not before", async ({
+	page,
+}) => {
+	const asked: string[] = [];
+	page.on("request", (request) => {
+		if (/ResultsScreen/.test(request.url())) asked.push(request.url());
+	});
+	await page.goto("/", { waitUntil: "networkidle" });
+	await expect(page.getByTestId("typing-test")).toBeFocused();
+	expect(asked).toEqual([]);
+	await page.keyboard.type("x");
+	await expect.poll(() => asked.length).toBeGreaterThan(0);
+});
+
 test("with no book in progress, the card leads to the library", async ({
 	page,
 }) => {

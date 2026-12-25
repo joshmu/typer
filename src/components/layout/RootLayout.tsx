@@ -1,7 +1,7 @@
 import { useLocation } from "@solidjs/router";
 import { For, type ParentProps } from "solid-js";
 import { isOverWorld, isRideLive } from "@/lib/game-chrome";
-import { escapeRun, isTypingActive } from "@/lib/typing-focus";
+import { isTypingActive, returnToTyping } from "@/lib/typing-focus";
 
 const LINKS = [
 	{ href: "/", label: "type" },
@@ -51,11 +51,11 @@ export default function RootLayout(props: ParentProps) {
 	const quiet =
 		"opacity-30 hover:opacity-100 focus-within:opacity-100 hover:duration-150";
 
-	/** Already on the typing page, its link would do nothing mid-test. */
-	function leaveRun(e: MouseEvent) {
+	/** Already on the typing page, its link would only take the focus away. */
+	function chooseType(e: MouseEvent) {
 		const opensElsewhere = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
 		if (opensElsewhere || location.pathname !== "/") return;
-		escapeRun();
+		returnToTyping();
 	}
 
 	return (
@@ -72,7 +72,7 @@ export default function RootLayout(props: ParentProps) {
 			>
 				<a
 					href="/"
-					onClick={leaveRun}
+					onClick={chooseType}
 					class="font-display text-xl font-medium text-primary no-underline uppercase tracking-[0.15em]"
 				>
 					typer<span class="text-primary/50">_</span>
@@ -87,7 +87,7 @@ export default function RootLayout(props: ParentProps) {
 								href={link.href}
 								class="nav-link no-underline"
 								aria-current={current(link.href)}
-								onClick={link.href === "/" ? leaveRun : undefined}
+								onClick={link.href === "/" ? chooseType : undefined}
 							>
 								{link.label}
 							</a>

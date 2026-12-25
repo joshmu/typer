@@ -6,6 +6,7 @@ Typing works without a click, and goes on working after the user clicks on nothi
 
 - `key-back` brings typing back after a click on an empty part of the page.
 - `key-cue` says so when keys go somewhere else.
+- `key-type-link` goes on typing after choosing `type` in the header.
 - `key-reach` reaches the controls from the typing view and back.
 - `key-result` restarts from the result with Tab then Enter.
 - `key-shortcuts` leaves the browser's own shortcuts alone.
@@ -53,6 +54,29 @@ Preconditions:
   await expect(cue).toHaveText("Click here to type");
   await shot("cue");
   await page.getByTestId("text-display").click();
+  await type((await text()).slice(0, 3));
+  await expect(typed).toHaveCount(3);
+  ```
+
+- **The type link.** Before typing, choose `type` in the header, by mouse and then from the keyboard. Typing goes on both times.
+
+  ```js
+  await page.goto("/");
+  await expect(page.getByTestId("typing-test")).toBeFocused();
+  const link = page.getByRole("link", { name: "type", exact: true });
+  const typed = page.locator('[data-testid="text-display"] .text-correct');
+  await link.click();
+  await type((await text()).slice(0, 3));
+  await expect(typed).toHaveCount(3);
+  await shot("after a click");
+  await page.keyboard.press("Escape");
+  await expect(typed).toHaveCount(0);
+  for (let i = 0; i < 30 && !(await link.evaluate((el) => el === document.activeElement)); i++) {
+    await page.keyboard.press("Shift+Tab");
+  }
+  await expect(link).toBeFocused();
+  await shot("reached");
+  await page.keyboard.press("Enter");
   await type((await text()).slice(0, 3));
   await expect(typed).toHaveCount(3);
   ```
@@ -127,4 +151,3 @@ Preconditions:
 - A click on the empty page takes the focus away, and that is right: the next typing key brings it back. Test the typing, not the focus.
 - The cue fades in after a short delay so that it doesn't flash as a mode is chosen. Wait for its opacity.
 - For about a second after a test ends, typing keys are swallowed so that Space doesn't scroll the result.
-- Known weakness: choosing `type` in the header while already on `/`, before a test starts, leaves the focus on the link. Typing then does nothing until a click on the text; the cue does say so.

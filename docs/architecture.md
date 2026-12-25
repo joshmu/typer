@@ -287,12 +287,12 @@ Themes are pure CSS custom property overrides:
 	--bg: #1c1a17;
 	--text: #ece4d2;
 	--text-sub: #9a8f7f; /* secondary UI text, 4.5:1 on bg and bg-secondary */
-	--text-pending: #968c7d; /* text not typed yet, 4.5:1 on bg */
+	--text-pending: #988e7f; /* text not typed yet, 4.5:1 on bg */
 	--primary: #f2873d; /* fills */
 	--primary-text: #f2873d; /* the accent as text, 4.5:1 (text-primary) */
 	--error: #ff6382;
 	--caret: #ffb35c;
-	--correct: #fcf4e2; /* typed text, at least 2:1 over pending */
+	--correct: #fef7e6; /* typed text, at least 2:1 over pending */
 }
 
 [data-theme="serika-light"] {

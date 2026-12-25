@@ -140,6 +140,10 @@ describe("Lamplight contrast", () => {
 	])("%s", (_label, fg, bg, min) => {
 		expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(min);
 	});
+
+	it("untyped text reads where the light is brightest, with room to spare", () => {
+		expect(worst(t.textPending, pageSurfaces(t))).toBeGreaterThanOrEqual(4.6);
+	});
 });
 
 describe("wrong characters", () => {

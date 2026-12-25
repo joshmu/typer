@@ -110,6 +110,8 @@ This is the implementation of the "pre-compute caret positions at render time" r
 | Settings chunk | <20KB gz  | Theme picker, config UI (lazy loaded)          |
 | Total          | <115KB gz | Everything                                     |
 
+The total is what a page downloads before anything is typed, as `measure.mjs downloads` counts it. `/` is at about 81KB. The largest parts are the chunk with Dexie (31KB), the app shell with Solid and the router (20KB) and the typing view (16KB). The results view and its animations (37KB) load once typing starts, so nothing that `/` needs before then may import them.
+
 Come True is outside that total: only `/game` loads it. `pnpm check:budgets`, after a build, fails when another page would load any of it, or when it outgrows its own limits:
 
 | Part of the game                                                                    | Budget    |
