@@ -27,7 +27,7 @@ $T up --built --as <name>
 
 It builds this checkout, serves it on a free port and prints JSON when a key is answered. Use `--built`: a development server is slower, and speed measured on it is never settled. The scripts below find the server by themselves. **After every edit under `src/` or `public/`, run `$T down` and `$T up --built` again, each with your `--as`.** Until then the scripts refuse to start, and a run fails when a source changes under it. An edit that you take back counts too. So have a checkout of your own while somebody is still writing in this one.
 
-The game itself is ready when `game-shell` has `data-phase="waiting"`. Every script waits for that.
+The page asks who rides when `game-shell` has `data-phase="choosing"`, long before there is a picture. A ride can be typed at `data-phase="waiting"`, which is where a game with a seed begins. Every script waits for one of them.
 
 It needs `node_modules` (`pnpm install`), Playwright's Chromium (`pnpm exec playwright install chromium`), and `ffmpeg` for films and packets.
 
@@ -92,14 +92,14 @@ $G/packet.mjs 7
 $G/packet.mjs 7 --against before=<address>
 ```
 
-**The version that is still growing.** The game that takes this one's place is ridden on `/game?testMode=1&new` until it is whole ([docs/game-move.md](../../../docs/game-move.md)). Every script here checks it when it is told to:
+**Any rider, any place.** Every script here adds `COME_TRUE` to the address:
 
 ```bash
-COME_TRUE=new $G/ride.mjs --for 60              # it stays in the nursery
-COME_TRUE='new&place=harbour' $G/ride.mjs       # or in another place
+COME_TRUE='rider=toll' $G/ride.mjs --for 60        # vellum toll juno benthe holt crake pavane nobody atrament ione
+COME_TRUE='place=harbour' $G/ride.mjs --for 60     # field library harbour winter nursery circus valley mirror last
 ```
 
-A ride kept from one of the two can't be played by the other. It has no page round it yet, so the feature map is not for it.
+`place` keeps the picture in one place while the rules go on through theirs. Measure and film a ride with the same `COME_TRUE` that it was ridden with. After a change to a body, ride as that body; after a change to a place, in that place.
 
 Which to use: a rule or a page changed, drive its feature. A picture or a body changed, `measure.mjs` and `film.mjs`. A look, a new body, place or way to play, or anything big: all of it, and an independent review.
 
@@ -115,7 +115,7 @@ The numbers are in `scripts/lib/limits.mjs`. By default `measure.mjs` looks at t
 | They are in the picture                              | Never outside                                               | The middle of each letter                                                                                                                                                            | Letters behind the title or a caption                                                                                                |
 | The picture and the rules agree on the next letter   | Always                                                      | The first letter in the picture against the text that is asked for                                                                                                                   | Whether the text itself is right                                                                                                     |
 | It is the one that is lit                            | 60 looks in 100                                             | The colour of its ink against the ink of the one after it, from the pixels: 12 apart in Lab. 80 to 90 is usual, and 40 when nothing is lit, because names have a colour of their own | Whether the light is noticed                                                                                                         |
-| The rider is at the letter to type                   | Within 6 letter heights                                     | From the lowest part of him in the pixels to that letter                                                                                                                             | Whether his running looks right                                                                                                      |
+| The rider is at the letter to type                   | Within 6 letter heights, for those who float too            | From the lowest part of him in the pixels to that letter                                                                                                                             | Whether his running looks right                                                                                                      |
 | He goes on with the typing                           | 0.45 to 0.9 units for each key, about the width of a letter | How far he went in the world over 5 seconds, against the keys that were pressed                                                                                                      | Whether it feels quick                                                                                                               |
 | The rider, the pursuer and the thing ahead stand out | Half of the outline, in 9 looks of 10                       | Each is left out of the picture to see where it is. Then both sides of its outline are compared: 1.6 to 1, or 22 apart in Lab colour                                                 | Whether anybody knows what it is                                                                                                     |
 | Flashes over a quarter of the picture                | 3 a second                                                  | Every frame, in 1440 cells. A cell turns when it changes by a tenth of full brightness. A flash is a quarter of the picture turning one way together and back                        | Red flashes, small bright ones, and what happens between frames                                                                      |
@@ -128,10 +128,17 @@ The numbers are in `scripts/lib/limits.mjs`. By default `measure.mjs` looks at t
 | Draw calls                                           | Under 170                                                   | The most in any of those frames                                                                                                                                                      | How heavy each is                                                                                                                    |
 | What a first visit downloads                         | Under 12 MB                                                 | Everything until the network is quiet, without the test handle                                                                                                                       | The real transfer size: the local server doesn't compress                                                                            |
 | A key is dealt with                                  | 16 ms, the slowest of 120                                   | From the first listener to the last, with real keys                                                                                                                                  | The wait for the screen. The note has the wait before it                                                                             |
-| A cold first visit can be typed at                   | 3 s, the slowest of 5 launches                              | A new browser each time, and shaders that nobody has compiled. A launch that takes a minute has hung and fails                                                                       | A slow connection, another graphics card                                                                                             |
+| A cold first visit asks who rides                    | 0.5 s, the slowest of 5 launches                            | A new browser each time, until a name can be typed                                                                                                                                   | A slow connection                                                                                                                    |
+| And the one who was named rides                      | 3 s, the slowest of 5 launches                              | The name is typed at once. Until the picture is there, with shaders that nobody has compiled. A launch that takes a minute has hung and fails                                        | A slow connection, another graphics card                                                                                             |
 | Nothing stalls after that                            | No gap over 50 ms in 20 s                                   | Between frames, while typing with real keys                                                                                                                                          | Which of the two is at fault, the game or the machine                                                                                |
 
 A line **holds**, **fails** or is **not settled**. Anything that is a time is not settled when the load of the machine was above its number of cores, when there was no other build beside it, or when it wasn't a production build. That is so whichever way it came out: a good number from a busy machine is luck too. A hang fails always. `measure.mjs` exits 1 when a line fails, and 2 when none does but something isn't settled. Never report the second as a pass.
+
+### Where a limit looks unfair, and is not
+
+- **A rider who floats.** He has no feet to stand at the letter with, so he could be let off the distance. He isn't: how high he hangs costs him two to four of the six letter heights, and what breaks the limit is how far he trails behind the letter. That is the same fault in a rider with feet. What he is let off is feet: `limbs` is empty for whoever isn't meant to stand on the road, and those lines then only judge the others.
+- **A place that is meant to be dark.** The nursery and the library are dark on purpose, and "stands out" could be lowered for them. It isn't, for the letters or for anybody: in the dark a body has to be told by a rim of light instead of by its colour, and the limit takes either. A place that fails there is too dark to play in, however good it looks.
+- **Riders who report no feet** and have some (Mrs Holt, Crake, Benthe, Atrament) are not judged by the lines about feet at all. Look at the film, and say that you did.
 
 Numbers that the game says about itself are not proof. The scripts count the keys, time them on their own clock, and read letters, light and feet from the pixels, and then ask whether the game agrees. Do the same in a step of your own: a count on the screen and the same count in the database can both be wrong.
 
@@ -164,16 +171,16 @@ It stops the server that you started here, and nothing else. It refuses one that
 
 ## The contract
 
-`/game?testMode=1` puts a small handle on `window.__comeTrue`. Its types and what each name means are in [src/lib/game/testing/contract.ts](../../../src/lib/game/testing/contract.ts), and `e2e/game-handle.spec.ts` holds it. Players never load it. These scripts use nothing else of the game's inside, so a new version of the game can be checked with them as they are, if it keeps:
+`/game?testMode=1` puts a small handle on `window.__comeTrue`. Its types and what each name means are in [src/lib/game/testing/contract.ts](../../../src/lib/game/testing/contract.ts), and `e2e/game-handle.spec.ts` holds it. Players never load it. These scripts use nothing else of the game's inside, so they go on working whatever changes in it, if it keeps:
 
-- `/game`, with `?testMode=1` and `?seed=`, and `data-testid="game-shell"` with `data-phase` going `waiting`, `riding`, `ended`; the canvas inside `data-testid="game-world"`
-- `inspect()`: `phase`, `wants`, `text`, `options`, `quality`, `sentence`, and of `view` at least `time`, `wpm`, `ground`, `place`, `chapter`, `run`, `lead`, `danger`, `streak`, `hat`, `over`, `why`, `ahead` and `behind`
+- `/game`, with `?testMode=1` and `?seed=`, and `data-testid="game-shell"` with `data-phase` going `choosing` (left out with a seed), `waiting`, `riding`, `ended`, and `data-picture` going `coming`, `here`; the canvas inside `data-testid="game-world"`
+- `inspect()`: `phase`, `wants`, `text`, `options`, `quality`, `sentence`, `finds`, and of `view` at least `time`, `wpm`, `ground`, `place`, `chapter`, `run`, `lead`, `danger`, `streak`, `hat`, `over`, `why`, `ahead`, `behind`, `hero`, `lane` and `hops`
 - `recording()`, and `replay(setup, keys)` with `advance(seconds)`: the same keys give the same ride and the same pictures, with every body there from the start and no clock but this one
 - `draw(without?)` for `rider`, `pursuer` and `ahead`, `gpu()` and `info()`
 - `sample()`: the next seven letters, where each is, how big, and whether it is covered
 - `bodies()`: where everybody is, and for each foot or hand its place, the height of the road under it, and whether it is meant to be standing still
 
-Several riders, lanes and forks fit in this: `rider` is whoever the player is, `limbs` may be empty for somebody without feet, and `options` are the words on offer wherever they stand. If a name has to change, change the contract, its test and these scripts in one commit.
+`rider` is whoever the player is, `limbs` may be empty for somebody without feet, and `options` are the words on offer wherever they stand. If a name has to change, change the contract, its test and these scripts in one commit.
 
 ## Helpers
 

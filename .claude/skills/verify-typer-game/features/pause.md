@@ -9,7 +9,7 @@ Esc makes the ride wait and offers the way out. The next letter, Esc or a button
 - `pause-keyboard` can be left and used with Tab, Enter and Esc alone.
 - `pause-hidden` waits when the tab is hidden.
 - `pause-leave` goes back to the site, and the game opens again at once.
-- `pause-again` begins another ride.
+- `pause-again` begins another ride. The map and the finds that are shown meanwhile are in [map](./map.md) and [finds](./finds.md).
 
 ## How to get to it (user POV)
 
@@ -52,12 +52,12 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   await press("Escape");
   const focused = () => page.evaluate(() => document.activeElement?.textContent?.trim());
   const reached = [await focused()];
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 5; i++) {
     await press("Tab");
     reached.push(await focused());
   }
   note("reached with Tab", reached);
-  expect(reached).toEqual(["Ride on", "Leave", "start again", "the book", "sound off"]);
+  expect(reached).toEqual(["Ride on", "Leave", "start again", "be somebody else", "the book", "sound off"]);
   await shot("focus");
   await press("Shift+Tab");
   await press("Enter");
@@ -91,7 +91,8 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   await shot("left");
   const from = Date.now();
   await page.getByRole("link", { name: "come true" }).click();
-  await phase("waiting");
+  await phase("choosing");
+  await expect(page.getByTestId("game-shell")).toHaveAttribute("data-picture", "here");
   note("milliseconds to come back", Date.now() - from);
   await expect(page.locator('[data-testid="game-world"] canvas')).toHaveCount(1);
   await shot("back");

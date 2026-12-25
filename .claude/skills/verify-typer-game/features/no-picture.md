@@ -64,16 +64,21 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   await shot("back");
   ```
 
-- **A download that fails.** Refuse the bodies, open the game, then let them through and choose `Try again`. It says that the connection may have dropped, and then the door opens.
+- **A download that fails.** Refuse the code of the game, open the page, then let it through and choose `Try again`. It says that the connection may have dropped, and then the door opens.
 
   ```js
   allowErrors();
   const page = await open("seed=7");
-  await page.route("**/game/cast/**", (route) => route.abort());
+  // the largest script is three.js and the game round it
+  const GAME = await page.evaluate(() => {
+    const scripts = performance.getEntriesByType("resource").filter(({ name }) => name.endsWith(".js"));
+    return scripts.toSorted((a, b) => b.decodedBodySize - a.decodedBodySize)[0].name;
+  });
+  await page.route(GAME, (route) => route.abort());
   await page.reload();
   await expect(page.getByTestId("game-failed")).toBeVisible();
   await shot("failed");
-  await page.unroute("**/game/cast/**");
+  await page.unroute(GAME);
   await page.getByRole("button", { name: "Try again" }).click();
   await phase("waiting");
   await shot("second-try");

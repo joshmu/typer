@@ -12,7 +12,7 @@ The game has music and effects, all made in the browser. They follow the site's 
 
 ## How to get to it (user POV)
 
-- Choose `sound off` on the plate at the front door, or while the ride waits.
+- Choose `sound off` on the shelf at the front door, or while the ride waits.
 - Turn on key sounds in the site's settings.
 
 ## Driving it with drive.mjs

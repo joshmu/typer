@@ -119,14 +119,17 @@ const EXTRA = process.env.COME_TRUE ?? "";
 export const gameAt = (url, query) =>
 	[`${url}/game?testMode=1`, query, EXTRA].filter(Boolean).join("&");
 
+/** What the game waits for at first: a ride with a seed asks nobody who rides. */
+export const doorOf = (query) =>
+	/seed=/.test(query) && !/choose/.test(query) ? "waiting" : "choosing";
+
 /** Opens /game with the test handle and waits until a key would begin a ride,
  * or, without a seed, until a name can be typed over the picture. */
 export async function openGame({ url, query = "seed=7", ...how }) {
 	const opened = await openPage(how);
-	const isPinned = /seed=/.test(query) && !/choose/.test(query);
 	try {
 		await opened.page.goto(gameAt(url, query));
-		await waitForPhase(opened.page, isPinned ? "waiting" : "choosing");
+		await waitForPhase(opened.page, doorOf(query));
 		await opened.page.waitForFunction(() => window.__comeTrue);
 		return opened;
 	} catch (error) {
@@ -144,6 +147,38 @@ export const rendererOf = (page) =>
 	});
 
 export const inspect = (page) => ask(page, () => __comeTrue.inspect());
+
+/**
+ * Makes this browser that of somebody who has ridden so many times: the row that
+ * a first visit wrote, with another count in it. Most of the game is for people
+ * who have been here before, and riding there takes an hour.
+ */
+export function makeRegular(page, runs) {
+	return ask(
+		page,
+		(runs) =>
+			new Promise((resolve, reject) => {
+				const open = indexedDB.open("TyperDB");
+				open.onerror = () => reject(open.error);
+				open.onsuccess = () => {
+					const db = open.result;
+					const change = db.transaction("rideProgress", "readwrite");
+					const table = change.objectStore("rideProgress");
+					const row = table.get("come-true");
+					row.onsuccess = () => {
+						const { result } = row;
+						result.saved.runs = runs;
+						result.finds.kept.runs = runs;
+						table.put(result);
+					};
+					change.oncomplete = () => resolve();
+					change.onerror = () => reject(change.error);
+					db.close();
+				};
+			}),
+		runs,
+	);
+}
 
 /** Every row of one table of the site's database, read and not changed. */
 export function rowsOf(page, table) {

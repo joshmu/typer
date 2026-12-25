@@ -14,9 +14,11 @@
  *   open(query, how)     opens /game in a fresh profile and waits for its door;
  *                        gives back the page. `how` is what lib/browser.mjs
  *                        takes: { calm, touch, drawnBy, ... }. With
- *                        { door: false } it doesn't wait.
- *   ride(until)          types with real keys, at 90 words a minute, until
- *                        `until(now)` is true; gives back `now`
+ *                        { door: false } it doesn't wait. With { runs: 6 } it
+ *                        is the browser of somebody who has ridden six times.
+ *   ride(until, choose)  types with real keys, at 90 words a minute, until
+ *                        `until(now)` is true; gives back `now`. `choose` is
+ *                        "first", "last" or a word, at every choice
  *   press(key)           one real key
  *   now()                what the test handle says: phase, wants, text, view, …
  *   seen(who)            "rider", "pursuer" or "ahead" as they are in the picture,
@@ -39,8 +41,10 @@ import { proof } from "../../verify-typer-site/scripts/typer.mjs";
 import {
 	ask,
 	checkoutAfter,
+	doorOf,
 	gameAt,
 	inspect,
+	makeRegular,
 	openGame,
 	openPage,
 	rowsOf,
@@ -93,11 +97,22 @@ async function runStep({ name, code }, { url, folder }) {
 		return opened.page;
 	};
 	const scope = {
-		open: async (query = "seed=7", { door = true, ...how } = {}) => {
+		open: async (query = "seed=7", { door = true, runs, ...how } = {}) => {
 			await opened?.close();
 			opened = null;
 			hands = new Hands({ wpm: WPM, seed: 7 });
-			if (door) {
+			if (runs) {
+				opened = await openGame({ url, query: "seed=7&choose", ...how });
+				await opened.page.keyboard.type("toll", { delay: 80 });
+				await waitForPhase(opened.page, "waiting");
+				await baseExpect
+					.poll(async () => (await rowsOf(opened.page, "rideProgress")).length)
+					.toBe(1);
+				await makeRegular(opened.page, runs);
+				await opened.page.goto(gameAt(url, query));
+				await waitForPhase(opened.page, doorOf(query));
+				await opened.page.waitForFunction(() => window.__comeTrue);
+			} else if (door) {
 				opened = await openGame({ url, query, ...how });
 			} else {
 				opened = await openPage(how);
@@ -105,7 +120,10 @@ async function runStep({ name, code }, { url, folder }) {
 			}
 			return opened.page;
 		},
-		ride: (until) => typeUntil(page(), hands, until),
+		ride: (until, choose = "any") => {
+			hands.choose = choose;
+			return typeUntil(page(), hands, until);
+		},
 		press: (key) => page().keyboard.press(key === " " ? "Space" : key),
 		now: () => inspect(page()),
 		seen: async (who) => {

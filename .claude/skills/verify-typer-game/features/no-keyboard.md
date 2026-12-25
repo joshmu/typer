@@ -1,13 +1,13 @@
 # No keyboard
 
-On a phone or a tablet the page says that the game needs a keyboard, and the game rides by itself so that there is something to see. The first key from a keyboard that is there after all begins a real ride.
+On a phone or a tablet the page says that the game needs a keyboard, and the game rides by itself so that there is something to see. The first key from a keyboard that is there after all asks who rides.
 
 ## Sub-features
 
 - `touch-says` says so, kindly, and doesn't offer controls that need keys.
 - `touch-rides` rides by itself, choosing words.
 - `touch-keeps-nothing` keeps nothing of that ride.
-- `touch-key` begins a real ride with the first key.
+- `touch-key` asks who rides at the first key.
 
 ## How to get to it (user POV)
 
@@ -32,14 +32,16 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   expect(await rows("rideRecords")).toHaveLength(0);
   ```
 
-- **A keyboard after all.** Press the first letter. The words about the keyboard go, and a new ride begins with that letter.
+- **A keyboard after all.** Press a letter. The words about the keyboard go, and the page asks who rides, as it asks everybody.
 
   ```js
   const page = await open("seed=7", { touch: true, door: false });
   await page.waitForFunction(() => window.__comeTrue);
   await expect.poll(async () => (await now()).view.ground).toBeGreaterThan(10);
   await press("o");
-  await phase("riding");
+  await phase("choosing");
+  await press("Enter");
+  await phase("waiting");
   await expect(page.getByText("this one needs a keyboard")).toBeHidden();
   const { view } = await now();
   expect(view.ground).toBeLessThan(5);

@@ -1,6 +1,6 @@
 # What is kept
 
-What a player has done is still there after a reload: the pages of the book, what has been learnt and opened, and the ride that was chosen next. It stays in this browser, without an account.
+What a player has done is still there after a reload: the pages of the book, what has been learnt and opened, who rode last, and the ride that was chosen next. It stays in this browser, without an account.
 
 ## Sub-features
 
@@ -16,10 +16,12 @@ What a player has done is still there after a reload: the pages of the book, wha
 
 Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/drive.mjs saved`. It loses a ride first, which takes some minutes.
 
-- **Book after a reload.** Lose a ride, note its title, type the last gap and reload before the first letter. The book has one page with that title and its text, and the ride that was chosen is still the one that waits. Then ride the page again.
+- **Book after a reload.** Lose a ride, note its title, type the last gap and reload before the first letter. The book has one page with that title and its text, and the ride that was chosen is still the one that waits, once somebody has been named to ride it. Then ride the page again.
 
   ```js
   const page = await open("");
+  await press("Enter");
+  await phase("waiting");
   await ride(({ view }) => view.chapter > 0);
   for (let tries = 0; tries < 12 && !(await now()).view.over; tries++) {
     const stopped = Date.now();
@@ -39,11 +41,15 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   await shot("before-reload");
 
   await page.reload();
-  await phase("waiting");
+  await phase("choosing");
   await page.waitForFunction(() => window.__comeTrue);
+  await press("Enter");
+  await phase("waiting");
   expect((await now()).text).toBe(chosen);
   expect((await now()).view.run).toBe(run + 1);
-  await page.getByTestId("game-book").click();
+  await ride(({ view }) => view.ground > 0);
+  await press("Escape");
+  await page.getByRole("button", { name: "the book" }).click();
   const book = page.getByRole("dialog", { name: "the book" });
   await expect(book.getByRole("listitem")).toHaveCount(1);
   await expect(book.getByRole("heading", { level: 3 })).toHaveText(title);
@@ -59,5 +65,5 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
 ## Gotchas
 
 - With `?seed=` in the address the chosen ride is not taken up again. The step leaves it out for that reason, so its road is another one each time.
-- `rideProgress` has no row until a ride has ended.
+- `rideProgress` has no row until somebody has been chosen.
 - The rows are written after the page has moved on. Poll for them.

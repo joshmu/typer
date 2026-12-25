@@ -6,14 +6,16 @@ This folder is the maintained source for checking what a player can do in Come T
 
 - `typer.mjs up --built --as <name>` has been run for this checkout, no source has been touched since, and `typer.mjs doctor` says `"ok": true`.
 - Every step opens the game in a fresh browser profile, so there is no progress, no book and no choice left over from anything else. A step that needs an earlier ride makes one.
-- `/game?testMode=1&seed=7`: the seed always begins the same ride, and `testMode` puts the test handle on `window.__comeTrue`.
+- `/game?testMode=1&seed=7`: the seed always begins the same ride and asks nobody who rides: it is Vellum, or `&rider=toll`. `&choose` asks after all. `testMode` puts the test handle on `window.__comeTrue`.
+- Without a seed the page asks who rides, as it asks a player. The question is there long before the picture, so `open("")` waits for both.
+- Lanes, finds and most of the map are for people who have ridden before. `open(query, { runs: 6 })` makes the browser of somebody who has ridden six times: a first visit writes its row, and the step changes the count in it. Say so in a report.
 - Never point these steps at a server that somebody else started.
 
 ## Driving conventions
 
 - `node .claude/skills/verify-typer-game/scripts/drive.mjs <feature>` runs every step of a file, `--step "<first words>"` runs one.
 - Keys are real keys from the browser, typed by `ride(until)` or `press(key)`. The test handle is only read, never used to do what a player does. The clock is the real one.
-- Wait for `phase("waiting")`, `phase("riding")` or `phase("ended")`, which read `data-phase` on `game-shell`. Don't wait for a fixed time.
+- Wait for `phase("choosing")`, `phase("waiting")`, `phase("riding")` or `phase("ended")`, which read `data-phase` on `game-shell`. Don't wait for a fixed time.
 - Prefer roles and names, then `data-testid`.
 - The picture itself has no elements in it. Ask `now()` what is on the road, and look at the `shot()`.
 
@@ -32,23 +34,17 @@ Each file has an H1 with one paragraph, then `Sub-features`, `How to get to it (
 ## Features
 
 - [first-visit](./first-visit.md): a cold start with no shaders ready, and a clock that goes backwards.
-- [start](./start.md): the front door, the first key, quiet mode, the hints on the spines, less motion.
+- [start](./start.md): the question, the first key, quiet mode, the hints on the spines, less motion.
+- [characters](./characters.md): being each of those who are there, who is not there yet, and being remembered.
 - [ride](./ride.md): typing along the road, wrong keys, choosing a word and seeing it come true.
+- [lanes](./lanes.md): where the road runs side by side, and changing over.
+- [forks](./forks.md): the ways on, and coming to the place that was named.
+- [places](./places.md): the nine of them, and the law of each.
+- [finds](./finds.md): finding something, being told, and what it is on the map's page.
+- [map](./map.md): where I am and what is ahead, while the ride waits.
 - [caught](./caught.md): losing the hat, the end of a ride, its last page and the gap that begins the next one.
 - [saved](./saved.md): what is still there after a reload, and the book.
 - [pause](./pause.md): Esc, a hidden tab, leaving and coming back.
 - [sound](./sound.md): off until asked for, on, how loud, and silent while the ride waits.
 - [no-keyboard](./no-keyboard.md): a phone, and a keyboard that turns up after all.
 - [no-picture](./no-picture.md): no graphics card, no WebGL, a picture that is lost, a download that fails.
-
-## Coming, and not here yet
-
-A much larger version of the game will replace the picture and many of the rules. These have no steps because there is nothing to drive. When one arrives, add its file in the same change, list it above and take its row out.
-
-| File to add     | What its steps have to prove                                                                                                          |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `lanes.md`      | Changing lane with real keys, the rider really in the other lane, and what being in the wrong one costs                               |
-| `forks.md`      | Reaching a fork, taking each way with its word, and arriving in the place that was promised                                           |
-| `characters.md` | Choosing each of the characters, that one being on the road and in the last page's picture, and the choice being there after a reload |
-| `biomes.md`     | Riding into each place, its look, its law holding on the road, and the way between two of them                                        |
-| `finds.md`      | Finding something, seeing that it was found, and still having it after a reload                                                       |
