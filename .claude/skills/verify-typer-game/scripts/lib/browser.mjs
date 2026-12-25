@@ -111,11 +111,19 @@ export const waitForPhase = (page, phase) =>
 		.locator(`[data-testid="game-shell"][data-phase="${phase}"]`)
 		.waitFor({ timeout: PATIENCE });
 
+/** While a new version of the game grows beside the one that is played, the
+ * query that opens it: `COME_TRUE=new`. */
+export const VERSION = process.env.COME_TRUE ?? "";
+
+/** The game with its test handle. */
+export const gameAt = (url, query) =>
+	[`${url}/game?testMode=1`, query, VERSION].filter(Boolean).join("&");
+
 /** Opens /game with the test handle and waits until a key would begin a ride. */
 export async function openGame({ url, query = "seed=7", ...how }) {
 	const opened = await openPage(how);
 	try {
-		await opened.page.goto(`${url}/game?testMode=1&${query}`);
+		await opened.page.goto(gameAt(url, query));
 		await waitForPhase(opened.page, "waiting");
 		await opened.page.waitForFunction(() => window.__comeTrue);
 		return opened;

@@ -39,6 +39,7 @@ import { proof } from "../../verify-typer-site/scripts/typer.mjs";
 import {
 	ask,
 	checkoutAfter,
+	gameAt,
 	inspect,
 	openGame,
 	openPage,
@@ -100,7 +101,7 @@ async function runStep({ name, code }, { url, folder }) {
 				opened = await openGame({ url, query, ...how });
 			} else {
 				opened = await openPage(how);
-				await opened.page.goto(`${url}/game?testMode=1&${query}`);
+				await opened.page.goto(gameAt(url, query));
 			}
 			return opened.page;
 		},

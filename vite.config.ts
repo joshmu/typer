@@ -43,6 +43,8 @@ export default defineConfig({
 		// read by scripts/check-budgets.mjs
 		manifest: true,
 	},
+	// the game's worker loads each body when it is asked for
+	worker: { format: "es" },
 	test: {
 		environment: "jsdom",
 		globals: true,

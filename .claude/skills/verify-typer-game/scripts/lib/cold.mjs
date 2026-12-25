@@ -1,6 +1,6 @@
 /** The very first visit: a new browser, and no shader that it has seen before. */
 import { randomInt } from "node:crypto";
-import { openPage, waitForPhase, within } from "./browser.mjs";
+import { gameAt, openPage, waitForPhase, within } from "./browser.mjs";
 import { Hands, typeUntil } from "./hands.mjs";
 import { LIMITS } from "./limits.mjs";
 
@@ -51,7 +51,7 @@ async function visit({ url }, opened) {
 	const { page } = opened;
 	const stall = LIMITS.cold.stallMs;
 	await page.addInitScript(install, { number: randomInt(1e5, 8e6), stall });
-	await page.goto(`${url}/game?testMode=1&seed=7`);
+	await page.goto(gameAt(url, "seed=7"));
 	await waitForPhase(page, "waiting");
 	await page.waitForFunction(() => window.__comeTrue);
 	// It is only ready when a real key is answered.

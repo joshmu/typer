@@ -1,0 +1,87 @@
+/** Has shapes made beside the page, so that the page never waits for one. */
+import { unpack } from "../../made/road/shaped";
+import Maker from "./maker?worker";
+import { type Job, make } from "./making";
+
+/** One processor is left to the page. */
+const MOST = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
+
+interface Order {
+	job: Job;
+	done: () => void;
+	failed: (error: unknown) => void;
+}
+const asked = new Map<Job, Promise<void>>();
+const line: Order[] = [];
+const idle: Worker[] = [];
+let hired = 0;
+/** A worker failed or could not be had, so the rest is made in the page. */
+let alone = typeof Worker === "undefined";
+
+/** Has a thing's shapes made, if nobody has asked for them before. */
+export function want(job: Job): Promise<void> {
+	let promise = asked.get(job);
+	if (!promise) {
+		promise = new Promise((done, failed) => line.push({ job, done, failed }));
+		asked.set(job, promise);
+		handOut();
+	}
+	return promise;
+}
+
+function handOut() {
+	while (line.length) {
+		const worker = idle.pop() ?? hire();
+		if (!worker) {
+			if (hired) return;
+			makeHere(line.shift() as Order);
+			continue;
+		}
+		give(worker, line.shift() as Order);
+	}
+	void letGo();
+}
+
+function hire(): Worker | undefined {
+	if (alone || hired === MOST) return undefined;
+	try {
+		const worker = new Maker();
+		hired++;
+		return worker;
+	} catch {
+		alone = true;
+		return undefined;
+	}
+}
+
+function give(worker: Worker, order: Order) {
+	worker.onmessage = ({ data }) => {
+		unpack(data.flat);
+		// for whoever measures how the page opens
+		const end = performance.now();
+		performance.measure(order.job, { start: end - data.milliseconds, end });
+		idle.push(worker);
+		order.done();
+		handOut();
+	};
+	worker.onerror = (event) => {
+		event.preventDefault();
+		worker.terminate();
+		hired--;
+		alone = true;
+		makeHere(order);
+		handOut();
+	};
+	worker.postMessage(order.job);
+}
+
+const makeHere = ({ job, done, failed }: Order) =>
+	void make(job).then(done, failed);
+
+/** Workers that have nothing left to do give their memory back. */
+async function letGo() {
+	await Promise.allSettled(asked.values());
+	if (line.length || idle.length !== hired) return;
+	for (const worker of idle.splice(0)) worker.terminate();
+	hired = 0;
+}

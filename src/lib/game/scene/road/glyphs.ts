@@ -1,6 +1,6 @@
 /** The alphabet: which letters there are, how wide they are, and a distance-field atlas to draw them from. */
 import * as THREE from "three";
-import { OUTLINES } from "./glyph-outlines";
+import { OUTLINES } from "../../../come-true/road/glyph-outlines";
 
 type Point = [number, number];
 
