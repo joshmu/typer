@@ -21,7 +21,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   ```js
   const went = {};
   for (const which of ["first", "last"]) {
-    const page = await open("seed=7", { runs: 6 });
+    const page = await open("seed=7", { runs: 6, quiet: true });
     let road = "";
     const fork = await ride((now) => {
       const isFork = now.options.length > 1 && now.options.every((way) => way.includes(" "));

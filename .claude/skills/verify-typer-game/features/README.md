@@ -8,7 +8,7 @@ This folder is the maintained source for checking what a player can do in Come T
 - Every step opens the game in a fresh browser profile, so there is no progress, no book and no choice left over from anything else. A step that needs an earlier ride makes one.
 - `/game?testMode=1&seed=7`: the seed always begins the same ride and asks nobody who rides: it is Vellum, or `&rider=toll`. `&choose` asks after all. `testMode` puts the test handle on `window.__comeTrue`.
 - Without a seed the page asks who rides, as it asks a player. The question is there long before the picture, so `open("")` waits for both.
-- Lanes, finds and most of the map are for people who have ridden before. `open(query, { runs: 6 })` makes the browser of somebody who has ridden six times: a first visit writes its row, and the step changes the count in it. Say so in a report.
+- Lanes, finds and most of the map are for people who have ridden before. `open(query, { runs: 6 })` makes the browser of somebody who has ridden six times: a first visit writes its row, and the step changes the count in it. Say so in a report. With `quiet: true` nobody is behind, for steps that are about something further on.
 - Never point these steps at a server that somebody else started.
 
 ## Driving conventions
@@ -17,6 +17,7 @@ This folder is the maintained source for checking what a player can do in Come T
 - Keys are real keys from the browser, typed by `ride(until)` or `press(key)`. The test handle is only read, never used to do what a player does. The clock is the real one.
 - Wait for `phase("choosing")`, `phase("waiting")`, `phase("riding")` or `phase("ended")`, which read `data-phase` on `game-shell`. Don't wait for a fixed time.
 - Prefer roles and names, then `data-testid`.
+- `ride(until)` gives up after eight minutes. On a very busy machine the hands are slow, the rider is caught, and a step that waits for something further on never gets there. Open it with `quiet`, unless the step is about being caught.
 - The picture itself has no elements in it. Ask `now()` what is on the road, and look at the `shot()`.
 
 ## Proof and skip reporting

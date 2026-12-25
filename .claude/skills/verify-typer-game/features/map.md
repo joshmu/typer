@@ -20,7 +20,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
 - **Before and after a fork.** Press Esc at the start and read the map. Ride past the first fork and read it again. What it says has changed, and it names where I am.
 
   ```js
-  const page = await open("seed=7", { runs: 6 });
+  const page = await open("seed=7", { runs: 6, quiet: true });
   await ride(({ view }) => view.ground > 5);
   const map = page.getByTestId("game-map");
   const read = async (name) => {

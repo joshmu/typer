@@ -20,7 +20,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
 - **Finding something.** Ride as somebody who has been here six times, until there is one find more than at the start. The page says its name, and it is in the list that Esc shows.
 
   ```js
-  const page = await open("seed=5", { runs: 6 });
+  const page = await open("seed=5", { runs: 6, quiet: true });
   await ride(({ view }) => view.ground > 3);
   const start = (await now()).finds;
   note("set off with", start);

@@ -15,7 +15,8 @@
  *                        gives back the page. `how` is what lib/browser.mjs
  *                        takes: { calm, touch, drawnBy, ... }. With
  *                        { door: false } it doesn't wait. With { runs: 6 } it
- *                        is the browser of somebody who has ridden six times.
+ *                        is the browser of somebody who has ridden six times,
+ *                        and with { quiet: true } nobody is behind them.
  *   ride(until, choose)  types with real keys, at 90 words a minute, until
  *                        `until(now)` is true; gives back `now`. `choose` is
  *                        "first", "last" or a word, at every choice
@@ -100,12 +101,17 @@ async function runStep({ name, code }, { url, folder }) {
 		return opened.page;
 	};
 	const scope = {
-		open: async (query = "seed=7", { door = true, runs, ...how } = {}) => {
+		open: async (
+			query = "seed=7",
+			{ door = true, runs, quiet, ...how } = {},
+		) => {
 			await opened?.close();
 			opened = null;
 			hands = new Hands({ wpm: WPM, seed: 7 });
 			if (runs) {
 				opened = await openGame({ url, query: "seed=7&choose", ...how });
+				if (quiet) await opened.page.getByTestId("game-quiet").click();
+				await waitForPhase(opened.page, "choosing");
 				await opened.page.keyboard.type("toll", { delay: 80 });
 				await waitForPhase(opened.page, "waiting");
 				await baseExpect

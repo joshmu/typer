@@ -38,7 +38,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
 
   ```js
   const laws = { library: ["body", -1], harbour: ["water", 1], winter: ["heat", -1], nursery: ["noise", -1], circus: ["heart", -1] };
-  const page = await open("seed=7", { runs: 6 });
+  const page = await open("seed=7", { runs: 6, quiet: true });
   const { view } = await ride(({ view }) => view.place in laws && view.ahead.length > 0);
   const [number, way] = laws[view.place];
   note("place, and who is there", { place: view.place, ahead: view.ahead.map((one) => [one.noun, one[number]]) });
