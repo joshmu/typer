@@ -103,10 +103,12 @@ test.describe("a visit", () => {
 	test("a ride goes on after a wrong key, a pause, a hidden tab and a lost picture", async ({
 		page,
 	}) => {
+		// the browser stands still while a picture is painted without a card
+		const eventually = expect.configure({ timeout: PATIENCE });
 		await openRide(page);
 		await typeUntil(page, (now) => now.view.ground > 5);
 		const before = await inspect(page);
-		await expect(heard(page)).not.toBeEmpty();
+		await eventually(heard(page)).not.toBeEmpty();
 		const wrong = ["q", "z", "x"].find((l) => !before.wants.includes(l));
 		await page.keyboard.press(wrong as string);
 		const slipped = await inspect(page);
@@ -116,46 +118,46 @@ test.describe("a visit", () => {
 		// Esc: everything stands still, and the next letter rides on
 		await page.keyboard.press("Escape");
 		const waits = page.getByRole("dialog", { name: "the ride waits" });
-		await expect(waits).toBeVisible();
-		await expect(waits.getByTestId("game-map")).toBeVisible();
-		await expect(waits.getByRole("button", { name: "Ride on" })).toBeFocused();
-		await expect(page.locator("header")).toHaveCSS("opacity", "1");
+		await eventually(waits).toBeVisible();
+		await eventually(waits.getByTestId("game-map")).toBeVisible();
+		await eventually(
+			waits.getByRole("button", { name: "Ride on" }),
+		).toBeFocused();
+		await eventually(page.locator("header")).toHaveCSS("opacity", "1");
 		const { time, ground } = (await inspect(page)).view;
 		await page.waitForTimeout(500);
 		expect((await inspect(page)).view.time).toBe(time);
 		await typeUntil(page, (now) => now.view.ground === ground + 1);
-		await expect(waits).toBeHidden();
+		await eventually(waits).toBeHidden();
 
 		await setHidden(page, true);
-		await expect(page.getByTestId("game-paused")).toBeVisible();
+		await eventually(page.getByTestId("game-paused")).toBeVisible();
 		await setHidden(page, false);
 		await typeUntil(page, (now) => now.view.ground === ground + 2);
-		await expect(page.getByTestId("game-paused")).toBeHidden();
+		await eventually(page.getByTestId("game-paused")).toBeHidden();
 
 		await losePicture(page);
-		await expect(page.getByTestId("game-lost")).toBeVisible();
+		await eventually(page.getByTestId("game-lost")).toBeVisible();
 		await page.evaluate(() => window.__giveBack?.());
-		await expect(page.getByTestId("game-lost")).toBeHidden({
-			timeout: PATIENCE,
-		});
+		await eventually(page.getByTestId("game-lost")).toBeHidden();
 		await page.setViewportSize({ width: 720, height: 320 });
 		const shape = () =>
 			page.locator("canvas").evaluate((canvas) => {
 				const { width, height } = canvas as HTMLCanvasElement;
 				return width / height;
 			});
-		await expect.poll(shape).toBeCloseTo(720 / 320, 1);
+		await eventually.poll(shape).toBeCloseTo(720 / 320, 1);
 		await typeUntil(page, (now) => now.view.ground > ground + 5);
 
 		// coming back is the same world, and it asks again
 		await page.keyboard.press("Escape");
 		await page.getByTestId("game-leave").click();
-		await expect(page).toHaveURL(/\/$/);
-		await expect(page.getByTestId("typing-test")).toBeVisible();
+		await eventually(page).toHaveURL(/\/$/);
+		await eventually(page.getByTestId("typing-test")).toBeVisible();
 		await page.getByRole("link", { name: "come true" }).click();
 		await expectPicture(page);
 		await expectPhase(page, "choosing");
-		await expect(page.locator("canvas")).toHaveCount(1);
+		await eventually(page.locator("canvas")).toHaveCount(1);
 	});
 
 	test("whoever is caught gets a page, whose last gap begins the next, and it is kept", async ({

@@ -1,9 +1,9 @@
 import type { Recording } from "../src/lib/game/testing/contract";
 import {
+	hurry,
 	inspect,
 	openRide,
 	PATIENCE,
-	typeUntil,
 	withoutPainting,
 } from "./fixtures/come-true";
 import { expect, test } from "./fixtures/se-stub";
@@ -20,7 +20,9 @@ test.describe("the test handle", () => {
 	}) => {
 		await withoutPainting(page);
 		await openRide(page);
-		await typeUntil(page, (now) => now.view.ground > 25);
+		// real keys come in a heap where frames are slow, faster than any hands,
+		// and then the camera can't keep up: these come as a person's would
+		await hurry(page, 26, 0.13);
 		const { sentence, view } = await inspect(page);
 		const recording = await page.evaluate(
 			() => window.__comeTrue?.recording() as Recording,
@@ -32,8 +34,6 @@ test.describe("the test handle", () => {
 			if (!handle) throw new Error("the game is not open");
 			await handle.replay(setup, keys, "low");
 			while (handle.advance(1 / 60) > 0);
-			// Where frames are slow, keys come in a heap. The camera catches up.
-			for (let steps = 0; steps < 60; steps++) handle.advance(1 / 60);
 			window.__paintAgain?.();
 			const drawn = handle.draw();
 			const withoutRider = handle.draw("rider");

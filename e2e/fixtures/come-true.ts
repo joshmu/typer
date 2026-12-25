@@ -107,19 +107,22 @@ export async function typeUntil(
 	throw new Error(`still not there after ${most} letters`);
 }
 
-/** Rides this many letters on without drawing one of them, for a test of what
- * comes long after. The letters go in where a key's would. */
-function hurry(page: Page, letters: number) {
-	return page.evaluate((count) => {
-		const handle = window.__comeTrue;
-		if (!handle) throw new Error("the game is not open");
-		for (let typed = 0; typed < count; typed++) {
-			const { wants, view } = handle.inspect();
-			if (view.over || !wants.length) return;
-			handle.game.type(wants[0]);
-			handle.game.move(0.1);
-		}
-	}, letters);
+/** Rides this many letters on without drawing one of them, `seconds` apart on the
+ * ride's own clock. The letters go in where a key's would. */
+export function hurry(page: Page, letters: number, seconds = 0.1) {
+	return page.evaluate(
+		([count, seconds]) => {
+			const handle = window.__comeTrue;
+			if (!handle) throw new Error("the game is not open");
+			for (let typed = 0; typed < count; typed++) {
+				const { wants, view } = handle.inspect();
+				if (view.over || !wants.length) return;
+				handle.game.type(wants[0]);
+				handle.game.move(seconds);
+			}
+		},
+		[letters, seconds] as const,
+	);
 }
 
 /**
