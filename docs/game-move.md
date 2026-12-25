@@ -37,7 +37,6 @@ node $P <draft> --settle <file>    # the file here has those changes now
 
 - **Recorded sounds** are not in git. `sound/packs.json` names every file, `scripts/game/packs.mjs` writes it, and somebody who may has to put the files into the store before the build that asks for them goes out. Until then the game makes its own sounds.
 - **Nobody has played it, and nobody has listened to it here.** What is known comes from simulated hands, from measurements and from pictures.
-- **Nobody jumps** fails in `measure.mjs`. Giants change places 80 units away: one sinks behind the land in a third of a second while the next comes up, which is several units a frame. It is meant to be so, and the limit doesn't know it.
 - **A computer that is busy for a moment** gets a simpler picture, and keeps it until the page is opened again. The quality never goes up by itself.
 - **Who wins, and how often,** was last measured in the draft. This repo has no typists that play thousands of rides.
 - **Without a graphics card** the picture takes half a minute and more, most of it shaders, which nothing here can shorten. Keys are answered all the time. The browser itself stands still now and then while it builds a shader, and then nothing on the page is redrawn.

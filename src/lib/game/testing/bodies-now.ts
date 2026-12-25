@@ -91,6 +91,19 @@ function nameOf(thing: Thing): string {
 	return name;
 }
 
+/** What the picture of the giants keeps to itself: who has it, how far up he is,
+ * and who is on his way down. */
+interface Changing {
+	star: { root: THREE.Object3D } | null;
+	old: { root: THREE.Object3D } | null;
+	rise: number;
+}
+
+function isPassing(stage: Stage, { body }: Thing): boolean {
+	const { star, old, rise } = stage.framing as unknown as Changing;
+	return body.root === old?.root || (rise < 1 && body.root === star?.root);
+}
+
 export function bodiesNow(stage: Stage): BodyNow[] {
 	stage.scene.updateMatrixWorld();
 	const placeOf = (object: THREE.Object3D) =>
@@ -108,7 +121,9 @@ export function bodiesNow(stage: Stage): BodyNow[] {
 		// whoever doesn't have the picture is put where he will be seen next
 		if (thing.gone || !thing.body.root.visible) continue;
 		const at = placeOf(thing.body.root);
-		bodies.push({ who: nameOf(thing), at, limbs: [] });
+		const now: BodyNow = { who: nameOf(thing), at, limbs: [] };
+		if (isPassing(stage, thing)) now.isPassing = true;
+		bodies.push(now);
 	}
 	return bodies;
 }

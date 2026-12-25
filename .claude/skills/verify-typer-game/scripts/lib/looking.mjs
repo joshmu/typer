@@ -399,10 +399,11 @@ export function judgeBodies(rows) {
 		}
 		lastFrame = frame;
 		const now = new Map();
-		for (const { who, at, limbs: touching } of bodies) {
-			now.set(who, at);
+		for (const { who, at, isPassing, limbs: touching } of bodies) {
+			// he comes up behind the land: only from there on can he jump
+			if (!isPassing) now.set(who, at);
 			const was = before.get(who);
-			if (was) jumped.see(far(was, at), frame, who);
+			if (was && !isPassing) jumped.see(far(was, at), frame, who);
 			for (const limb of touching) {
 				const name = `${who}'s ${limb.name}`;
 				limbs++;

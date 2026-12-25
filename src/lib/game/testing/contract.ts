@@ -134,6 +134,9 @@ export interface BodyNow {
 	 * the second of its kind on. */
 	who: string;
 	at: Point;
+	/** It is coming up from behind the land, or going down behind it, which is
+	 * quicker than anybody moves. */
+	isPassing?: true;
 	/** Feet or hands that touch the road. Empty for a body that has none. */
 	limbs: Limb[];
 }
