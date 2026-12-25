@@ -92,6 +92,15 @@ $G/packet.mjs 7
 $G/packet.mjs 7 --against before=<address>
 ```
 
+**The version that is still growing.** The game that takes this one's place is ridden on `/game?testMode=1&new` until it is whole ([docs/game-move.md](../../../docs/game-move.md)). Every script here checks it when it is told to:
+
+```bash
+COME_TRUE=new $G/ride.mjs --for 60              # it stays in the nursery
+COME_TRUE='new&place=harbour' $G/ride.mjs       # or in another place
+```
+
+A ride kept from one of the two can't be played by the other. It has no page round it yet, so the feature map is not for it.
+
 Which to use: a rule or a page changed, drive its feature. A picture or a body changed, `measure.mjs` and `film.mjs`. A look, a new body, place or way to play, or anything big: all of it, and an independent review.
 
 ## What the game is held to

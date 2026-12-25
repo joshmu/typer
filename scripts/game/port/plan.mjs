@@ -84,7 +84,28 @@ export const TO_TAKE = [
 			"core/ride.ts",
 		],
 	},
-	{ part: "text", to: "ride/", files: ["core/voice.ts", "core/tell.ts"] },
+	{
+		part: "text",
+		to: "ride/",
+		files: ["core/voice.ts", "core/clauses.ts", "core/tell.ts"],
+	},
+	{
+		part: "roguelike",
+		to: "ride/run/",
+		files: [
+			"rogue/types.ts",
+			"rogue/tiers.ts",
+			"rogue/sides.ts",
+			"rogue/heroes.ts",
+			"rogue/map.ts",
+			"rogue/finds.ts",
+			"rogue/build.ts",
+			"rogue/run.ts",
+			"rogue/glance.ts",
+			"rogue/legacy.ts",
+			"rogue/layer.ts",
+		],
+	},
 	{
 		part: "stand-in typists and tests of the rules",
 		to: "../../../scripts/game/",
@@ -107,6 +128,7 @@ export const TO_TAKE = [
 			"stage/strip.ts",
 			"stage/ways.ts",
 			"stage/doors.ts",
+			"stage/trail.ts",
 		],
 	},
 	{
@@ -147,6 +169,7 @@ export const TO_TAKE = [
 			"stage/who.ts",
 			"stage/first.ts",
 			"stage/choose.ts",
+			"stage/bag.ts",
 		],
 	},
 ];
@@ -171,11 +194,15 @@ export const LEFT_OUT = {
 	// lists that are kept by hand here
 	"heavy/heroes/index.ts": "scene/riders.ts has them",
 	// tools of the draft, which this repo has its own of
+	"core/gauge.ts": "measures the text; bring it back as a script if needed",
 	"core/measure.ts": "scripts/game/balance.ts does this",
+	"core/pages.ts": "scripts/game/play.ts does this",
 	"heavy/index.ts": "for the viewer",
 	"heavy/viewer.config.ts": "builds the viewer",
 	"heavy/viewer.ts": "looks at one body by itself",
 	"road/vite.config.ts": "builds a page",
+	"rogue/mind.ts": "a typist for the draft's own measurements",
+	"rogue/real.ts": "scripts/game/play.ts does this",
 	"sound/hands.ts": "types for recordings of the sound",
 	"sound/render.ts": "records the sound",
 	"stage/feet.gen.ts": "measures the storybook bodies",

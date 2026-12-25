@@ -281,3 +281,41 @@ const [theme, setTheme] = makePersisted(createSignal("dark"), {
 - A change can be read in a review. Everything random is seeded, so a rebuild gives the same body, though Blender's own export differs by a few bytes from one run to the next.
 
 **Cost:** Blender has to be installed to change a model, never to run or build the site. The built files are in `public/game/cast/`, about 4.4 MB together; a first ride fetches the 0.6 MB it needs before the first key and the rest while it is being ridden.
+
+---
+
+## 14. The new game: what is made by a tool, and what by hand
+
+**Context:** The game is being drafted again elsewhere: new rules, a new look, ten riders, twenty-four creatures sculpted from numbers. The draft is about 2.5 MB of source in lines hundreds of letters long, and several people change it every day. This repo wants code that a person can read, held by tests. Retyping it takes weeks, and would have to start over with every change.
+
+**Decision:** Every file of the draft is one of three things, and `scripts/game/port/plan.mjs` says which.
+
+| Kind                                                                                                                                                            | Who writes it here                         | What it is held to                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| **Made**: bodies, their kit, physics, shaders, the shapes of places, the sound's tables. Closer to assets: nobody reads them to understand the game             | `scripts/game/port/port.mjs`, into `made/` | Laid out by our formatter, typed strictly, says at its top what it is, tested only from outside |
+| **By hand**: rules, text, what a run is made of, the stage's joints, the page, the test handle and its contract. People will change these, and argue about them | A person, once, with the draft beside them | All of this repo's standards                                                                    |
+| **Left out**: earlier bodies and roads, viewers, benches, riders nobody can be                                                                                  | Nobody. The plan gives the reason for each | Asking for one stops the tool                                                                   |
+
+**A part begins as made, and is taken by hand when its turn comes.** So the whole game runs from the first day, on the real rules and the real stage, and each part is replaced while the game around it can be ridden and measured.
+
+How the tool works:
+
+- It starts at the files here that are written by hand, and brings what they import from `made/`, and what that needs. To bring a creature is to import it. What nobody asks for any more goes.
+- It changes how code looks, and never what it does: comments to the line above what they explain, a statement to a line, shaders too, folders under our names. Then it takes away layout, comments and types from both sides and compares the two programs, statement by statement. A difference stops it. It can't promise that modules begin in the same order, because our formatter sorts imports.
+- The same draft gives the same files, byte for byte. So the diff of a run is the diff of the draft.
+- `brought.json` keeps the git id of every file it wrote. A made file with somebody's edit in it stops the next run, and fails `made.test.mjs` in CI, which has no draft. It also keeps what each file taken by hand was taken from: the tool says when that has moved on, and `--diff` shows how.
+- The linter is off in `made/`. What it asks for would change the programs, and then they couldn't be compared. Types and layout are checked as everywhere.
+
+**Bodies stay code, and workers shape them when the page opens.** Record 13 put them in files, for bodies that Blender makes. These are made of numbers, so both ways are open. Measured on an M1 Max with half again to twice as much running as it has processors:
+
+|                                                  | Code                                              | Files made by a script                                                      |
+| ------------------------------------------------ | ------------------------------------------------- | --------------------------------------------------------------------------- |
+| The demon, with its skins of ice, iron and paper | 17 KB: 7.6 for the page, 9.5 for the worker       | 665 KB, packed as tightly as could fairly be done                           |
+| Vellum, who is played first                      | 26 KB for the worker, about as much for the page  | 474 KB                                                                      |
+| All 34 creatures and riders, reckoned from these | About 0.7 MB, fetched one by one                  | About 20 MB, over the limit of 12                                           |
+| Until the shapes are there                       | 0.4 to 1.4 s for each, side by side, off the page | The download, then a few milliseconds                                       |
+| Upkeep                                           | None: a changed number is a changed body          | A build step, 20 MB of files in git that change with every run, and a check |
+
+**If that turns out too slow** on an ordinary laptop, the shapes that the first picture waits for (Vellum and the end, 815 KB) can be written to files by the same code. `shaped()` is the one door they all go through, so nothing else would change.
+
+**This ends.** When the draft is no longer changed, the tool, the plan and `brought.json` go, and `made/` is ordinary code that may be edited.
