@@ -17,7 +17,8 @@
  *   --out DIR      where the evidence goes, instead of the proof folder
  *   --url URL      a server other than this checkout's
  *
- * It writes ride-<seed>-<wpm>.json and two pictures, prints what happened as
+ * It writes ride-<seed>-<wpm>.json and two pictures, with -for-60 or
+ * -hands-off-30 in their names if you asked for that. It prints what happened as
  * JSON, and exits 1 if the game or the replay went wrong, or if the game's own
  * count or clock can't be right.
  */
@@ -82,6 +83,7 @@ export async function playRide({
 	handsOff = Number.POSITIVE_INFINITY,
 	calm = false,
 	folder,
+	name = "ride",
 }) {
 	const opened = await openGame({ url, query: `seed=${seed}`, calm });
 	const { page, errors } = opened;
@@ -89,7 +91,7 @@ export async function playRide({
 		const shot = (name) =>
 			folder && page.screenshot({ path: join(folder, `${name}.png`) });
 		const hands = new Hands({ wpm, seed, choose });
-		await shot(`ride-${seed}-${wpm}-door`);
+		await shot(`${name}-door`);
 		const load = loadavg()[0];
 		const from = performance.now();
 		const last = await typeUntil(
@@ -103,7 +105,7 @@ export async function playRide({
 			await waitForPhase(page, "ended");
 		}
 		const now = await inspect(page);
-		await shot(`ride-${seed}-${wpm}-last`);
+		await shot(`${name}-last`);
 		const { view } = now;
 		const { right, slips } = hands;
 		const recording = await record(page, {
@@ -200,6 +202,14 @@ async function main() {
 	mkdirSync(folder, { recursive: true });
 	const seed = Number(values.seed);
 	const wpm = Number(values.wpm);
+	// a short ride must not take the place of a whole one
+	const name = [
+		`ride-${seed}-${wpm}`,
+		values.for && `for-${values.for}`,
+		values["hands-off"] && `hands-off-${values["hands-off"]}`,
+	]
+		.filter(Boolean)
+		.join("-");
 	const { recording, report } = await playRide({
 		url,
 		commit,
@@ -211,13 +221,14 @@ async function main() {
 		handsOff: values["hands-off"] ? Number(values["hands-off"]) : undefined,
 		calm: values.calm,
 		folder,
+		name,
 	});
 	const { changed } = checkoutAfter(server);
 	if (changed) report.errors.push(changed);
-	const file = join(folder, `ride-${seed}-${wpm}.json`);
+	const file = join(folder, `${name}.json`);
 	writeFileSync(file, JSON.stringify(recording));
 	writeFileSync(
-		join(folder, `ride-${seed}-${wpm}-report.json`),
+		join(folder, `${name}-report.json`),
 		JSON.stringify(report, null, 2),
 	);
 	console.log(JSON.stringify({ ...report, recording: file }, null, 2));
