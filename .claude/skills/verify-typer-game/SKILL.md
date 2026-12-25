@@ -1,4 +1,5 @@
 ---
+
 name: verify-typer-game
 description: Verify Come True, the three.js typing game at /game in typer, in a real browser with real keys. Ride it, measure it (readable letters, flashing, sliding feet, frame time, a cold first visit), film it, and make a blind packet for an independent review. Use for any change to src/lib/game, src/components/game or the /game page. Not for the typing view, books or settings (verify-typer-site), and not for a deploy (verify-typer-release).
 ---
@@ -95,25 +96,25 @@ Which to use: a rule or a page changed, drive its feature. A picture or a body c
 
 The numbers are in `scripts/lib/limits.mjs`. By default `measure.mjs` looks at the first minute of a ride and its last twelve seconds.
 
-| What | Limit | How it is measured | What it can't tell |
-| --- | --- | --- | --- |
-| The next seven letters are big enough | 22 px for an `x`, at 1440x900 | Four times a second, from where the letter is in the world | Whether the shape is easy to read |
-| They stand out | 4.5 to 1 | The lightest against the darkest part of the real picture round each letter | Motion, glare, colour blindness |
-| Nothing is in front of them | Never | Each letter is painted in a colour of its own, and the pixels are read back | A thin veil of mist. That shows as contrast |
-| They are in the picture | Never outside | The middle of each letter | Letters behind the title or a caption |
-| The rider, the pursuer and the thing ahead stand out | Half of the outline, in 9 looks of 10 | Each is left out of the picture to see where it is. Then both sides of its outline are compared: 1.6 to 1, or 22 apart in Lab colour | Whether anybody knows what it is |
-| Flashes over a quarter of the picture | 3 a second | Every frame, in 1440 cells. A cell turns when it changes by a tenth of full brightness. A flash is a quarter of the picture turning one way together and back | Red flashes, small bright ones, and what happens between frames |
-| The same with reduced motion | Fewer, or none | The same ride with the system asking for less motion | Whether it makes somebody seasick |
-| A foot or hand on the road stays put | 0.1 units, 4 px where a letter is 22 px | From where it landed, for as long as the game says it is planted | Feet that the game never calls planted. The note says how many were |
-| No foot or hand goes through the road | 0.1 units | Against the block under it, in every frame | Bodies going through each other, or through anything but the road |
-| Nobody jumps | 0.5 units between two frames | The middle of every body | A pose, a part or a shadow that pops. Look at the film |
-| The same seed and keys give the same ride | Always | Played twice in new browsers, and compared with the recording | Whether another machine draws it the same |
-| The slowest frame in a hundred | 10 ms at double resolution | Every frame waits for the card, over the first minute | Dropped frames in a real window, heat, battery |
-| Draw calls | Under 170 | The most in any of those frames | How heavy each is |
-| What a first visit downloads | Under 12 MB | Everything until the network is quiet, without the test handle | The real transfer size: the local server doesn't compress |
-| A key is dealt with | 16 ms, the slowest of 120 | From the first listener to the last, with real keys | The wait for the screen. The note has the wait before it |
-| A cold first visit can be typed at | 3 s, the slowest of 5 launches | A new browser each time, and shaders that nobody has compiled. A launch that takes a minute has hung and fails | A slow connection, another graphics card |
-| Nothing stalls after that | No gap over 50 ms in 20 s | Between frames, while typing with real keys | Which of the two is at fault, the game or the machine |
+| What                                                 | Limit                                   | How it is measured                                                                                                                                            | What it can't tell                                                  |
+| ---------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| The next seven letters are big enough                | 22 px for an `x`, at 1440x900           | Four times a second, from where the letter is in the world                                                                                                    | Whether the shape is easy to read                                   |
+| They stand out                                       | 4.5 to 1                                | The lightest against the darkest part of the real picture round each letter                                                                                   | Motion, glare, colour blindness                                     |
+| Nothing is in front of them                          | Never                                   | Each letter is painted in a colour of its own, and the pixels are read back                                                                                   | A thin veil of mist. That shows as contrast                         |
+| They are in the picture                              | Never outside                           | The middle of each letter                                                                                                                                     | Letters behind the title or a caption                               |
+| The rider, the pursuer and the thing ahead stand out | Half of the outline, in 9 looks of 10   | Each is left out of the picture to see where it is. Then both sides of its outline are compared: 1.6 to 1, or 22 apart in Lab colour                          | Whether anybody knows what it is                                    |
+| Flashes over a quarter of the picture                | 3 a second                              | Every frame, in 1440 cells. A cell turns when it changes by a tenth of full brightness. A flash is a quarter of the picture turning one way together and back | Red flashes, small bright ones, and what happens between frames     |
+| The same with reduced motion                         | Fewer, or none                          | The same ride with the system asking for less motion                                                                                                          | Whether it makes somebody seasick                                   |
+| A foot or hand on the road stays put                 | 0.1 units, 4 px where a letter is 22 px | From where it landed, for as long as the game says it is planted                                                                                              | Feet that the game never calls planted. The note says how many were |
+| No foot or hand goes through the road                | 0.1 units                               | Against the block under it, in every frame                                                                                                                    | Bodies going through each other, or through anything but the road   |
+| Nobody jumps                                         | 0.5 units between two frames            | The middle of every body                                                                                                                                      | A pose, a part or a shadow that pops. Look at the film              |
+| The same seed and keys give the same ride            | Always                                  | Played twice in new browsers, and compared with the recording                                                                                                 | Whether another machine draws it the same                           |
+| The slowest frame in a hundred                       | 10 ms at double resolution              | Every frame waits for the card, over the first minute                                                                                                         | Dropped frames in a real window, heat, battery                      |
+| Draw calls                                           | Under 170                               | The most in any of those frames                                                                                                                               | How heavy each is                                                   |
+| What a first visit downloads                         | Under 12 MB                             | Everything until the network is quiet, without the test handle                                                                                                | The real transfer size: the local server doesn't compress           |
+| A key is dealt with                                  | 16 ms, the slowest of 120               | From the first listener to the last, with real keys                                                                                                           | The wait for the screen. The note has the wait before it            |
+| A cold first visit can be typed at                   | 3 s, the slowest of 5 launches          | A new browser each time, and shaders that nobody has compiled. A launch that takes a minute has hung and fails                                                | A slow connection, another graphics card                            |
+| Nothing stalls after that                            | No gap over 50 ms in 20 s               | Between frames, while typing with real keys                                                                                                                   | Which of the two is at fault, the game or the machine               |
 
 A line **holds**, **fails** or is **not settled**. Anything that is a time is not settled when the load of the machine was above its number of cores, when there was no other build beside it, or when it wasn't a production build. That is so whichever way it came out: a good number from a busy machine is luck too. A hang fails always. `measure.mjs` exits 1 when a line fails, and 2 when none does but something isn't settled. Never report the second as a pass.
 
@@ -156,13 +157,13 @@ Several riders, lanes and forks fit in this: `rider` is whoever the player is, `
 
 ## Helpers
 
-| Script | What it does |
-| --- | --- |
-| `$T up`, `doctor`, `down`, `proof` | Owned by `verify-typer-site`, see there |
-| `$G/drive.mjs <feature>` | Runs the steps of a feature file |
-| `$G/ride.mjs` | Rides with real keys, keeps the ride, plays it again |
-| `$G/measure.mjs <ride.json>` | Holds a ride to the limits |
-| `$G/film.mjs <ride.json>` | Films and stills |
-| `$G/packet.mjs <seed>` | A blind packet for reviewers |
+| Script                             | What it does                                         |
+| ---------------------------------- | ---------------------------------------------------- |
+| `$T up`, `doctor`, `down`, `proof` | Owned by `verify-typer-site`, see there              |
+| `$G/drive.mjs <feature>`           | Runs the steps of a feature file                     |
+| `$G/ride.mjs`                      | Rides with real keys, keeps the ride, plays it again |
+| `$G/measure.mjs <ride.json>`       | Holds a ride to the limits                           |
+| `$G/film.mjs <ride.json>`          | Films and stills                                     |
+| `$G/packet.mjs <seed>`             | A blind packet for reviewers                         |
 
 Each prints how it is used at the top of its file. `scripts/lib/` is shared by them and is not run by itself.

@@ -12,27 +12,27 @@ $G/packet.mjs 7 --against before=http://127.0.0.1:4000  # two, as A and B
 
 For two builds, start the other one from its own checkout with that checkout's `typer.mjs up --built`. Both must have the test handle. `packet.mjs` prints the folder to give away and, apart from it, the key. The folder has:
 
-| In it | What it is |
-| --- | --- |
-| `A/`, and `B/` with two builds | One build each, in shuffled order |
-| `A/stills/` | Pictures at fixed moments and at random ones, each also in grey and as black shapes |
-| `A/films/` | The ride at 60 frames a second and the same frames at a quarter of the speed, both also as somebody sees it who asked for less motion |
-| `A/measured.md` | The table of `measure.mjs` |
-| `play.md` | Where it is running |
-| `questions.md` | What each part is asked |
+| In it                          | What it is                                                                                                                            |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `A/`, and `B/` with two builds | One build each, in shuffled order                                                                                                     |
+| `A/stills/`                    | Pictures at fixed moments and at random ones, each also in grey and as black shapes                                                   |
+| `A/films/`                     | The ride at 60 frames a second and the same frames at a quarter of the speed, both also as somebody sees it who asked for less motion |
+| `A/measured.md`                | The table of `measure.mjs`                                                                                                            |
+| `play.md`                      | Where it is running                                                                                                                   |
+| `questions.md`                 | What each part is asked                                                                                                               |
 
 Look through it once before it goes out, only to see that it is complete. If a random still is an ugly one, it stays: that is what it is for.
 
 ## The parts
 
-| Part | May see | May not see | Judges |
-| --- | --- | --- | --- |
-| The stranger | `stills`, in colour | Everything else | What is this, where am I, what do I do next, who is chasing me |
-| The art director | `stills`, `films` | The table, the code | Style, light, outlines, whether anything looks like a toy or cheap |
-| The animator | `films`, at a quarter of the speed first | The table, the code | Weight, contact, sliding, popping |
-| The player | The running game; the table only afterwards | The films, the code | Whether it is fair and clear at 40, 70 and 110 words a minute, and worth another go |
-| The safety reader | `films`, `measured.md`, the running game | The code | Flashing, less motion, contrast, being stuck without a mouse |
-| The code reviewer | The diff and the docs in the repo | The packet, the maker's summary, the pull request's text | See below |
+| Part              | May see                                     | May not see                                              | Judges                                                                              |
+| ----------------- | ------------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| The stranger      | `stills`, in colour                         | Everything else                                          | What is this, where am I, what do I do next, who is chasing me                      |
+| The art director  | `stills`, `films`                           | The table, the code                                      | Style, light, outlines, whether anything looks like a toy or cheap                  |
+| The animator      | `films`, at a quarter of the speed first    | The table, the code                                      | Weight, contact, sliding, popping                                                   |
+| The player        | The running game; the table only afterwards | The films, the code                                      | Whether it is fair and clear at 40, 70 and 110 words a minute, and worth another go |
+| The safety reader | `films`, `measured.md`, the running game    | The code                                                 | Flashing, less motion, contrast, being stuck without a mouse                        |
+| The code reviewer | The diff and the docs in the repo           | The packet, the maker's summary, the pull request's text | See below                                                                           |
 
 One judge takes one part. Somebody who has seen the game before can't be the stranger.
 
@@ -71,7 +71,7 @@ Give them the branch and these questions, and no explanation. If they need one, 
 
 1. Collect all answers before reading any.
 2. Put findings about the same place together, and keep who said it and how many could have. Two parts that found the same thing without knowing of each other weigh more than either.
-3. Look at every place yourself, on the recording in the key: `film.mjs --stills <second>` or `measure.mjs --parts`. Mark each finding *seen* or *not found*. Don't drop one that you can't find; say so.
+3. Look at every place yourself, on the recording in the key: `film.mjs --stills <second>` or `measure.mjs --parts`. Mark each finding _seen_ or _not found_. Don't drop one that you can't find; say so.
 4. Where they disagree, write down both. Don't average them. A stranger who is lost is not outvoted by an art director who isn't.
 5. Only now open the key and say which was A.
 6. Write the summary: who the judges were and which were AI, what blocks, what can wait, what nobody could tell, and what was not looked at.

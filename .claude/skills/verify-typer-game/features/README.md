@@ -45,10 +45,10 @@ Each file has an H1 with one paragraph, then `Sub-features`, `How to get to it (
 
 A much larger version of the game will replace the picture and many of the rules. These have no steps because there is nothing to drive. When one arrives, add its file in the same change, list it above and take its row out.
 
-| File to add | What its steps have to prove |
-| --- | --- |
-| `lanes.md` | Changing lane with real keys, the rider really in the other lane, and what being in the wrong one costs |
-| `forks.md` | Reaching a fork, taking each way with its word, and arriving in the place that was promised |
+| File to add     | What its steps have to prove                                                                                                          |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `lanes.md`      | Changing lane with real keys, the rider really in the other lane, and what being in the wrong one costs                               |
+| `forks.md`      | Reaching a fork, taking each way with its word, and arriving in the place that was promised                                           |
 | `characters.md` | Choosing each of the characters, that one being on the road and in the last page's picture, and the choice being there after a reload |
-| `biomes.md` | Riding into each place, its look, its law holding on the road, and the way between two of them |
-| `finds.md` | Finding something, seeing that it was found, and still having it after a reload |
+| `biomes.md`     | Riding into each place, its look, its law holding on the road, and the way between two of them                                        |
+| `finds.md`      | Finding something, seeing that it was found, and still having it after a reload                                                       |

@@ -1,14 +1,12 @@
 # What is kept
 
-Everything a player does stays in this browser: the pages of the book, what has been learnt and opened, and the last rides key by key. It is there after a reload, without an account and without anything being sent.
+What a player has done is still there after a reload: the pages of the book, what has been learnt and opened, and the ride that was chosen next. It stays in this browser, without an account.
 
 ## Sub-features
 
 - `saved-book` has the page of a finished ride after a reload, as text.
 - `saved-again` rides a page of the book again from its first word.
 - `saved-next` keeps the ride chosen on the last page until it is begun.
-- `saved-left` keeps what was typed of a ride that was given up.
-- `saved-blocked` still works where the browser won't save, and says so.
 
 ## How to get to it (user POV)
 
@@ -16,7 +14,7 @@ Everything a player does stays in this browser: the pages of the book, what has 
 
 ## Driving it with drive.mjs
 
-Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/drive.mjs saved`. The first step loses a ride first, which takes some minutes.
+Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/drive.mjs saved`. It loses a ride first, which takes some minutes.
 
 - **Book after a reload.** Lose a ride, note its title, type the last gap and reload before the first letter. The book has one page with that title and its text, and the ride that was chosen is still the one that waits. Then ride the page again.
 
@@ -58,44 +56,8 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   await shot("riding-it-again");
   ```
 
-- **A ride given up.** Ride a little, press Esc and leave. The ride is kept key by key, as one that was left, and there is no page for it.
-
-  ```js
-  const page = await open("seed=7");
-  await ride(({ view }) => view.ground > 20);
-  await press("Escape");
-  await page.getByTestId("game-leave").click();
-  await expect(page).toHaveURL(/\/$/);
-  await expect.poll(async () => (await rows("rideRecords")).length).toBe(1);
-  const [record] = await rows("rideRecords");
-  note("ended", record.ended);
-  expect(record.ended.how).toBe("left");
-  expect(record.log.keys.length).toBeGreaterThan(20);
-  expect(await rows("rideProgress")).toHaveLength(0);
-  await shot("left");
-  ```
-
-- **Storage that is blocked.** Refuse the browser's database, and open and ride. The page says that it can't save, and the ride goes on as usual.
-
-  ```js
-  allowErrors();
-  const page = await open("seed=7");
-  await page.addInitScript(() => {
-    IDBFactory.prototype.open = () => {
-      throw new DOMException("blocked", "SecurityError");
-    };
-  });
-  await page.reload();
-  await phase("waiting");
-  await page.waitForFunction(() => window.__comeTrue);
-  await expect(page.getByRole("note")).toContainText("isn't letting us save");
-  await shot("says-so");
-  await ride(({ view }) => view.ground > 20);
-  await shot("still-rides");
-  ```
-
 ## Gotchas
 
-- With `?seed=` in the address the chosen ride is not taken up again. The first step leaves it out for that reason, so its road is another one each time.
-- `rideProgress` has no row until a ride has ended. `rideRecords` has one as soon as a ride of five keys is left.
+- With `?seed=` in the address the chosen ride is not taken up again. The step leaves it out for that reason, so its road is another one each time.
+- `rideProgress` has no row until a ride has ended.
 - The rows are written after the page has moved on. Poll for them.
