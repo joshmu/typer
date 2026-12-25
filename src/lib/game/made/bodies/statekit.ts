@@ -1137,6 +1137,9 @@ export function ironKit(src: Posed): Kit {
  * that were never glued down and light coming through it.
  */
 export function paperKit(src: Posed): Kit {
+	if (src.nature.sheets) {
+		return src.nature.sheets(src);
+	}
 	const { H, rnd } = src;
 	const s = src.sculpt();
 	const m = fewer(skinOf(src, H * 0.07), nature0(src).folds ?? 330);

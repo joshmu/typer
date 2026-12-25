@@ -1345,7 +1345,7 @@ export class Stage {
 				}
 			}
 			const big = st.giant;
-			if (big && big.halo === -1) {
+			if (big && big.halo === -1 && !this.lamp) {
 				/*
 				 * there is light on the far side of the large one, in the colour the
 				 * place has, so that it is seen for what it is

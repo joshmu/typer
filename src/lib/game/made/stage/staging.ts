@@ -38,7 +38,17 @@ const SHAPES: Record<string, readonly [shape: number, big: number]> = {
  * as in the field.
  */
 const KEEP: Record<string, Partial<Mood>> = {
-	mirror: { sky: 0.5, mist: 0.5, twin: 0.9, sun: 0.7, fill: 0.36 },
+	mirror: {
+		sky: 0.5,
+		mist: 0.5,
+		twin: 0.9,
+		sun: 0.6,
+		fill: 0.36,
+		shadeK: 0.8,
+		shadeR: 0.2,
+		shadeG: 0.14,
+		shadeB: 0.24,
+	},
 	nursery: {
 		sky: 0.34,
 		mist: 0.3,

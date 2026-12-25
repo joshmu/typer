@@ -544,6 +544,22 @@ const STUFF = /* glsl */ `
 				if ( ! gl_FrontFacing ) discard;
 				vec3 v = normalize( vViewPosition );
 				float face = abs( dot( v, normalize( vNormal ) ) );
+				if ( vGrow.w > 0.5 ) {
+					/* the kind that has a thick middle of its own colour behind it: where you look straight in there is nothing to draw, and what hangs there is black and near; where you look along it, it is dark. Leaving the middle out is most of what it used to cost */ float e = 1.0 - face, ir = min( uForm.x, 1.0 );
+					if ( e < 0.28 && ir < 0.01 && uWear.x < 0.01 ) discard;
+					float slow = n3( q / uSize * 3.2 + vec3( 0.0, uNow * 0.22, uNow * 0.07 ) );
+					float ring = smoothstep( 0.36, 0.62, e + ( slow - 0.5 ) * 0.14 ), clear = smoothstep( 0.28, 0.42, e );
+					diffuseColor.rgb = base * mix( 1.0, 0.22, ring );
+					diffuseColor.a = mix( ( 0.34 + 0.60 * ring ) * clear, 1.0, ir );
+					gGlow += base * 0.22 * ( 1.0 - ring ) * clear * ( 1.0 - ir );
+					gThin = 0.5 * ( 1.0 - ir );
+					gSpec = 1.1 * ( 1.0 - ring ) * clear;
+					gTight = 0.955;
+					gGloss = 0.14 * clear + 0.5 * ir;
+					gPlane = 0.0;
+					gBump = slow * 0.030;
+					break;
+				}
 				vec3 look = q - inverseTransformDirection( v, viewMatrix ) * 0.16 * uSize;
 				vec3 l = look / uSize;
 				float mur = n3( l * 5.0 + vec3( 0.0, -uNow * 0.10, uNow * 0.05 ) );
@@ -801,6 +817,8 @@ export function shadowOf(u: object) {
  */
 export interface Nature {
 	noun: string;
+	/** Its own way of being paper, for somebody whom folding makes a lump of. */
+	sheets?: (src: Posed) => Kit;
 	/** How many faces it has as armour, and as folded paper. */
 	plates?: number;
 	folds?: number;
