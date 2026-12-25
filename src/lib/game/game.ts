@@ -249,7 +249,7 @@ export class Game {
 		stage.update(seconds);
 		// whoever was chosen is still on the way over to the road
 		if (this.choose && !this.choose.after(seconds)) this.choose = null;
-		this.notices.tick(seconds, this.brain.rogue, false);
+		this.notices.tick(seconds, this.brain.rogue, stage.priced);
 		const shot = stage.director.id;
 		this.recorder.look(shot === "choice" || shot === "fork");
 		const due = this.later.filter(({ at }) => at <= stage.clock);
