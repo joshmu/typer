@@ -1,4 +1,4 @@
-import { For, Show } from "solid-js";
+import { For } from "solid-js";
 import type { MapStop, Pockets } from "@/lib/game/pockets";
 
 /** Of the drawing, in its own units: a column of stops, a step up or down, the
@@ -6,8 +6,8 @@ import type { MapStop, Pockets } from "@/lib/game/pockets";
 const COLUMN = 156;
 const LEVEL = 72;
 const BESIDE = 30;
-const LEFT = 40;
-const RIGHT = 120;
+const LEFT = 60;
+const RIGHT = 60;
 const MIDDLE = 110;
 const HEIGHT = 235;
 /** How far a road bends on its way to the next column. */
@@ -75,20 +75,25 @@ export default function RoadMap(props: { pockets: Pockets }) {
 				{(stop) => {
 					const { x, y } = placeOf(stop);
 					return (
-						<g data-way={stop.way}>
-							<circle cx={x} cy={y} r={radius(stop)} class={LOOK[stop.way]} />
-							<Show when={stop.sign}>
-								<text
-									x={x + radius(stop) + 6}
-									y={y + 5}
-									class="fill-text stroke-bg text-[15px] font-medium"
-									stroke-width="5"
-									paint-order="stroke"
-								>
-									{stop.sign}
-								</text>
-							</Show>
-						</g>
+						<circle cx={x} cy={y} r={radius(stop)} class={LOOK[stop.way]} />
+					);
+				}}
+			</For>
+			{/* last, so that no stop or road lies over a word */}
+			<For each={stops().filter(({ sign }) => sign)}>
+				{(stop) => {
+					const { x, y } = placeOf(stop);
+					return (
+						<text
+							x={x}
+							y={y - radius(stop) - 5}
+							text-anchor="middle"
+							class="fill-text stroke-bg text-[15px] font-medium"
+							stroke-width="5"
+							paint-order="stroke"
+						>
+							{stop.sign}
+						</text>
 					);
 				}}
 			</For>
