@@ -186,6 +186,45 @@ test.describe("a visit", () => {
 	});
 });
 
+test("the front door says that there is sound, until somebody has answered", async ({
+	page,
+}) => {
+	test.setTimeout(3 * PATIENCE);
+	await withoutPainting(page);
+	await page.goto("/game");
+	const offer = page.getByTestId("game-sound-offer");
+	await expect(offer).toBeVisible();
+	await expect(heard(page)).toContainText("The key 0 turns the sound on");
+	// it takes nothing from whoever types a name
+	await page.keyboard.type("to");
+	await expect(page.getByTestId("game-ask")).toContainText("no town");
+	await expect(offer).toBeVisible();
+
+	await offer.getByRole("button", { name: "No, thanks" }).click();
+	await expect(offer).toBeHidden();
+	await page.reload();
+	await expect(page.getByTestId("game-ask")).toBeVisible();
+	await expect(offer).toBeHidden();
+
+	// switched on by the key, and off again: that is an answer too
+	await page.evaluate(() => localStorage.clear());
+	await page.reload();
+	await expect(offer).toBeVisible();
+	await page.keyboard.press("0");
+	await expect(offer).toBeHidden();
+	await page.keyboard.press("0");
+	await expect(offer).toBeHidden();
+
+	await page.evaluate(() => localStorage.clear());
+	await page.reload();
+	await offer.getByRole("button", { name: /for sound/ }).focus();
+	await page.keyboard.press("Enter");
+	await expect(offer).toBeHidden();
+	await expectPicture(page);
+	await expectPhase(page, "choosing");
+	await expect(page.getByTestId("game-sound")).toHaveText("sound on");
+});
+
 test("its settings are set by typing their names, and are kept", async ({
 	page,
 }) => {

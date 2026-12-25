@@ -16,6 +16,9 @@ export interface UserPreferences {
 	wordListSize: "200" | "1k" | "5k";
 	/** Sound on or off for the whole site: key clicks, and the game's music. */
 	keySound: boolean;
+	/** Somebody has switched the sound on or off, or said that he wants none, so
+	 * the game doesn't mention it again. */
+	soundAnswered: boolean;
 	/** Everything that can be changed about the game: its own menu does that. */
 	gameOptions: Options;
 	/** The game with nobody chasing. */
@@ -36,6 +39,7 @@ export const defaultPreferences: UserPreferences = {
 	stopOnError: "letter",
 	wordListSize: "200",
 	keySound: false,
+	soundAnswered: false,
 	gameOptions: DEFAULT_OPTIONS,
 	gameQuiet: false,
 	lastMode: DEFAULT_MODE,

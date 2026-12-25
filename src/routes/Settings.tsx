@@ -213,7 +213,7 @@ export default function Settings() {
 						<Toggle
 							label="Sound"
 							value={prefs.keySound}
-							onChange={(v) => setPrefs("keySound", v)}
+							onChange={(v) => setPrefs({ keySound: v, soundAnswered: true })}
 						/>
 					</Row>
 				</Section>

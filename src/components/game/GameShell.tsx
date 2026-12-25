@@ -31,6 +31,7 @@ import Notice from "./Notice";
 import PausePanel from "./PausePanel";
 import Question from "./Question";
 import Shelf from "./Shelf";
+import SoundOffer from "./SoundOffer";
 import { WORLD_INK, WORLD_PLATE } from "./world-ink";
 
 /** Opened by few, and never first. They are fetched once the picture is here, so
@@ -352,6 +353,12 @@ export default function GameShell() {
 		game?.resume();
 	}
 
+	/** On the key or the click itself, which is when a browser allows sound. */
+	function setSound(isOn: boolean) {
+		setPrefs({ keySound: isOn, soundAnswered: true });
+		if (isOn) game?.wake();
+	}
+
 	function setQuiet(quiet: boolean) {
 		setPrefs("gameQuiet", quiet);
 		if (code) ask(firstRide(code));
@@ -396,7 +403,7 @@ export default function GameShell() {
 		if (bookOpen() || optionsOpen() || pictureLost()) return;
 		if (event.code === "Digit0" || event.code === "Numpad0") {
 			// nobody's letter, so it can mean this everywhere
-			if (!event.repeat) setPrefs("keySound", !prefs.keySound);
+			if (!event.repeat) setSound(!prefs.keySound);
 			return;
 		}
 		if (event.key === "Escape") return onEscape(event);
@@ -480,9 +487,12 @@ export default function GameShell() {
 			text: isComing ? `${properName(typed)} is on the way.` : typed.how,
 		};
 	};
+	/** Nobody would look for sound in a game that is silent. */
+	const isSoundOffered = () => !prefs.keySound && !prefs.soundAnswered;
 	const roster = () => {
 		const all = names()?.open.map(properName) ?? [];
-		return `Type a name to ride as them: ${all.join(", ")}. Enter takes ${names()?.usual.name}.`;
+		const sound = isSoundOffered() ? " The key 0 turns the sound on." : "";
+		return `Type a name to ride as them: ${all.join(", ")}. Enter takes ${names()?.usual.name}.${sound}`;
 	};
 
 	return (
@@ -546,6 +556,12 @@ export default function GameShell() {
 								<span class="block min-h-6 text-base font-medium">
 									{question().text}
 								</span>
+								<Show when={isSoundOffered()}>
+									<SoundOffer
+										onSound={() => setSound(true)}
+										onNo={() => setPrefs("soundAnswered", true)}
+									/>
+								</Show>
 							</div>
 						</>
 					)}
@@ -592,7 +608,7 @@ export default function GameShell() {
 						keeping={keeping()}
 						onBook={() => void openBook()}
 						onQuiet={setQuiet}
-						onSound={(on) => setPrefs("keySound", on)}
+						onSound={setSound}
 						onOptions={openOptions}
 						onSpine={(id) => {
 							const setup = code?.rideFor(id, offer(code));
@@ -660,7 +676,7 @@ export default function GameShell() {
 						options={prefs.gameOptions}
 						isAloud={prefs.keySound}
 						onChange={(options) => setPrefs("gameOptions", options)}
-						onAloud={(isAloud) => setPrefs("keySound", isAloud)}
+						onAloud={setSound}
 						onSample={(bus) => game?.sample(bus)}
 						onClose={closeOptions}
 					/>
@@ -669,7 +685,7 @@ export default function GameShell() {
 					<PausePanel
 						pockets={pockets()}
 						sound={prefs.keySound}
-						onSound={(on) => setPrefs("keySound", on)}
+						onSound={setSound}
 						onOptions={openOptions}
 						onResume={resume}
 						onAgain={() => {
