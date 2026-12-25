@@ -77,6 +77,17 @@ async function visit({ url }, opened) {
 	};
 }
 
+/** Where a page is that didn't get there: stuck at its door, or only slow. */
+async function reached(page) {
+	const look = () => {
+		const shell = document.querySelector('[data-testid="game-shell"]');
+		const { phase, picture } = shell?.dataset ?? {};
+		const letters = window.__comeTrue?.inspect().view.ground ?? 0;
+		return `phase ${phase}, picture ${picture}, ${letters} letters typed`;
+	};
+	return within(5, page.evaluate(look)).catch(() => "the page doesn't answer");
+}
+
 /** One launch, or `{ hung: true }`. */
 async function launch(build) {
 	const opened = await openPage({ scale: 2 });
@@ -87,7 +98,8 @@ async function launch(build) {
 		const how = await within(HUNG, visited);
 		return how.letters ? how : { hung: true };
 	} catch (error) {
-		console.error(error.message.split("\n")[0]);
+		const where = await reached(opened.page);
+		console.error(`${error.message.split("\n")[0]} (${where})`);
 		return { hung: true };
 	} finally {
 		await opened.close();
