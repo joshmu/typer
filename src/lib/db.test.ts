@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import Dexie, { liveQuery } from "dexie";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type GameRun, TyperDB, type TypingResult } from "./db";
+import { type GameRun, openDatabase, TyperDB, type TypingResult } from "./db";
 
 function createResult(overrides?: Partial<TypingResult>): TypingResult {
 	return {
@@ -201,5 +201,62 @@ describe("TyperDB gameRuns (v4)", () => {
 		expect(await db.gameRuns.count()).toBe(1);
 		const best = await db.gameRuns.orderBy("score").reverse().first();
 		expect(best?.score).toBe(4200);
+	});
+});
+
+describe("when the database fails to open", () => {
+	const failOpens = (times: number) => {
+		const open = vi.spyOn(indexedDB, "open");
+		for (let i = 0; i < times; i++) {
+			open.mockImplementationOnce(() => {
+				throw new DOMException("Not now", "InvalidStateError");
+			});
+		}
+		return open;
+	};
+
+	beforeEach(() => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+	});
+
+	afterEach(async () => {
+		vi.restoreAllMocks();
+		await Dexie.delete("TyperDB");
+	});
+
+	it("keeps everything saved and opens on a later try", async () => {
+		const before = new TyperDB();
+		await before.results.add(createResult({ wpm: 101 }));
+		await before.gameRuns.add(createGameRun({ score: 777 }));
+		before.close();
+		const deleted = vi.spyOn(indexedDB, "deleteDatabase");
+
+		failOpens(1);
+		vi.resetModules();
+		const { db } = await import("./db");
+
+		await vi.waitFor(() => expect(db.isOpen()).toBe(true), { timeout: 3000 });
+		expect((await db.results.toArray()).map((r) => r.wpm)).toEqual([101]);
+		expect((await db.gameRuns.toArray()).map((r) => r.score)).toEqual([777]);
+		expect(deleted).not.toHaveBeenCalled();
+		db.close();
+	});
+
+	it("gives up after the last try, still without deleting", async () => {
+		const before = new TyperDB();
+		await before.results.add(createResult({ wpm: 101 }));
+		before.close();
+		const deleted = vi.spyOn(indexedDB, "deleteDatabase");
+
+		const open = failOpens(3);
+		const database = new TyperDB();
+		expect(await openDatabase(database, [0, 0])).toBe(false);
+		expect(open).toHaveBeenCalledTimes(3);
+		await expect(database.results.count()).rejects.toThrow();
+		expect(deleted).not.toHaveBeenCalled();
+
+		expect(await openDatabase(database, [])).toBe(true);
+		expect(await database.results.count()).toBe(1);
+		database.close();
 	});
 });

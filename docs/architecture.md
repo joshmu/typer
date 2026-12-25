@@ -331,7 +331,7 @@ Book mode fetches catalogue, book and chapter documents straight from `https://s
 
 ### Error Recovery
 
-All Dexie reactive queries use `safeFrom()` (src/lib/safe-query.ts) which catches liveQuery errors and returns fallback values instead of crashing the SolidJS render tree. All DB mutations are wrapped in try-catch. If the DB fails to open (corrupted state, blocked upgrade), it auto-deletes and reloads — a one-time recovery for users with incompatible IndexedDB state.
+All Dexie reactive queries use `safeFrom()` (src/lib/safe-query.ts) which catches liveQuery errors and returns fallback values instead of crashing the SolidJS render tree. All DB mutations are wrapped in try-catch. If the DB fails to open, `openDatabase()` (src/lib/db.ts) tries again a few times and then leaves it alone. It never deletes: a database that will not open now may still hold every result the person has.
 
 ## Performance Budgets
 
