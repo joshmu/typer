@@ -1,8 +1,8 @@
 import "fake-indexeddb/auto";
 import Dexie, { liveQuery } from "dexie";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { RideRecord } from "./come-true/recorder";
 import { openDatabase, TyperDB, type TypingResult } from "./db";
+import type { RideRecord } from "./game/recorder";
 
 function createResult(overrides?: Partial<TypingResult>): TypingResult {
 	return {

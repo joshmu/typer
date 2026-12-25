@@ -1,5 +1,5 @@
-import type { Page } from "@/lib/come-true/made/rules/ride";
-import type { RideRecord } from "@/lib/come-true/recorder";
+import type { Page } from "@/lib/game/made/rules/ride";
+import type { RideRecord } from "@/lib/game/recorder";
 
 /** The ride behind a page, key by key, if it is recent enough to be kept. */
 export function recordOf(

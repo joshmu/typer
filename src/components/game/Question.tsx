@@ -6,9 +6,9 @@ import {
 	onMount,
 	Show,
 } from "solid-js";
-import type { Name, Names } from "@/lib/come-true/choosing/names";
-import { along } from "@/lib/come-true/choosing/names";
-import { face, outline, seenIn } from "@/lib/come-true/choosing/standing";
+import type { Name, Names } from "@/lib/game/choosing/names";
+import { along } from "@/lib/game/choosing/names";
+import { face, outline, seenIn } from "@/lib/game/choosing/standing";
 import { INK } from "./world-ink";
 
 interface QuestionProps {

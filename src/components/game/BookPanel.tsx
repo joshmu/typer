@@ -1,8 +1,8 @@
 import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import { BOOK_SERIF } from "@/components/books/typography";
-import type { Page } from "@/lib/come-true/made/rules/ride";
-import type { RideRecord } from "@/lib/come-true/recorder";
-import type { RideSetup } from "@/lib/come-true/scene/ride-brain";
+import type { Page } from "@/lib/game/made/rules/ride";
+import type { RideRecord } from "@/lib/game/recorder";
+import type { RideSetup } from "@/lib/game/scene/ride-brain";
 import { copyRecord, recordOf, saveRecords } from "./records";
 
 interface BookPanelProps {

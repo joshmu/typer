@@ -1,8 +1,8 @@
 import Dexie, { type Table } from "dexie";
-import type { RideProgress } from "./come-true/progress";
-import type { RideRecord } from "./come-true/recorder";
 import type { BookProgress, CachedBook } from "./core/types/book";
 import { DatabaseError } from "./core/types/errors";
+import type { RideProgress } from "./game/progress";
+import type { RideRecord } from "./game/recorder";
 
 export interface TypingResult {
 	id?: number;

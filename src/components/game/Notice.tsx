@@ -1,5 +1,5 @@
 import { Show } from "solid-js";
-import type { Notice as Told } from "@/lib/come-true/notices";
+import type { Notice as Told } from "@/lib/game/notices";
 import Letters from "./Letters";
 import { WORLD_INK } from "./world-ink";
 

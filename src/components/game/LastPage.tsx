@@ -1,7 +1,7 @@
 import { For, Show } from "solid-js";
 import { BOOK_SERIF } from "@/components/books/typography";
-import type { Ending } from "@/lib/come-true";
-import type { LastLine } from "@/lib/come-true/scene/ride-brain";
+import type { Ending } from "@/lib/game";
+import type { LastLine } from "@/lib/game/scene/ride-brain";
 
 interface LastPageProps {
 	ending: Ending;

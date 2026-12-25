@@ -8,16 +8,16 @@ import {
 	Show,
 	Switch,
 } from "solid-js";
-import type { Ending, Game, Phase } from "@/lib/come-true";
-import { Names } from "@/lib/come-true/choosing/names";
-import type { HeroId } from "@/lib/come-true/made/rules/paths";
-import { WHO } from "@/lib/come-true/made/stage/who";
-import type { Notice as Told } from "@/lib/come-true/notices";
-import type { Pockets } from "@/lib/come-true/pockets";
-import type { RideProgress } from "@/lib/come-true/progress";
-import type { RideRecord } from "@/lib/come-true/recorder";
-import type { LastLine, RideSetup } from "@/lib/come-true/scene/ride-brain";
-import { typedLetter } from "@/lib/come-true/typed-letter";
+import type { Ending, Game, Phase } from "@/lib/game";
+import { Names } from "@/lib/game/choosing/names";
+import type { HeroId } from "@/lib/game/made/rules/paths";
+import { WHO } from "@/lib/game/made/stage/who";
+import type { Notice as Told } from "@/lib/game/notices";
+import type { Pockets } from "@/lib/game/pockets";
+import type { RideProgress } from "@/lib/game/progress";
+import type { RideRecord } from "@/lib/game/recorder";
+import type { LastLine, RideSetup } from "@/lib/game/scene/ride-brain";
+import { typedLetter } from "@/lib/game/typed-letter";
 import { setOverWorld, setRideLive } from "@/lib/game-chrome";
 import { usePreferences } from "@/lib/preferences-context";
 import { createRideStore } from "@/lib/ride-store";
@@ -31,7 +31,7 @@ import Question from "./Question";
 import Shelf from "./Shelf";
 import { WORLD_INK } from "./world-ink";
 
-type GameModule = typeof import("@/lib/come-true");
+type GameModule = typeof import("@/lib/game");
 type Making = "loading" | "ready" | "failed" | "no-picture";
 
 const isTouchOnly = () =>
@@ -42,7 +42,7 @@ const properName = ({ id }: { id: string }) =>
 /**
  * Come True's page. It asks who rides, in plain letters that answer before
  * there is any picture, and then the world fills it. The game itself is
- * `@/lib/come-true`, loaded when this page opens. This decides what a key
+ * `@/lib/game`, loaded when this page opens. This decides what a key
  * means, when the ride waits, and what is kept.
  */
 export default function GameShell() {
@@ -163,7 +163,7 @@ export default function GameShell() {
 				setPhase("choosing");
 				for (const key of early.splice(0)) who.key(key);
 			}
-			code = await import("@/lib/come-true");
+			code = await import("@/lib/game");
 			if (closed || !hostRef) return;
 			const opened = await code.openGame(hostRef, {
 				first: firstRide(code),
@@ -191,9 +191,7 @@ export default function GameShell() {
 			if (handsOff()) game.demonstrate();
 			if (document.hidden) game.pause();
 			if (testMode) {
-				const { createTestHandle } = await import(
-					"@/lib/come-true/testing/handle"
-				);
+				const { createTestHandle } = await import("@/lib/game/testing/handle");
 				window.__comeTrue = createTestHandle(opened);
 			}
 			setPhase(opened.phase);

@@ -1,4 +1,4 @@
-import type { Recording } from "../src/lib/come-true/testing/contract";
+import type { Recording } from "../src/lib/game/testing/contract";
 import {
 	expectPhase,
 	inspect,
@@ -8,7 +8,7 @@ import {
 } from "./fixtures/come-true";
 import { expect, test } from "./fixtures/se-stub";
 
-/** What the verification scripts rely on. See src/lib/come-true/testing/contract.ts. */
+/** What the verification scripts rely on. See src/lib/game/testing/contract.ts. */
 test.describe("the test handle", () => {
 	test.setTimeout(4 * PATIENCE);
 
@@ -68,7 +68,7 @@ test.describe("the test handle", () => {
 		page.on("request", (request) => asked.push(request.url()));
 		await page.goto("/game?seed=7");
 		await expectPhase(page, "waiting");
-		expect(asked.some((url) => url.includes("/lib/come-true/"))).toBe(true);
+		expect(asked.some((url) => url.includes("/lib/game/"))).toBe(true);
 		expect(asked.filter((url) => url.includes("testing/"))).toEqual([]);
 		expect(await page.evaluate(() => typeof window.__comeTrue)).toBe(
 			"undefined",

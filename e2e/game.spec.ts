@@ -207,12 +207,12 @@ test.describe("without what it needs", () => {
 
 	test("offers another try when the download fails", async ({ page }) => {
 		test.setTimeout(3 * PATIENCE);
-		await page.route("**/come-true/index.ts*", (route) => route.abort());
+		await page.route("**/lib/game/index.ts*", (route) => route.abort());
 		await page.goto("/game");
 		await expect(page.getByTestId("game-failed")).toBeVisible({
 			timeout: PATIENCE,
 		});
-		await page.unroute("**/come-true/index.ts*");
+		await page.unroute("**/lib/game/index.ts*");
 		await page.getByRole("button", { name: "Try again" }).click();
 		await expectPicture(page);
 	});

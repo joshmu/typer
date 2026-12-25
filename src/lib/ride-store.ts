@@ -1,6 +1,6 @@
-import type { RideProgress } from "./come-true/progress";
-import type { RideRecord } from "./come-true/recorder";
 import { db, type TyperDB } from "./db";
+import type { RideProgress } from "./game/progress";
+import type { RideRecord } from "./game/recorder";
 
 /** Rides kept key by key, the newest ones. */
 export const RECORDS_KEPT = 30;

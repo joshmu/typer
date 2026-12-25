@@ -1,8 +1,8 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { newProgress, type RideProgress } from "./come-true/progress";
-import type { RideRecord } from "./come-true/recorder";
 import { TyperDB } from "./db";
+import { newProgress, type RideProgress } from "./game/progress";
+import type { RideRecord } from "./game/recorder";
 import { createRideStore, RECORDS_KEPT } from "./ride-store";
 
 const oneMoreRun = (was: RideProgress | null): RideProgress => {

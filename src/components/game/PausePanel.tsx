@@ -1,5 +1,5 @@
 import { For, onMount, Show } from "solid-js";
-import type { Pockets } from "@/lib/come-true/pockets";
+import type { Pockets } from "@/lib/game/pockets";
 import RoadMap from "./RoadMap";
 import SoundControl from "./SoundControl";
 

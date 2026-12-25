@@ -1,6 +1,6 @@
 import { createMemo } from "solid-js";
-import { outline } from "@/lib/come-true/choosing/standing";
-import { blockWidth, UNIT } from "@/lib/come-true/road/letters";
+import { outline } from "@/lib/game/choosing/standing";
+import { blockWidth, UNIT } from "@/lib/game/road/letters";
 
 /** From a block's width to what a line of plain letters needs. */
 const CLOSE = 0.82;

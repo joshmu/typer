@@ -8,8 +8,8 @@
  * out**, with the reason.
  */
 
-/** Where the game is put together, until it is whole and moves to src/lib/game. */
-export const HOME = "src/lib/come-true";
+/** Where the game is. */
+export const HOME = "src/lib/game";
 export const MADE = `${HOME}/made`;
 
 /** Folders of the draft, and what they are called here. The longest that fits. */

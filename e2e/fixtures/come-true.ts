@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import "../../src/lib/come-true/testing/contract";
+import "../../src/lib/game/testing/contract";
 import { expect } from "./se-stub";
 
 /** Drawing without a graphics card takes a while, on a busy machine a long while. */

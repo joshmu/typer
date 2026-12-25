@@ -1,5 +1,5 @@
 import { For, Show } from "solid-js";
-import type { MapStop, Pockets } from "@/lib/come-true/pockets";
+import type { MapStop, Pockets } from "@/lib/game/pockets";
 
 /** Of the drawing, in its own units: a column of stops, a step up or down, the
  * second of two beside each other, and the first stop from the corner. */

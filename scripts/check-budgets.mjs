@@ -29,7 +29,7 @@ const LIMITS = {
 	everything: 1.6 * KB * KB,
 };
 const SHELL = "index.html";
-const GAME = "src/lib/come-true/index.ts";
+const GAME = "src/lib/game/index.ts";
 /** What Vite calls the worker that shapes bodies. */
 const NEW_WORKER = /^_worker_assets\/maker-/;
 const PAGE = "src/routes/Game.tsx";
@@ -39,11 +39,11 @@ const FIRST_RIDERS = [
 	"heroes/toll",
 	"heroes/holt",
 	"people/sprinter",
-].map((name) => `src/lib/come-true/made/bodies/${name}.ts`);
+].map((name) => `src/lib/game/made/bodies/${name}.ts`);
 /** What makes a person run. */
-const RUNNER = "src/lib/come-true/made/bodies/rider.ts";
+const RUNNER = "src/lib/game/made/bodies/rider.ts";
 /** Only with ?testMode=1, so no player pays for it. */
-const TESTING = "src/lib/come-true/testing/handle.ts";
+const TESTING = "src/lib/game/testing/handle.ts";
 const OTHER_PAGES = ["Home", "About", "Settings", "Library", "NotFound"].map(
 	(name) => `src/routes/${name}.tsx`,
 );
