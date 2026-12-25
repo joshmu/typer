@@ -9,7 +9,8 @@
 import * as THREE from "three";
 import { clamp, damp, lerp } from "../../util";
 import { type Hover, wash } from "../physics/hover";
-
+/** The rider, against life size. */
+export const BIG = 1.36;
 const ease3 = (x: number) => {
 	const k = clamp(x, 0, 1);
 	return k * k * (3 - 2 * k);
@@ -78,6 +79,7 @@ import { Shots } from "./shots";
 import { type Bay, LEAP, RAMP, Strip, WORTH } from "./strip";
 import { setTear } from "./tear";
 import { drape, plateau, type Swell, spot, Track } from "./track";
+import { Trail } from "./trail";
 import { prop, putAway, RULES, SHAFT, type Trip, WET, waysReady } from "./ways";
 
 /** A letter is about this wide. */
@@ -396,16 +398,25 @@ export class Stage {
 		this.paint(1, o.first ?? "field");
 	}
 	/** What a rider with a weight of his own asks of the road, and does to it. */
+	/**
+	 * How large he is beside what a person would be: he has to be found at a
+	 * glance in a picture that holds a giant.
+	 */
+	private stands() {
+		this.hero.scale.setScalar(BIG);
+	}
 	private wear() {
+		this.stands();
 		const m = this.rider;
 		if (!("land" in m) && !m.stamp) {
 			return;
 		}
 		m.land = (d) =>
 			this.at.y +
-			this.lead.y +
-			this.track.at(this.shownS + d, S3).pos.y -
-			this.track.at(this.shownS, S4).pos.y;
+			(this.lead.y +
+				this.track.at(this.shownS + d * BIG, S3).pos.y -
+				this.track.at(this.shownS, S4).pos.y) /
+				BIG;
 		m.spark = (at, v, n, hue) => this.bits.spray(at, v, hue, n, at.y - 0.05);
 		m.stamp = (at, n) => {
 			this.quake(at.x, at.z, 0.3 * n);
@@ -448,6 +459,8 @@ export class Stage {
 	}
 	/** Begin a ride, in the same memory as the last. */
 	start(brain: Brain) {
+		this.lead_(0, true);
+		this.notes = [];
 		for (const t of [...this.things]) {
 			this.forget(t);
 		}
@@ -1085,6 +1098,19 @@ export class Stage {
 			put(ch, blockWidth(ch) + (ch === " " ? air : 0), i),
 		);
 		b.s1 = s;
+		if (b.cell.price) {
+			const n = Math.min(6, b.cell.price);
+			this.note(
+				",".repeat(n),
+				b.s0 + 0.1,
+				up + 1.25,
+				away,
+				`cost ${b.col} ${b.lane}`,
+				"help",
+				0.95,
+				b.s0 + 2,
+			);
+		}
 	}
 	/**
 	 * Into the lane beside: from here on that one is the road, and the one I was
@@ -1942,7 +1968,10 @@ export class Stage {
 				);
 			}
 		}
-		const page = this.held("page", t?.move === "glide");
+		const page = this.held(
+			"page",
+			t?.move === "glide" && kindOf(this.rider).goes !== "hovers",
+		);
 		if (page) {
 			page.position.set(
 				h.x - 0.1 * Math.cos(y),
@@ -2167,6 +2196,23 @@ export class Stage {
 			);
 			this.laidU = at + L;
 		}
+		p.paths?.forEach((x, i) => {
+			const l = lanes[i];
+			const last = l?.lets[l.lets.length - 1];
+			if (x.sign && last) {
+				this.note(
+					x.sign,
+					last.sT + 0.75,
+					last.up - 0.05,
+					last.side,
+					"fork",
+					"help",
+					0.66,
+					s0 + far,
+				);
+			}
+		});
+		this.guided(p, s0);
 		let u = this.track.uAt(this.laidS) + 0.5;
 		for (const b of p.brings ?? []) {
 			const back = b.again ? this.find(b.noun) : null;
@@ -2488,6 +2534,191 @@ export class Stage {
 	 * The word is chosen. Its row comes down into the road, the others fall away,
 	 * and what waited closes up behind it.
 	 */
+	/**
+	 * Letters that are read and never typed: what waits at the end of a way, and
+	 * what a thing costs. They stand on the road until `s` is passed.
+	 */
+	private notes: { ids: number[]; s: number; from: string }[] = [];
+	private note(
+		text: string,
+		s0: number,
+		up: number,
+		side: number,
+		from: string,
+		tone: Letter["tone"],
+		scale: number,
+		until = s0,
+	) {
+		const ids: number[] = [];
+		let s = s0;
+		for (const ch of text) {
+			const w = blockWidth(ch) * scale;
+			if (ch !== " ") {
+				const p = this.track.at(s + w / 2, S4);
+				const h = p.heading;
+				ids.push(
+					this.road.add({
+						ch,
+						x: p.pos.x - Math.sin(h) * side,
+						y: p.pos.y + up,
+						z: p.pos.z - Math.cos(h) * side,
+						yaw: h,
+						pitch: 0,
+						tilt: TILT,
+						post: 0.35,
+						tone,
+						state: "ahead",
+						scale,
+					} as Block),
+				);
+			}
+			s += w;
+		}
+		this.notes.push({ ids, s: until, from });
+		return s - s0;
+	}
+	private denote(from?: string) {
+		this.notes = this.notes.filter((n) => {
+			if (from !== undefined ? n.from !== from : n.s > this.shownS - 1) {
+				return true;
+			}
+			for (const i of n.ids) {
+				this.road.remove(i);
+			}
+			return false;
+		});
+	}
+	/**
+	 * At a fork, whoever each way goes along stands behind the words, as large as
+	 * they are: where a way leads can be seen before it is read.
+	 */
+	private guides: {
+		body: Told;
+		noun: string;
+		lane: number;
+		s: number;
+		room: Room;
+		gone: number;
+		halo: number;
+	}[] = [];
+	private guided(p: Piece, s0: number) {
+		if (!p.paths) {
+			return;
+		}
+		const order = p.paths;
+		const n = order.filter((x) => x.who).length;
+		let k = 0;
+		const u0 = this.track.uAt(s0) + 1.5;
+		order.forEach((x, i) => {
+			const w = x.who;
+			if (
+				!w ||
+				flat(w.noun) ||
+				w.noun === "end" ||
+				w.noun === "hill" ||
+				w.noun === "bridge" ||
+				w.noun === "editor"
+			) {
+				return;
+			}
+			const body = borrow(w.noun);
+			body.set(w.state, true);
+			const f = foot(w.noun);
+			const h = f.h * scaleOf(w.state);
+			const big =
+				clamp(9.2 / h, 1, 2.6) *
+				Math.min(1, 12 / Math.max(h, (f.x1 - f.x0) * scaleOf(w.state) * 0.75));
+			body.root.scale.setScalar(big);
+			const u = u0 + (n > 1 ? (k / (n - 1)) * 15 : 8);
+			const off = 9.5 + 2.4 * (k % 2) + f.z1 * scaleOf(w.state) * big * 0.5;
+			k++;
+			this.track.beside(this.track.uAt(s0), 0, V2);
+			this.track.beside(u, off, V1);
+			V1.y = V2.y - 1.5;
+			/* the land out there is made to meet them, for it is not laid yet */
+			body.root.position.copy(V1);
+			body.root.rotation.y = this.track.heading(u) + 0.5;
+			this.scene.add(body.root);
+			body.act("arrive");
+			const room: Room = { x: V1.x, z: V1.z, r: 4.5, y: V1.y };
+			this.country.rooms.push(room);
+			this.country.disturb(V1.x - 6, V1.x + 6);
+			const H = h * big;
+			const halo = this.country.halos.take();
+			const hd = this.track.heading(u);
+			const { low } = this.country.light;
+			C1.copy(low).lerp(C2.setHex(0xffe6c0), 0.35);
+			this.country.halos.put(
+				halo,
+				V1.x - Math.sin(hd) * 4,
+				V1.y + H * 0.6,
+				V1.z - Math.cos(hd) * 4,
+				H * 1.1,
+				C1.getHex(THREE.LinearSRGBColorSpace),
+				0.4,
+			);
+			this.guides.push({
+				body,
+				noun: w.noun,
+				lane: i,
+				s: s0,
+				room,
+				gone: 0,
+				halo,
+			});
+		});
+	}
+	/** One of them is taken: it looks round, and the others go. */
+	private chose(word: string, g: Gap) {
+		const at = g.piece.options?.indexOf(word) ?? -1;
+		for (const x of this.guides) {
+			if (x.lane === at) {
+				x.body.act("notice");
+			} else {
+				this.unguide(x);
+			}
+		}
+	}
+	private unguide(x: (typeof this.guides)[number]) {
+		if (x.gone) {
+			return;
+		}
+		x.gone = this.clock + 0.9;
+		x.body.act("leave");
+		this.country.halos.give(x.halo);
+	}
+	private lead_(dt: number, all = false) {
+		if (!this.guides.length) {
+			return;
+		}
+		for (const x of this.guides) {
+			x.body.update(dt);
+			if (this.shownS > x.s + 24) {
+				this.unguide(x);
+			}
+			if (all || (x.gone && this.clock > x.gone)) {
+				if (all && !x.gone) {
+					this.country.halos.give(x.halo);
+				}
+				x.gone = -1;
+				x.body.root.removeFromParent();
+				x.body.root.scale.setScalar(1);
+				give(x.noun, x.body, true);
+				this.country.rooms = this.country.rooms.filter((r) => r !== x.room);
+			}
+		}
+		this.guides = this.guides.filter((x) => x.gone >= 0);
+	}
+	/** For the camera: the heads of those who are standing there. */
+	get guideTops(): THREE.Vector3[] {
+		return this.guides
+			.filter((x) => !x.gone)
+			.map((x) => {
+				const p = x.body.root.position.clone();
+				p.y += foot(x.noun).h * x.body.root.scale.x * 0.9;
+				return p;
+			});
+	}
 	private commit(g: Gap) {
 		this.gap = null;
 		/*
@@ -2532,6 +2763,10 @@ export class Stage {
 			for (const t of l.lets) {
 				this.comeDown(t);
 			}
+		}
+		if (g.piece.paths) {
+			this.chose(g.piece.text, g);
+			this.denote("fork");
 		}
 		this.doors.pick(g.piece.text);
 		this.path.push(...l.lets);
@@ -4102,7 +4337,7 @@ export class Stage {
 		if (t) {
 			m.touched = t.noun;
 		}
-		m.speed = v;
+		m.speed = v / BIG;
 		m.bank = bank;
 		m.mode =
 			how === "tiptoe"
@@ -4719,6 +4954,10 @@ export class Stage {
 		this.turns(dt);
 		this.letters(dt);
 		this.ride(dt);
+		this.lead_(dt);
+		if (this.notes.length) {
+			this.denote();
+		}
 		for (const t of [...this.things]) {
 			this.tend(t, dt);
 		}
@@ -5105,7 +5344,8 @@ export class Stage {
 			? 0
 			: sp.pitch - h.rotation.z;
 		this.rider.update(dt);
-		const o = this.rider.o ?? 0;
+		this.shine(dt, v);
+		const o = (this.rider.o ?? 0) * BIG;
 		this.doff(dt);
 		if (this.over === "lost" && this.clock - this.overAt > 0.32) {
 			this.eatenMe = true;
@@ -5118,6 +5358,38 @@ export class Stage {
 			h.position.z - Math.sin(this.yaw) * o,
 			this.eatenMe ? 0 : 0.42,
 			0.3,
+		);
+	}
+	/**
+	 * What parts him from whatever is behind him: an edge of light and a stroke
+	 * of it behind him, cold where the place is warm and warm where it is cold.
+	 */
+	private stroke = new Trail();
+	private warm = 0;
+	private shine(dt: number, v: number) {
+		const { low } = this.country.light;
+		const to =
+			clamp((low.r - low.b) * 2.2 - 0.25, 0, 1) * (this.elsewhere ? 0.4 : 1);
+		this.warm = this.clock < 0.1 ? to : damp(this.warm, to, 2, dt);
+		const k = this.warm;
+		const { colour } = this.stroke;
+		colour.setRGB(lerp(1.0, 0.42, k), lerp(0.62, 0.82, k), lerp(0.22, 1.0, k));
+		AIR[60].set(colour.r, colour.g, colour.b, 1);
+		if (!this.stroke.mesh.parent) {
+			this.scene.add(this.stroke.mesh);
+		}
+		const h = this.hero;
+		V1.copy(h.position);
+		V1.x -= Math.cos(this.yaw) * 0.45;
+		V1.z += Math.sin(this.yaw) * 0.45;
+		V1.y += 0.95 * BIG;
+		this.stroke.update(
+			dt,
+			V1,
+			this.camera,
+			v,
+			this.o.calm ? 0.12 : 0.17,
+			!this.eatenMe && this.hero.visible,
 		);
 	}
 	/**
@@ -5620,6 +5892,35 @@ export class Stage {
 		}
 		return this.track.beside(t.u, t.offT, new THREE.Vector3());
 	}
+	/** How high the road is there, if there is any. */
+	roadUnder(x: number, z: number): number | null {
+		let best = 1.3;
+		let y: number | null = null;
+		const at = new THREE.Vector3();
+		for (const l of this.path) {
+			if (l.id < 0) {
+				continue;
+			}
+			this.where(l, at);
+			const d = Math.hypot(at.x - x, at.z - z);
+			if (d < best) {
+				best = d;
+				y = at.y + l.plank.y;
+			}
+		}
+		return y;
+	}
+	/** The options as they were last looked at. */
+	optionsSeen:
+		| {
+				ch: string;
+				px: number;
+				x: number;
+				y: number;
+				on: boolean;
+				covered: boolean;
+		  }[]
+		| null = null;
 	face(l: Let): THREE.Vector3 {
 		const p = this.where(l, new THREE.Vector3());
 		const h = S1.heading;

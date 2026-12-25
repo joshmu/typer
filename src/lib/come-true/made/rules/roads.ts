@@ -365,7 +365,7 @@ export function ways(a: Ask, r: Seed): Way[] {
 			move: "run",
 			dir: "on",
 			hand: 1,
-			text: "jog on",
+			text: "press on",
 			by: null,
 			mine: false,
 			to: nodeId(to),
@@ -446,7 +446,7 @@ function hidden(a: Ask, out: Way[]): Way | null {
 				})
 			: null) ??
 		((g.me.size < 0 || g.me.body < 0) && a.hidden("short")
-			? way("short", "run", "nip under the door")
+			? way("short", "run", "vanish under the door")
 			: null)
 	);
 }

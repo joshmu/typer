@@ -57,7 +57,17 @@ export interface Piece {
 	 */
 	on?: { move: MoveId; by: string; line: number; at: number; hand: -1 | 1 };
 	/** At a fork: where each option goes, in order. */
-	paths?: { dir: Dir; hand: -1 | 1; move: MoveId; place: string; by: string }[];
+	paths?: {
+		dir: Dir;
+		hand: -1 | 1;
+		move: MoveId;
+		place: string;
+		by: string;
+		/** What waits there, in words that are read and never typed. */
+		sign?: string;
+		/** Whoever it goes along, as they are now. */
+		who?: { noun: string; state: State };
+	}[];
 	/**
 	 * One clause of the lane I am in, and all the lanes there are, side by side.
 	 */

@@ -46,7 +46,7 @@ const f = (what: Felt["what"], k: number, gain: number): Felt[] => [
 ];
 export const TRAITS: Record<HeroId, Trait> = {
 	juno: {
-		pace: 1.028,
+		pace: 1.02,
 		slip: (h) => {
 			h.owed = Math.min(2, h.owed + 1);
 			h.risk = 1;
@@ -64,7 +64,7 @@ export const TRAITS: Record<HeroId, Trait> = {
 		},
 	},
 	machine: {
-		pace: 1.042,
+		pace: 1.048,
 		letter: (h) => {
 			h.power = clamp(h.power + 0.022);
 			return [];
@@ -77,7 +77,7 @@ export const TRAITS: Record<HeroId, Trait> = {
 		},
 	},
 	wizard: {
-		pace: 1.057,
+		pace: 1.047,
 		start: { power: 0.5 },
 		letter: (h, beat) => {
 			if (beat < 2.3) {
@@ -115,7 +115,7 @@ export const TRAITS: Record<HeroId, Trait> = {
 		start: { power: 1 },
 	},
 	fox: {
-		pace: 0.965,
+		pace: 0.95,
 		word: (h, w, quick) => {
 			if (w.length < 2) {
 				return [];
@@ -161,10 +161,10 @@ export const TRAITS: Record<HeroId, Trait> = {
 			return [];
 		},
 	},
-	ink: { pace: 0.988, meets: 0.5, slip: () => f("lost", 0.5, -1) },
-	deep: { pace: 1.003, listens: 0.45, start: { power: 1 } },
+	ink: { pace: 0.995, meets: 0.5, slip: () => f("lost", 0.5, -1) },
+	deep: { pace: 1.018, listens: 0.45, start: { power: 1 } },
 	ione: {
-		pace: 1,
+		pace: 1.08,
 		chose: (h, w) => {
 			const g = clamp((w.length - 5) * 0.8, -1.6, 3.2);
 			h.power = clamp(0.5 + g / 6);

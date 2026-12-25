@@ -235,42 +235,89 @@ const PROPS: Record<string, (m: Model) => void> = {
 	 * bars that have been climbed before.
 	 */
 	wall: (m) => {
-		const c = 0x6d767a;
-		m.of(MAT.concrete);
+		/*
+		 * a printer's page, stood on end: every stone of it a letter cast in lead,
+		 * as large as a door, the right way round for the paper and so the wrong
+		 * way for him
+		 */
+		const S: Record<string, [number, number, number, number][]> = {
+			H: [
+				[-0.36, 0, 0.26, 1],
+				[0.36, 0, 0.26, 1],
+				[0, 0, 0.5, 0.2],
+			],
+			E: [
+				[0.34, 0, 0.26, 1],
+				[-0.1, 0.41, 0.66, 0.18],
+				[-0.06, 0, 0.56, 0.16],
+				[-0.1, -0.41, 0.66, 0.18],
+			],
+			T: [
+				[0, 0, 0.28, 1],
+				[0, 0.4, 1, 0.2],
+			],
+			L: [
+				[0.34, 0, 0.26, 1],
+				[-0.1, -0.4, 0.66, 0.2],
+			],
+			F: [
+				[0.34, 0, 0.26, 1],
+				[-0.1, 0.41, 0.66, 0.18],
+				[-0.04, 0.02, 0.52, 0.16],
+			],
+			I: [[0, 0, 0.3, 1]],
+			D: [
+				[0.36, 0, 0.26, 1],
+				[-0.36, 0, 0.26, 0.7],
+				[0.02, 0.41, 0.6, 0.18],
+				[0.02, -0.41, 0.6, 0.18],
+			],
+			P: [
+				[0.36, 0, 0.26, 1],
+				[-0.34, 0.24, 0.26, 0.4],
+				[0, 0.41, 0.6, 0.18],
+				[0, 0.0, 0.6, 0.16],
+			],
+		};
+		const row = "THELIPDFEHTPLIDEFTHLEPIDTEHF";
+		m.of(MAT.iron);
 		for (let i = 0; i < 4; i++) {
 			for (let k = 0; k < 9; k++) {
-				const out = 0.35 * (((i * 7 + k * 5) % 4) / 3);
-				m.box(
-					3.0,
-					3.86,
-					1.6,
-					c,
-					{ at: [-4.5 + i * 3, -15.4 + k * 3.9, -4.4 + out], open: true },
-					0.07,
-				);
+				const n = i * 9 + k * 5;
+				const out = 0.42 * (((i * 7 + k * 5) % 4) / 3);
+				const x = -4.5 + i * 3;
+				const y = -15.4 + k * 3.9;
+				const z = -4.5 + out;
+				m.box(2.94, 3.8, 1.5, 0x1b2026, { at: [x, y, z], open: true }, 0.09);
+				const over = (i * 3 + k * 7) % 5 === 0 ? -1 : 1;
+				for (const [a, b, w, h] of S[row[n % row.length]]) {
+					m.box(
+						w * 2.3,
+						h * 3.0,
+						0.42,
+						0x59646e,
+						{ at: [x + a * 2.3, y + b * 3.0 * over, z + 0.9], open: true },
+						0.08,
+					);
+				}
 			}
 		}
-		m.box(
-			12.4,
-			0.5,
-			0.9,
-			0x7f888b,
-			{ at: [0, -5.9, -3.2], open: true },
-			0.06,
-		).box(12.4, 0.42, 0.8, 0x7f888b, { at: [0, 7.9, -3.2], open: true }, 0.06);
-		m.of(MAT.iron);
+		for (const y of [-5.9, 7.9]) {
+			m.box(
+				12.4,
+				0.34,
+				1.0,
+				0x8a6a34,
+				{ at: [0, y - 0.05, -3.4], open: true },
+				0.05,
+			);
+		}
 		for (let i = 0; i < 22; i++) {
 			const y = -15 + i * 1.5;
-			limb(m, [2.2, y, -3.15], [3.1, y, -3.15], 0.05, 0.05, 0x3a3028, 5);
+			limb(m, [2.35, y, -2.95], [3.65, y, -2.95], 0.055, 0.055, 0xa08244, 5);
 		}
-		limb(m, [-3.6, -18, -3.1], [-3.6, 19, -3.0], 0.16, 0.16, 0x39444b, 8);
-		m.of(0);
-		for (const [x, y] of [
-			[-1.6, 3.4],
-			[4.1, -8.2],
-		]) {
-			m.box(1.1, 1.7, 0.4, 0x0c0f11, { at: [x, y, -3.05], open: true }, 0.04);
-		}
+		limb(m, [2.35, -18, -2.98], [2.35, 19, -2.98], 0.06, 0.06, 0x6b5630, 5);
+		limb(m, [3.65, -18, -2.98], [3.65, 19, -2.98], 0.06, 0.06, 0x6b5630, 5);
 	},
 	/** A post for a word that stands alone over a drop. */
 	pile: (m) => {

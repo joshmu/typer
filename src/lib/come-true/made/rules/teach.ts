@@ -75,7 +75,7 @@ for (const p of PLACE_LIST) {
 }
 /** Runs that are not those of the scene itself. */
 const SCENE: Record<string, number> = {
-	casting: 2,
+	casting: 3,
 	"looking glass": 3,
 	weather: 3,
 	queue: 4,

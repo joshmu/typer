@@ -404,6 +404,15 @@ export class Lamp {
 		if (own) {
 			C.lerp(OWN.copy(own.hue).convertLinearToSRGB(), 0.4 * Math.min(1, own.k));
 		}
+		{
+			const c = (s as unknown as { stroke: { colour: THREE.Color } }).stroke
+				.colour;
+			const k = (s as unknown as { warm: number }).warm * 0.8;
+			/* where all is warm the air behind him is cold, or he is lost in it */
+			C.r = lerp(C.r, c.r * 0.75, k);
+			C.g = lerp(C.g, c.g * 0.75, k);
+			C.b = lerp(C.b, c.b * 0.75, k);
+		}
 		A[7].set(
 			C.r,
 			C.g,

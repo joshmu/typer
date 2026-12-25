@@ -2,27 +2,31 @@
 /**
  * Everything the road can say. Data only: tell.ts picks and joins.
  *
- * The road is one long sentence, told by one odd person about one day. Between
- * two choices it always goes: LINK, RESULT, then SETUP. so | i hop over it |
- * into a demon that is [ iron / wet / tiny ] The link is known before the
- * choice, so the eye can read on. The result says who did what to whom because
- * of the word just typed. The setup names the next thing and ends where a word
- * goes.
+ * The road is one long sentence, and I am the one it is about. The end is a
+ * full stop that wants to finish it. Between two choices it always goes: LINK,
+ * RESULT, then SETUP. so | i climb it because down is worse | into a demon that
+ * is [ iron / wet / tiny ] The link is known before the choice, so the eye can
+ * read on. The result says who did what to whom because of the word just typed.
+ * The setup names the next thing and ends where a word goes.
  *
- * Every line is lower case a to z and spaces, present tense, and earns its
- * letters: it says what happened or it is funny, and best both. N is who the
- * clause is about, M is the other one, W is a word that is true of me. Results
- * are written with "the N", and tell.ts says "it" when that is clear, and
- * "which" when the link was "which". So a line should not say "it" of anything
- * but N.
+ * How it is said: somebody being hunted gives a plain account of it. An absurd
+ * thing is a fact like any other. Nobody explains, nobody shouts, nobody is
+ * cute. What is sad is said once. Every line is lower case a to z and spaces,
+ * present tense, and true of the picture. It never names a creature that is not
+ * there. N is who the clause is about, M is the other one, W is a word that is
+ * true of me, H is what the end takes from me. Results are written with "the
+ * N", and tell.ts says "it" when that is clear, and "which" when the link was
+ * "which". So a line should not say "it" of anything but N. It also has to make
+ * sense after "so" and after "and".
  *
- * Marks, never typed: a > b > c a joke that comes back changed: a the first
- * time in a run, then b, then c, then never again. +line only while I have my
- * hat. -line only once the end has it.
- * ~line goes on from something I did: "so i hop over it | and leave it". ^line
- * goes on from plain movement: "so i hop over it | into a demon".
+ * Marks, never typed: a > b > c something that goes on: a the first time in a
+ * run, then b, then c, then never again. +line only while the end has taken
+ * nothing. -line only once it has.
+ * ~line goes on from something I did: "so i step over it | and leave it". ^line
+ * goes on from plain movement: "so i step over it | into a demon".
  */
 import type { Axis } from "../../contract";
+import type { HeroId } from "./paths";
 import type { UpId } from "./upgrades";
 
 const cut = (s: string) =>
@@ -47,137 +51,312 @@ export const LINKS = {
 } as const;
 export const SPARE = [
 	"then",
-	"oh",
-	"oddly",
-	"naturally",
-	"no wonder",
+	"now",
 	"of course",
+	"no wonder",
+	"meanwhile",
+	"right away",
 ];
 
 // ------------------------------------------------------------------ results
 
 /** The first words of a run, after the first one ever. */
-export const OPENERS = cut(
-	"one wet monday|on my day off|one windy night|before breakfast|the next day|one quiet sunday|at the crack of dawn|after a bad lunch|on monday|late for work",
-);
+export const OPENERS =
+	cut(`on the night i am finished|because i would not stop|since nobody told me to stop|instead of dying|one page before the end|long after i should stop
+	while the end clears its throat|as the end begins to read|when the lights go out|with the end one street away|with my name half written|before i can finish the word|the night the story ends|with everything i own on|for reasons of its own`);
 /** Before the word that came true instead of the one I said. */
 export const MIRRORED = cut("i mean|or rather");
 
 /** I get to a thing, and this is how I get past it. */
 export const MEET: Record<string, string[]> = {
-	step: cut(`one hop does it|i skip over the N|i hop over the N twice|i barely see the N|it is a small hop|i hop over the N|i step over the N|i leap over the N|i hop right over the N|i hop over the N and bow|i step over the N and say sorry|i hop over the N on one leg|i hop over the N and feel tall|i clear the N by a mile|the N comes up to my knee|i step over the N like a puddle
-		+i tip my hat and hop|+i hold my hat and hop|-i tip no hat and hop|-i hop by with cold ears`),
+	step: cut(
+		`i jump the N|i step over the N|i barely break step|i am past the N already|i take the N in one step|i go over the N at speed|i clear the N easily|i jump the N and land running|i step over the N without a word|i am over the N before it knows|i step over the N and it looks up|i step over the N like a threshold|one stride and the N is behind me`,
+	),
 	climb: cut(
-		"up i go|up and up i go|it is all uphill|i climb the N slowly|i have to climb the N|the N is a long climb|i climb the N the hard way|i climb the N until noon > i climb the N until four > i climb the N until bedtime|i climb the N and fall off the N|i climb the N and need a nap|i climb the N and regret it|i climb the N and forget why|i climb the N and see my house > i climb the N and wave at my house",
+		"it is all handholds|up i go|i go up the N|i climb the N by hand|i do not look down|the N has good handholds|i go up the N in the dark|the N is a long way up|hand over hand i go up|i climb the N by the scars|i climb the N and it lets me|i climb the N because down is worse|i climb the N and see home > i climb the N and home is smaller > i climb the N and home is gone",
 	),
 	ladder: cut(
-		"i climb the N by its bolts|i climb the N rung by rung|i clang up and over the N|it is mostly ladder|i go up the N like a plumber|the N has rungs and i need them all",
+		"the N has bolts enough|i climb the N by its rivets|i go up the N rung by rung|i climb the N and it rings like a hull|the N has rungs and i use them all",
 	),
 	slide: cut(
-		"i slip over the N|it is all downhill|i hold on and slide|i slide over the N|i skate over the N|i slide across the N|i skate over the N on one leg|i slide off the N backwards|i glide over the N like a waiter|i slide over the N on my dignity|i skate over the N in my socks|i slide over the N and shout whee",
+		"i go down fast|i let go|the N takes my feet|i go down the N sideways|i slide off the N|i slide over the N|i let go and slide|i go over the N on my back|i cross the N without one step|i slide the length of the N|there are faces under the ice|i slide over the N and cannot stop|the N is glass and i am late",
 	),
 	swim: cut(
-		"i swim for it|i hold my nose|i get very wet|i have to swim the N|i swim the N for ages|the N is a long swim|i swim the N on my back|i swim the N and lose a shoe > i swim the N and lose the other shoe > i swim the N barefoot|i swim the N and swallow a fish > i swim the N and the fish gets out|i paddle over the N with a spoon",
+		"i sink and kick|i go under|i swim the N|i come up for air|the N is cold all the way|i swim under the N|i swim the N in the dark|the N closes over me|the N tries to keep me|i swim the N with my eyes open|the N is deeper than the map says|i swim the N and come up elsewhere|i swim the N and count to ten > i swim the N and count to forty > i swim the N and stop counting",
 	),
 	through: cut(
-		"i step inside the N|i go through the N|i walk through the N|i rip through the N|i walk right through the N|i tear a hole in the N|i put my foot through the N|i open the N at page nine > i open the N at page ten|i cut a small door in the N|i post myself through the N|i read the N and walk on",
+		"i go through the N|the N was only paper|the N opens like a door|the N tears and i am out|i go straight through the N|i tear through the N|i walk through the N|the N lets the light in|i leave my shape in the N|i open the N and walk out|i go through the N like bad news|i read the N on my way through|i step into the N and out again",
 	),
 	carry: cut(
-		"i get a lift|we go together|the N takes me along|the N carries me|the N gives me a lift|the N picks me up and runs|the N carries me and hums|the N lets me drive > the N lets me drive again > the N asks who taught me to drive|the N gives me a lift and a mint|i ride on the N and wave|the N gives me a ride for nothing",
+		"the N takes me on|i hold on|the N goes my way|i ride the N bareback|the N takes me with it|the N lets me hold on|the N takes my weight|the N kneels and i get on|the N runs for both of us|the N carries me and does not ask|the N carries me until i can stand|the N carries me for nothing|the N carries me and i nearly sleep|the N knows the way and says so",
 	),
 	tiptoe: cut(
-		"i creep by|i say shh|i take my boots off|i say nothing and pass|i tiptoe past the N|i creep past the N|i creep past the N in my socks|i tuck the N in and creep off|i hold my breath and pass the N|i pass the N a pillow|i creep past the N on all fours",
+		"i walk on glass|i go on tiptoe|i do not breathe|i hold my breath|i let the N sleep|i pass the N like weather|the N sleeps and i pass|i tread on nothing|i creep past the N|i pass and do not breathe|i go by without a word|i creep past the N and it dreams on|the N turns over and i wait|i pass so close i hear the N dream|i put each foot down like glass|i creep past the N and it says a name > i creep past the N and it says my name",
 	),
 	bite: cut(
-		"i say ow|the N has a nibble|i lose a sleeve|the N bites me|the N bites my leg > the N bites my other leg|the N eats my sandwich > the N eats my other sandwich > the N eats the paper bag|the N eats one of my boots > the N eats the other boot|the N eats my bus ticket|the N bites me and pulls a face|the N bites me to say hello",
+		"the N is quicker|the N bites to the bone|the N has my arm|the N gets my sleeve|the N bites and holds on|the N has teeth and i have legs|i give the N a sleeve to keep|the N lets go and i do not ask why|i get past the N but not all of me|the N takes a piece of my coat",
 	),
 	nip: cut(
-		"the N nips me|the N nips my toe|the N bites my heel|i hop over the N but the N nips me|the N goes for my ankles|the N eats a crumb off my knee",
+		"the N gets my heel|the N snaps at me|the N is small and means it|i jump the N and it jumps too|the N gets a taste of me|the N draws a little blood|the N has me by the bootlace",
 	),
 	singe: cut(
-		"i am toast|i smell burning|the N burns me|the N burns my hand|the N singes my eyebrows > the N cannot find my eyebrows|the N sets fire to my coat > the N sets fire to the same coat|the N toasts me on both sides|the N burns my toast and me",
+		"i smell burning|the N burns my sleeve off|the N burns my hand|the N leaves its mark on me|i pass the N too close|i go by the N with my coat alight|i smell burning and it is me|the N burns me and lights the way",
 	),
 	ring: cut(
-		"the N tells on me|the N rats on me|the N gives me away|the N tells the end where i am|the N shouts and the end looks up|the N shouts out my address|the N calls the end over",
+		"the N tells|the N tells on me|the N calls my name|the N gives me away|the N says where i am|the N tells the end everything|now the end knows where i am|the N shouts and the end looks up|the N has told the end my name",
 	),
 	pass: cut(
-		"we nod|we squeeze by|i squeeze past the N|i edge past the N|i go round the N with a cough|i nod and go round the N|we both step left > we both step right > we both step left again|+i lift my hat and pass|-i lift no hat and pass",
+		"neither looks|i edge past the N|i go round the N|neither of us looks|the N lets me by|we let each other be|the N has its own troubles|the N is running from it too|we pass like strangers|i nod to the N and it nods back|i do not ask the N anything|the N looks at me and thinks again",
 	),
 	warm: cut(
-		"the N only warms my W feet|i dry my socks on the N|i make tea on the N|i toast a bun on the N|the N is nice on my W knees",
+		"the N only warms my W hands|i hold my W hands to the N|for once the N is welcome|i stand by the N a second too long|the N is the first warm thing today",
 	),
 	tooth: cut(
-		"the N breaks a tooth on me|the N bites W and is sorry|i am too W for the N to chew",
+		"the N breaks a tooth on me|the N bites W and thinks again|the N finds out i am W|i am too W for the N",
 	),
 	share: cut(
-		"i share my lunch with the N > i share my last crust with the N|i have tea with the hungry N|the N cannot bite a W face",
+		"i give the N what i have|the N eats out of my hand|i feed the N and it lets me by|the N cannot bite a W face|i share the last of it with the N",
 	),
 	gone: cut(
-		"nothing is left of the N|i step over what is left|i sweep the N up|so much for the N",
+		"the N is not there now|nothing is left of the N|i step through what is left|the N is a mark on the road|so much for the N",
 	),
-	ash: cut("the N sets fire to my W coat|i go up in smoke by the N"),
-	mush: cut("the N soaks me and i am only W|i go soggy in the N"),
-	ice: cut("the N freezes me stiff"),
-	steam: cut("i let off steam with the N"),
+	ash: cut("the N sets my W coat alight|i burn like a page by the N"),
+	mush: cut("the N soaks me and i am only W|i come apart in the N"),
+	ice: cut("the N freezes me where i stand"),
+	steam: cut("i go by the N in my own steam"),
+};
+/**
+ * Lines that belong to one creature. Their histories are in the pictures: a
+ * samurai whose armour is a castle with people living in it, a ghost that is a
+ * front door, a harpy folded out of a letter.
+ */
+export const BY: Record<string, Partial<Record<string, string[]>>> = {
+	wolf: {
+		bite: cut("the N has wanted this all night|the N does what it is for"),
+		carry: cut("the N runs and i lie flat"),
+		climb: cut("i go up the N by the fur"),
+		tiptoe: cut("i pass the N and its ears move"),
+	},
+	demon: {
+		tiptoe: cut("i creep under its hand|the N smiles behind its mask"),
+		climb: cut("i climb the N by its rope|i climb the N and its mask slips"),
+		bite: cut("the N takes its mask off"),
+		carry: cut("the N takes off its mask for me"),
+	},
+	scarecrow: {
+		pass: cut(
+			"the N has moved since i looked|the N stands the wrong way round",
+		),
+		tiptoe: cut("the N was facing the other way"),
+		bite: cut("the N was not holding a stick"),
+		climb: cut("i climb the N and it leans to help"),
+	},
+	whale: {
+		climb: cut(
+			"i climb the N by its harpoons|i climb the N by the ropes of lost boats",
+		),
+		swim: cut("it rains under the N and i swim"),
+		carry: cut("one of the boats on the N has a seat"),
+		slide: cut("i slide off the N like rain"),
+	},
+	slime: {
+		swim: cut("i swim the N and pass somebody"),
+		step: cut("i step over the N and its helmet"),
+		climb: cut("there is somebody in the N and i wave"),
+		bite: cut("the N tries me for size"),
+	},
+	harpy: {
+		ring: cut("the N reads out my name|the N reads me aloud"),
+		through: cut("i read the N and wish i had not"),
+		climb: cut("i go up between its claws"),
+		carry: cut("i ride up on one wing"),
+		step: cut("i go under the wing and over the N"),
+	},
+	boar: {
+		ring: cut("the bell in the N will not stop"),
+		climb: cut("i climb the fence the N wears"),
+		bite: cut("the N comes through like a village"),
+		carry: cut("i ride the N by its garden gate"),
+	},
+	mech: {
+		ladder: cut("i climb the N by the ivy"),
+		ring: cut("the siren on the N still works"),
+		carry: cut("the N has new orders and i am them"),
+		tiptoe: cut("the N sleeps at its post"),
+		climb: cut("i go under the hammer and up"),
+		pass: cut("the N asks which side i am on"),
+	},
+	dragon: {
+		climb: cut("i take the stairs up its back|i run out through its jaw"),
+		tiptoe: cut("i cross the N as if it were land"),
+		singe: cut("somebody left the N lit"),
+		ring: cut("the pines on the N shake"),
+	},
+	lantern: {
+		singe: cut("the flame in the N leans at me"),
+		step: cut("i step over the N and my shadow jumps"),
+		pass: cut("the N watches me with its one flame"),
+	},
+	spider: {
+		nip: cut("the N puts a stitch in me"),
+		bite: cut("the N measures me for a coat"),
+		step: cut("i step over the N and its thread"),
+		climb: cut("i climb the N needle by needle"),
+	},
+	ghost: {
+		through: cut("i let myself in and out|the N holds its breath for me"),
+		pass: cut("the N keeps its door shut"),
+		carry: cut("the N leaves the door open for me"),
+	},
+	wisp: {
+		carry: cut("i follow the N and it is right"),
+		singe: cut("the N wants me to follow"),
+		step: cut("the N moves over to light my feet"),
+	},
+	shrine: {
+		climb: cut("i go up the N step by step"),
+		ring: cut("the bell in the N says where i am"),
+		tiptoe: cut("i pass the N with my head down"),
+		carry: cut("the N stands up with me on it"),
+	},
+	shark: {
+		bite: cut("the N comes up through the road"),
+		nip: cut("the N comes up through the road"),
+		step: cut("i jump the fin and keep running"),
+		pass: cut("the ground closes over the N"),
+	},
+	moon: {
+		slide: cut("i slide down the N between nails"),
+		climb: cut("i climb the N by its nails"),
+		pass: cut("the N is nearer than it should be"),
+	},
+	kite: {
+		through: cut("i go through the N and it sighs"),
+		carry: cut("the N takes me up on its string"),
+		pass: cut("i do not see who holds the N"),
+	},
+	hornet: {
+		nip: cut("the N goes in one sleeve and out"),
+		step: cut("i go over the N like a thrown knife"),
+		ring: cut("the N writes my name in the air"),
+	},
+	tree: {
+		carry: cut("the N has a key for me"),
+		climb: cut("i climb the N ring by ring"),
+		pass: cut("the N is minding a gate that is gone"),
+	},
+	train: {
+		ladder: cut("i board the N and get off again"),
+		climb: cut("i board the N and get off again"),
+		ring: cut("the N sounds its horn at me"),
+		carry: cut("nobody drives and nobody asks"),
+		singe: cut("the N does not stop here"),
+	},
+	samurai: {
+		ladder: cut("i go up the N roof by roof"),
+		climb: cut("i run up the blade"),
+		tiptoe: cut("the windows of the N stay dark"),
+		ring: cut("every window in the N lights up"),
+		carry: cut("the people in the N let me in"),
+		through: cut("i go through the N by the front door"),
+	},
+	river: {
+		swim: cut("there is a town under the N|i swim the N past a church clock"),
+		carry: cut("the N puts me down dry"),
+		slide: cut("i can see roofs under the N"),
+	},
+	yeti: {
+		carry: cut("the N holds me as if i might melt"),
+		pass: cut("the N is colder than it means to be"),
+		bite: cut("the N does not know its strength"),
+		slide: cut("the N holds out a hand and i slide"),
+	},
+	firefly: {
+		singe: cut("the N wants to start something"),
+		step: cut("the N looks up at me and glows"),
+		tiptoe: cut("the N dreams of a bigger fire"),
+	},
+};
+/** How I get past the end itself, once, on the last page. */
+export const LAST: Record<string, string[]> = {
+	step: cut("i step over it like any full stop|it fits under one foot"),
+	climb: cut("over the top of it i go|it is my last climb"),
+	ladder: cut("i climb out of it rivet by rivet"),
+	slide: cut("i cross before it shuts"),
+	swim: cut("i swim through it and come up"),
+	through: cut("i go in at its mouth and out|there is a door in it after all"),
+	carry: cut("it carries me out of itself|it sets me down past itself"),
+	tiptoe: cut("i let it sleep and turn the page|it dreams it has me"),
+	bite: cut("it bites and i am still talking|it gets everything but this"),
+	nip: cut("it bites and i am still talking"),
+	singe: cut("it burns and so do i and i go on"),
+	ring: cut("it says my name and i answer"),
+	pass: cut("neither of us stops|it moves over and i go by"),
+	warm: cut("it is warmer than i was told"),
+	tooth: cut("it breaks its teeth on me"),
+	share: cut("it takes my hand and lets go"),
+	ash: cut("it burns and so do i and i go on"),
+	mush: cut("i come apart and go on"),
+	ice: cut("it is cold and i go on"),
+	steam: cut("i lose it in the steam"),
+	gone: cut("there is nothing there|it is not there any more"),
 };
 /** The same, after "and": the short way. */
 export const SHORT: Record<string, string> = {
-	step: "i hop over it",
+	step: "i step over it",
 	climb: "i have to climb it",
 	ladder: "i climb its rungs",
 	slide: "i slide over it",
 	swim: "i have to swim it",
 	through: "i walk through it",
 	carry: "it carries me",
-	tiptoe: "i tiptoe past it",
+	tiptoe: "i creep past it",
 	bite: "it bites me",
-	nip: "it nips my toe",
+	nip: "it gets my heel",
 	singe: "it burns me",
 	ring: "it gives me away",
 	pass: "i edge past it",
 	warm: "it warms me",
 	tooth: "it bites iron",
-	share: "it shares my lunch",
-	gone: "that is that",
+	share: "it lets me by",
+	gone: "nothing is left",
 	ash: "i catch fire",
-	mush: "i go soggy",
+	mush: "i come apart",
 	ice: "i freeze",
 	steam: "i steam",
 };
 /** What rubbed off on me just now. */
-export const RUBBED = cut("and i come off W|and leaves me W");
+export const RUBBED = cut("and i come away W|and leaves me W");
 /** One thing does something to another. A did it, B had it done. */
 export const CHAIN: Record<string, string[]> = {
 	steam: cut(
-		"the B puts the A out|the A hisses at the B|the A boils the B dry",
+		"the B puts the A out|the A hisses at the B|the A boils the B away",
 	),
 	catch: cut(
 		"the A sets fire to the B|the B catches fire off the A|the A lights the B",
 	),
 	melt: cut("the A melts the B|the A thaws the B out"),
-	chill: cut("the A freezes the B|the B catches cold off the A"),
-	wake: cut("the A wakes the B|the B wakes up hungry|the A wakes the hungry B"),
-	shatter: cut("the A shatters the B|the A shouts the B to bits"),
-	calm: cut("the A calms the B|the A hugs the B|the A tells the B a story"),
+	chill: cut("the A freezes the B|the cold goes from the A to the B"),
+	wake: cut("the A wakes the B|the B opens its eyes|the A wakes the hungry B"),
+	shatter: cut("the A shatters the B|the A breaks the B with one note"),
+	calm: cut("the A calms the B|the A talks the B down"),
 	crack: cut(
 		"the A goes through the floor|the A falls through and is gone|the A leaves a hole in the B",
 	),
-	wave: cut("the A makes a wave|the A wets everybody"),
-	snow: cut("the A brings the snow down|the A shouts and down comes the snow"),
-	drift: cut("the B floats off|the B drifts away in its sleep"),
-	flees: cut("the B is off|the B cannot stand it here"),
-	glad: cut("the B likes it here|the B feels at home"),
-	eat: cut(
-		"the A eats the B|the A has the B for lunch|the A swallows the B whole",
-	),
+	wave: cut("the A makes a wave|the A sends a wave over us"),
+	snow: cut("the A brings the snow down|the A speaks and the snow comes down"),
+	drift: cut("the B drifts off|the B lets go of the ground"),
+	flees: cut("the B runs for it|the B cannot stay here"),
+	glad: cut("the B is at home here|the B stops looking for the door"),
+	eat: cut("the A eats the B|there was a B here|the A swallows the B whole"),
 };
 export const CHAIN_SELF: Record<string, string[]> = {
-	steam: cut("the A hisses and goes out|the A puts itself out"),
+	steam: cut("the A goes out|the A puts itself out"),
 	ice: cut(
-		"the A sets like iron|the A freezes right through|the A goes hard as nails|the A clinks|the A rings like a glass|the A could skate on itself|i can see myself in the A|the A opens as an ice rink",
+		"the A sets like iron|the A freezes right through|the A goes hard as a bell|i can see my face in the A|the A stops halfway through a breath|the A would ring if i touched it",
 	),
-	ash: cut("the A burns to ash|the A goes up in smoke"),
-	mush: cut("the A turns to mush|the A goes soggy"),
+	ash: cut("the A burns to ash|the A burns like a letter"),
+	mush: cut("the A comes apart|the A is pulp"),
 };
 /** Short enough to be the second half. */
 export const CHAIN_SHORT: Record<string, string> = {
@@ -187,7 +366,7 @@ export const CHAIN_SHORT: Record<string, string> = {
 	chill: "freezes the B",
 	ice: "it sets hard",
 	ash: "it burns to ash",
-	mush: "it turns to mush",
+	mush: "it comes apart",
 	wake: "wakes the B",
 	shatter: "shatters the B",
 	calm: "calms the B",
@@ -195,125 +374,125 @@ export const CHAIN_SHORT: Record<string, string> = {
 	crack: "falls through",
 	wave: "makes a wave",
 	snow: "brings the snow down",
-	drift: "off it floats",
-	flees: "off goes the B",
-	glad: "the B likes it here",
+	drift: "off it drifts",
+	flees: "the B runs",
+	glad: "the B is at home",
 };
 /** I say a word of something I have left behind: how it will hold the end. */
 export const HOLD: Record<Pole, string[]> = {
 	"size+": cut(
-		"the end is stuck|the end says excuse me|the N blocks the end|the end walks into the N|the end asks the N to move|the end eats the N in slices|the end meets the N head on",
+		"the end is stuck|the N holds the end up|the end walks into the N|the end has to eat the N in pieces|the end asks the N to move",
 	),
 	"size-": cut(
-		"the N is only a crumb|the N goes in one bite|the end eats the N by mistake|the end swallows the N like a pill|the end never sees the N|the end asks if that was lunch",
+		"the N is one bite|the end does not even chew|the end never notices the N|the end swallows the N like a pill",
 	),
 	"heat+": cut(
-		"the end says ouch|the N burns the end|the end burns its tongue|the end has to blow on the N|the end sends out for water",
+		"the end is burnt|the N burns the end|the end burns its mouth|the N burns and the end waits",
 	),
 	"heat-": cut(
-		"the end gets brain freeze|the end licks the N and sticks|the N gives the end toothache|the end sucks the N like a sweet",
+		"the N numbs the end|the end freezes to the N|the N goes down like a stone|the N gives the end toothache",
 	),
 	"water+": cut(
-		"the end drinks the N|the end drinks the N in one go|the end asks for a straw|the end has the N as soup",
+		"the N goes down|the N goes down easily|the end drinks the N|the end drinks the N in one go",
 	),
 	"water-": cut(
-		"the N is all crumbs|the end chokes on the N|the end chews and chews|the end asks for butter",
+		"the end chokes|the end chokes on the N|the N is dust in its mouth|the end has to stop and cough",
 	),
 	"noise+": cut(
-		"they have a row|the N shouts at the end|the end shouts back|the end covers its ears|the end has a word with the N",
+		"they have words|the N shouts at the end|the end shouts back|the N and the end have words|the N warns everyone but me",
 	),
 	"noise-": cut(
-		"the N gets eaten in bed|the N snores inside the end|the N sleeps through being eaten|the end eats the N on tiptoe",
+		"the N sleeps on|the N never wakes up|the N sleeps through its own end|nobody wakes the N in time",
 	),
 	"heart+": cut(
-		"the N waves the end by|the N lets the end by|the N holds the door for the end|the N offers the end some cake|the N says after you",
+		"the N lets the end by|the N holds the door for the end|the N is kind to the end too",
 	),
 	"heart-": cut(
-		"the N bites back|the N bites the end|the N bites the end on the nose|the end meets its match|the N asks the end to lunch",
+		"the N bites back|the N bites the end|the N goes for its hand|the end meets something like itself",
 	),
 	"body+": cut(
-		"the N takes ages to chew|the end breaks a tooth|the end breaks a tooth on the N|the end sends the N back|the end goes to the dentist > the end goes back to the dentist > the end sells the dentist a tooth",
+		"iron is not food|the end breaks a tooth|the end breaks a tooth on the N|the end is still chewing the N",
 	),
 	"body-": cut(
-		"the N tears|the N folds|the end reads the N and eats it|the end eats the N like toast|the end screws the N up",
+		"the N tears|the N tears from end to end|the end reads the N and eats it|the end turns the N like a page",
 	),
 };
 /** The same, once the player knows that the end wears what it ate. */
 export const RUBS: Record<Pole, string[]> = {
 	"size+": cut(
-		"the end swells|the end is stuck|the N blocks the end|the end eats the N and swells|the end lets out its belt > the end needs a new belt|the end eats the N in slices",
+		"the end puts on weight|the end grows on it|the end is stuck|the N blocks the end|the end eats the N and grows|the end needs more road now",
 	),
 	"size-": cut(
-		"the end shrinks|the end eats the N and shrinks|the N makes the end tiny|the end is no bigger than lunch",
+		"the end is smaller now|the end is less of an end|the N makes the end small|the end eats the N and shrinks|for once i look down on the end",
 	),
 	"heat+": cut(
-		"the end heats up|the end gets heartburn|the N lights the end|the end eats the N and hurries|the end catches fire",
+		"the end gets warm|the end catches fire|the N lights the end|the end eats the N and hurries|the end comes on burning",
 	),
 	"heat-": cut(
-		"the end shivers|the end gets cold feet > the end asks for warmer socks|the N chills the end|the end eats the N and goes blue",
+		"the end goes cold|the end shivers|the end has to go slowly|the end eats the N and goes blue|the cold gets into the end",
 	),
 	"water+": cut(
-		"the end drips|the end drinks the N and drips|the N soaks the end|the end needs a towel",
+		"the end is soaked|the end drips|the N soaks the end|the end is full of the N|the end drinks the N and drips",
 	),
 	"water-": cut(
-		"the end coughs|the end gets a dry throat|the N makes the end cough|the end coughs up dust",
+		"the end chokes|the end coughs|the end dries out|the end eats the N and coughs|the end has only dust for a voice",
 	),
 	"noise+": cut(
-		"the end burps|the end hums the N|the end eats the N and yells|the end gets the hiccups",
+		"the end hums|the end roars|the end finds its voice|the end now sounds like the N|the end eats the N and roars|i hear the N inside the end",
 	),
 	"noise-": cut(
-		"the end yawns|the end needs a nap > the end needs a longer nap|the end nods off over the N|the end eats the N and yawns",
+		"the end slows to a doze|the end nods|the end loses the thread|the N puts the end to sleep|the end eats the N and nods",
 	),
 	"heart+": cut(
-		"the end says sorry|the end eats the N and is sorry|the end writes the N a card|the end goes soft|the end hands out biscuits",
+		"the end lowers its hand|the end says sorry|the end eats the N and is sorry|the end asks me if i am tired|the end goes quiet and kind",
 	),
 	"heart-": cut(
-		"the N bites back|the end drools|the N bites the end|the end wants seconds > the end wants thirds|the end eats the N and looks at me",
+		"the end licks its hand|the end wants more|the N bites back|the end is still hungry|the end eats the N and looks at me|the end has a taste for it now",
 	),
 	"body+": cut(
-		"the end needs oil|the end sticks to a magnet|the end sinks in a little|the end eats the N and clanks|the N turns the end to iron|the end starts to rust|the end clanks",
+		"the end clanks|the end sinks a little|the N turns the end to iron|the end eats the N and clanks|the road bends under the end",
 	),
 	"body-": cut(
-		"the end flaps|the end eats the N and flaps|the N turns the end to paper|the end goes thin|the end folds in the wind",
+		"the end goes thin|i can see through the end|the N turns the end to paper|the wind gets hold of the end",
 	),
 };
 /** What a word does to the end. */
 export const END: Record<Pole, string[]> = {
 	"size+": cut(
-		"the end needs a wider road|the end fills the sky|the end ducks under the clouds|the end blocks out the sun|-the end is too big for my hat",
+		"the end is weather now|the end fills the sky|the end covers the sun|the end has no edges now|the end is all there is behind me|-the end is too big to wear my H",
 	),
 	"size-": cut(
-		"the end squeaks|the end takes tiny steps|the end trips on twigs|the end falls in a footprint|the end climbs a pebble to look for me|-the end gets lost in my hat",
+		"the end is knee high|the end is a dot|the end has to hurry|the end falls in my footprint|the end is down there somewhere|the end is no bigger than a full stop|the end has to run to keep up|-the end drags my H behind it",
 	),
 	"heat+": cut(
-		"the end comes on faster|the end steams along|the end speeds up|the end runs for the sea and i am on the way|the end comes on like a rash|-the end sets fire to my hat",
+		"the end picks up speed|the end runs|the end comes faster|the end breaks into a run|i can feel the end on my back|the end lights the road for us both|the end comes on like daylight|-the end sets fire to my H",
 	),
 	"heat-": cut(
-		"the end dawdles|the end slows down|the end stops to find a glove > the end stops to find the other glove|the end stamps its feet|-the end pulls my hat down over its ears",
+		"the end takes its time|the end slows|the end slows down|the end comes on in pieces|i hear the end crack as it walks|the end stops to blow on its hands|the end stops between two steps|-the end breathes on my H and wipes it",
 	),
 	"water+": cut(
-		"the end drips|the end squelches|the end leaves puddles|the end squelches after me|-the end wrings out my hat",
+		"the end leaks|the end wades|the end wades after me|the end is all rain now|the end leaves the road wet|i can hear the end dripping|-the end wrings out what it took",
 	),
 	"water-": cut(
-		"the end coughs|the end has to cough|the end stops for a drink > the end stops for another drink|the end croaks my name",
+		"the end has dust in it|the end coughs|the end stops to cough|the end croaks my name|the end has to stop and cough|the end leaves a trail of dust",
 	),
 	"noise+": cut(
-		"the end sings|the end sings the wrong words > the end sings the second verse|the end shouts my name|the end hums as it runs|-the end sings about my hat",
+		"the end howls|the end roars|the end says my name|the end clears its throat|the end reads out the last page|the end shouts what it will do|-the end tells everyone about my H",
 	),
 	"noise-": cut(
-		"the end nods off|the end yawns|the end sleepwalks after me|the end snores in step|-the end pulls my hat over its eyes",
+		"the end nods|the end dreams|the end dreams of me|the end shuts one eye|the end walks in its sleep|the end follows me in its dream|the end is quiet and that is worse|-the end sleeps on my H",
 	),
 	"heart+": cut(
-		"the end waves|the end waits for me|the end slows down to wave|the end picks me a flower > the end picks me another flower|the end asks how i am|-the end says sorry about my hat|-the end tips my hat to me",
+		"the end smiles|the end waits|the end waits for me|the end says please|the end wishes me well|the end lifts one hand|the end says take your time|the end asks me if i am tired|the end says it is nothing personal|the end says it only wants to help|-the end is sorry about my H",
 	),
 	"heart-": cut(
-		"the end drools|the end runs at me|the end ties on a napkin|the end smells my sandwich|the end licks its lips|-the end starts to eat my hat",
+		"the end drools ink|the end runs at me|the end opens wider|the end has stopped being polite|the end wants me and nothing else|the end is done with waiting|-the end is done with my H",
 	),
 	"body+": cut(
-		"the end clanks|the end rings like a till|the end clanks after me|the end walks through a wall|the end shakes the road",
+		"the end shakes the road|the end rings as it comes|the end comes through the wall|the road bends under the end|the end is iron and in no hurry",
 	),
 	"body-": cut(
-		"the end flaps|the end gets caught in a gate|the end flaps about|the end snags on a hedge|the end blows off the road|-the end chases my hat in the wind",
+		"the end tears on the wire|the wind takes the end back a mile|the end folds itself to follow me|-the end chases my H in the wind",
 	),
 };
 /**
@@ -321,52 +500,54 @@ export const END: Record<Pole, string[]> = {
  * can do to it.
  */
 export const END_REACTS: Record<string, string[]> = {
-	ash: cut("the end goes up in smoke|the end burns down and starts over"),
-	mush: cut("the end falls apart and sulks|the end goes soggy and stops"),
-	ice: cut("the end freezes in mid step|the end freezes solid"),
-	steam: cut("the end hisses and stops|the end boils over and stops"),
+	ash: cut("the end goes up in smoke|the end burns down and starts again"),
+	mush: cut("the end falls apart|the end has to pull itself together"),
+	ice: cut("the end freezes solid|the end stops in mid step"),
+	steam: cut("the end hisses and stops|i lose the end in the steam"),
 };
 export const ME_REACTS: Record<string, string[]> = {
-	ash: cut("i go up in smoke|my coat goes up in smoke"),
-	mush: cut("i go soggy|i fall apart and dry off"),
-	ice: cut("i freeze in my wet coat"),
-	steam: cut("i hiss like hot soup|i let off steam and feel better"),
+	ash: cut("i burn for a while|my coat goes up in smoke"),
+	mush: cut("i come apart|i come apart and keep going"),
+	ice: cut("i set hard where i stand"),
+	steam: cut("i hiss and keep going|i walk out of my own steam"),
 };
 /** What a word does to me. */
 export const ME: Record<Pole, string[]> = {
 	"size+": cut(
-		"i block the view|i bump into clouds|i duck under the moon|i can see next week|birds sit on me|+birds nest in my hat",
+		"i am too tall for this|i block the sun|i block out the light|i duck under the wires|birds go round me|i can see tomorrow from here|i step over a wood",
 	),
 	"size-": cut(
-		"i squeak|i trip on a crumb|i need a ladder for a pebble|the grass is a forest|i shout and nobody hears|+i could sleep in my hat",
+		"i am knee high|i shout and nobody hears|a pebble is a hill now|the grass closes over me",
 	),
 	"heat+": cut(
-		"i crackle|i glow a bit|moths follow me > more moths follow me|i smoke a little|i light my own way|i go well with cheese",
+		"i give off light|i smoke a little|i light my own way|i leave burnt footprints|moths follow me > only one moth follows me|i smoke a little and run on",
 	),
 	"heat-": cut(
-		"i shiver|my nose falls asleep|my teeth chatter in tune|i grow an icicle > i grow a second icicle|i cannot feel my aunt",
+		"i go blue|i cannot feel my hands|my teeth keep time|my breath stays where i left it",
 	),
 	"water+": cut(
-		"i drip|i leave puddles|i squelch|i drip on everybody|a fish swims out of my sleeve",
+		"i run like paint|i am all rain|i leave a wet road|i am mostly rain",
 	),
 	"water-": cut(
-		"i creak|i creak like a gate|i crumble a little|i cough up dust",
+		"i shed dust|i would burn well|my knees creak|my voice is mostly dust",
 	),
 	"noise+": cut(
-		"i sing|i shout my own name|i sing and dogs join in|i can hear myself think|windows open to look",
+		"i echo|i am heard|i shout my own name|lights go on as i pass|the whole road knows i am here",
 	),
 	"noise-": cut(
-		"i snore|i dream that i am typing > i dream that i am still typing|i snore as i go|my feet go on without me",
+		"i dream i run|i dream i am running|i run with my eyes shut|my feet go on without me",
 	),
 	"heart+": cut(
-		"i pat a gate|i forgive a puddle|i say sorry to a hedge > i say sorry to the same hedge|i wave at the trees|i write to my aunt at last",
+		"i let it go|i wave back|i forgive the road|i nearly wait for the end|i hold a gate for the end|i leave the gate open behind me",
 	),
 	"heart-": cut(
-		"i drool|i eye a hedge|i eat my words|i eat my map > i eat my ticket|i look at my sandwich",
+		"i bite my tongue|i eat the map|i eat my own words|i could eat the road|i look at everything twice",
 	),
-	"body+": cut("i clank|i clank as i go|i ring when i sneeze|i rust a little"),
+	"body+": cut(
+		"the road dents|i ring at every step|rust is a problem for later",
+	),
 	"body-": cut(
-		"i flap|i crease|i flap in the wind|i hold on to my corners|the wind folds me in half|i write a list on my arm",
+		"i fold in the wind|i keep out of the rain|i can be read from behind",
 	),
 };
 /**
@@ -375,146 +556,161 @@ export const ME: Record<Pole, string[]> = {
  */
 export const SHOW: Record<Pole, string[]> = {
 	"size+": cut(
-		"the N blocks the view|the N fills the road|the N hides the sun|the N gets as big as a town",
+		"the N leaves no room|the N shuts out the day|the N fills the road|the N blocks the sky|the N puts out the sun|the N is weather now",
 	),
 	"size-": cut(
-		"the N squeaks|the N would fit in a teacup|i nearly lose the N|the N shrinks to a dot",
+		"the N is a dot|the N has to look up|i nearly lose the N|the N would fit in my hand|the N is a dot on the road",
 	),
 	"heat+": cut(
-		"the N glows|the N crackles|the N lights the road|the N goes up like a bonfire",
+		"the N catches light|the N glows|the N lights my face|the N gives off light|the N lights the road|the N burns and does not mind",
 	),
 	"heat-": cut(
-		"the N shivers|the N grows icicles|the N goes blue|the N cannot feel its feet",
+		"the N stiffens|the N goes blue|the N goes white and still|the N stops in mid step|the N creaks with cold",
 	),
 	"water+": cut(
-		"the N squelches|the N drips|the N springs a leak|the N makes a puddle",
+		"the N is soaked|the N leaks|the N runs at the edges|the N has its own rain",
 	),
 	"water-": cut(
-		"the N cracks a little|the N creaks|the N puffs out dust|the N asks for a drink",
+		"the N creaks|the N cracks|the N sheds dust|the N would go up like a match",
 	),
 	"noise+": cut(
-		"the N hums|the N starts to sing|the N shouts good morning|the N breaks a window",
+		"the N speaks up|the N shouts|the N clears its throat|the N breaks a window|the N raises its voice|they can hear the N for miles",
 	),
 	"noise-": cut(
-		"the N yawns|the N snores|the N lies down|the N mutters in its sleep",
+		"the N lies down|the N lies down where it is|the N forgets me|the N says something in its sleep",
 	),
 	"heart+": cut(
-		"the N waves|the N smiles at me|the N asks after my aunt|the N says sorry to everyone",
+		"the N lets me near|the N moves over for me|the N thinks of somebody|the N makes room|the N lowers its head|the N looks sorry for me",
 	),
 	"heart-": cut(
-		"the N drools|the N licks its lips|the N asks what is in my bag|the N looks at my sandwich",
+		"the N wants me|the N sees me|the N counts my legs|the N has seen me|the N shows its teeth|the N stops blinking",
 	),
 	"body+": cut(
-		"the N clanks|the N clangs|the N grows rivets|the N rings when i knock",
+		"the N puts on weight|the N shuts like a gate|the N grows rivets|the N rings when it moves",
 	),
 	"body-": cut(
-		"the N flaps|the N rustles|the N turns a page|the N folds itself in half",
+		"the N tears a little|the N has writing on it|the light comes through the N",
 	),
 };
 /** One word for everybody. */
 export const ALL: Record<Pole, string[]> = {
-	"size+": cut("it gets crowded"),
-	"size-": cut("the grass is a forest"),
-	"heat+": cut("nobody needs a coat"),
-	"heat-": cut("we clink when we wave"),
-	"water+": cut("we all want a towel"),
-	"water-": cut("we all want a drink"),
+	"size+": cut("there is no room for us all"),
+	"size-": cut("the grass closes over us"),
+	"heat+": cut("nobody needs a light"),
+	"heat-": cut("nobody can feel their hands"),
+	"water+": cut("nobody here is dry"),
+	"water-": cut("any spark would do for us"),
 	"noise+": cut("nobody hears a thing"),
 	"noise-": cut("the road goes quiet"),
-	"heart+": cut("we all shake hands"),
+	"heart+": cut("nobody wants to go first"),
 	"heart-": cut("we all look at each other"),
-	"body+": cut("we sound like a kitchen"),
+	"body+": cut("we sound like a war"),
 	"body-": cut("we all fear the wind"),
 };
 /** One word for two of them. */
 export const BOTH: Record<Pole, string[]> = {
-	"size+": cut("they fight for the sky|there is no room for me"),
-	"size-": cut("i put them in my pocket|i need my glasses"),
-	"heat+": cut("they light the road|they crackle in turn"),
-	"heat-": cut("they stick together|they both go blue"),
-	"water+": cut("they share a puddle|they both drip"),
-	"water-": cut("they both creak|they share a cough"),
-	"noise+": cut("they sing in two keys|they have a sing off"),
-	"noise-": cut("they snore in turn|they share a pillow"),
-	"heart+": cut("they say after you|they both smile at me"),
-	"heart-": cut("they toss a coin for me|they both look at me"),
-	"body+": cut("they clang like bells|they both grow rivets"),
+	"size+": cut("they fight over the sky|there is no room for me"),
+	"size-": cut("i nearly lose them both|i could pocket the pair"),
+	"heat+": cut("they light the road|they burn in turn"),
+	"heat-": cut("they freeze to each other|they both go blue"),
+	"water+": cut("they run into each other|they both drip"),
+	"water-": cut("they both creak|one spark would do it"),
+	"noise+": cut("they shout each other down|i cannot hear myself run"),
+	"noise-": cut("they breathe in turn|they sleep back to back"),
+	"heart+": cut("they both make room|they say after you"),
+	"heart-": cut("they look at each other|they both look at me"),
+	"body+": cut("they ring like two bells|they both grow rivets"),
 	"body-": cut("they rustle like a letter|they both flap"),
 };
 /** The hill is a whale, and I am standing on it. */
 export const HILL: Record<Pole, string[]> = {
 	"size+": cut(
-		"i can see my aunt from here|i can see the sea|the hill goes up and i go too",
+		"the hill goes up and i go too|i can see the last page from here",
 	),
-	"size-": cut(
-		"it is more of a step|the hill sinks like a cushion|the hill is more of a bump",
-	),
-	"heat+": cut(
-		"i hop from foot to foot|the hill smokes|my boots melt a little",
-	),
-	"heat-": cut("i skid|it snows on us both|i lose my footing"),
-	"water+": cut(
-		"i sink to my knees|the hill squirts water at the sky|the grass goes soggy",
-	),
-	"water-": cut(
-		"it crumbles a little|the hill cracks like old bread|the grass goes brown",
-	),
-	"noise+": cut(
-		"i feel it in my teeth|the hill booms and my knees shake|the hill sings one low note",
-	),
-	"noise-": cut(
-		"it rolls over in bed|the hill snores under my boots|the hill sighs in its sleep",
-	),
-	"heart+": cut("it likes my boots|the hill wags its tail|the hill hums"),
-	"heart-": cut(
-		"i walk a little faster|the hill opens one eye|the hill rumbles like a stomach",
-	),
-	"body+": cut(
-		"it needs a tin opener|the hill clangs when i stamp|my boots ring",
-	),
-	"body-": cut(
-		"i write my name on it|the hill rustles|the hill crackles under me",
-	),
+	"size-": cut("the hill sinks under me|the hill is more of a step"),
+	"heat+": cut("the hill smokes|my boots begin to smoke"),
+	"heat-": cut("i lose my footing|it snows on this hill only"),
+	"water+": cut("i sink to my knees|the hill has a tide"),
+	"water-": cut("the hill cracks|the grass dies under my feet"),
+	"noise+": cut("i feel it in my teeth|the hill booms and birds go up"),
+	"noise-": cut("the hill sighs in its sleep|the hill breathes slower"),
+	"heart+": cut("the hill holds still for me|the hill knows i am here"),
+	"heart-": cut("i walk a little faster|the hill looks at my feet"),
+	"body+": cut("my boots ring|the hill rings like a hull"),
+	"body-": cut("the hill rustles|i nearly put a foot through it"),
 };
 /** What I said of the editor is crossed out. Always after "but". */
 export const CROSSED = cut(
-	"the N crosses that out|the N says no|the N tuts|the N has a query|the N says see above|the N writes no in the margin|the N would put it differently|the N sighs and rubs that out",
+	"the N strikes that out|the N says no|the N has a note|the N cuts that|the N wants it shorter|the N writes see me|the N doubts that|the N has seen better",
 );
 
 /** After "where". */
 export const LAW: Record<string, string[]> = {
 	library: cut(
-		"everything is paper|the bricks are paper|even the tea is paper",
+		"everything is paper|even the floor is paper|somebody has moved my page",
 	),
-	harbour: cut("everything is wet|the dust is damp|everybody has wet feet"),
-	winter: cut("everything is frozen|the smoke has frozen|even the soup is ice"),
-	nursery: cut("everything is asleep|the clock is asleep|nothing is awake yet"),
-	circus: cut(
-		"everything is hungry|nobody has had lunch|the cakes are nervous",
+	harbour: cut(
+		"everything is wet|even the dust is wet|the tide is where i left it",
 	),
-	valley: cut("words echo|every word goes on a bit"),
+	winter: cut(
+		"everything is frozen|even the smoke has stopped|the birds are still in the air|it is still the same second",
+	),
+	nursery: cut(
+		"everything is asleep|nothing has woken in years|something turns over",
+	),
+	circus: cut("everything is hungry|nobody has been fed|my seat is still warm"),
+	valley: cut(
+		"words echo|everything is said twice|my last words are still here",
+	),
 	last: cut(
-		"there is only one page left|the page is nearly over|this page has no number",
+		"there is only one page left|there is no more road after this|the light goes out",
 	),
-	mirror: cut("words come true backwards|yes means no"),
+	mirror: cut("words come true backwards|yes means no|i have already left"),
 };
-/** Where I have got to: the way in, and what is true there. */
-export const INTO: Record<string, string[]> = {
-	up: cut("up in the N W|high in the N W"),
-	down: cut("down in the N W|deep in the N W"),
-	side: cut("over in the N W|off in the N W"),
-	on: cut("in the N W|on in the N W"),
-	back: cut("back in the N W"),
+/**
+ * Where I have got to, the first time: its name, and what it is like to be in
+ * it. After "and".
+ */
+export const ARRIVE: Record<string, string[]> = {
+	field: cut(
+		"the field hides nobody|in the field nothing hides|the field is mostly wire and sky|the field lets everyone see me",
+	),
+	library: cut(
+		"the library is all paper|the library folds under me|in the library even stone tears|the library turns a page on me",
+	),
+	harbour: cut(
+		"the harbour is wet to the bone|the sea stands up in the harbour|in the harbour nobody is dry|the harbour has let the sea in",
+	),
+	winter: cut(
+		"winter stops in mid air|in winter even fire is frozen|the winter holds its breath|it has been winter for one second",
+	),
+	nursery: cut(
+		"the nursery is all asleep|the nursery breathes|the nursery breathes in and out|in the nursery nobody is awake|the nursery turns over once",
+	),
+	circus: cut(
+		"the circus has not been fed|the circus is a mouth|the circus smiles at me|the circus shuts like a mouth|the circus would love to have me|in the circus the seats have teeth",
+	),
+	valley: cut(
+		"the valley says it after me|the valley has my voice|in the valley i am said twice|the valley answers before i ask",
+	),
+	mirror: cut(
+		"the mirror means the opposite|in the mirror yes means no|the mirror takes me the wrong way|the mirror has me back to front",
+	),
 };
-export const THERE: Record<string, string> = {
-	field: "nothing is up",
-	library: "all is paper",
-	harbour: "all is wet",
-	winter: "all is frozen",
-	nursery: "all is asleep",
-	circus: "all are hungry",
-	valley: "words echo",
-	mirror: "yes means no",
+/**
+ * For the card as I come to a place, under its name: what it does, in one line.
+ * Not typed, and no full stop at its end: that is who hunts me.
+ */
+export const CARDS: Record<string, string> = {
+	field: "nothing here is written yet",
+	library: "all of it is paper. so is whatever follows you in",
+	harbour: "the sea stood up. nobody leaves dry",
+	winter: "it stopped in the middle of a second",
+	nursery: "it is asleep. type softly",
+	circus: "it has not been fed",
+	valley: "whatever you say here, you say twice",
+	mirror: "it takes you to mean the opposite",
+	last: "there is nothing after this",
 };
 /**
  * Setting off, or going another way than I was because the thing under me is
@@ -522,59 +718,59 @@ export const THERE: Record<string, string> = {
  */
 export const OFF: Record<string, string[]> = {
 	through: cut(
-		"down i go in the dark|it is warm and it smells|i mind the teeth",
+		"down i go in the dark|it is warm and it breathes|i count the teeth going in",
 	),
 	short: cut(
-		"nobody sees me go|i am out the other side|it is quicker by keyhole",
+		"nobody sees me go|i am through before the light|doors were never the problem",
 	),
 	close: cut(
-		"it looks everywhere but here|i hold my breath and it goes by|it steps right over me",
+		"it looks everywhere but here|it goes by and i smell ink|i stand where it is looking from",
 	),
 	secret: cut(
-		"there is a door in the dark|it is only me and the light|nobody has been here for years",
+		"there is a door in the dark|somebody left a light for me|nobody has been here for years",
 	),
 	run: cut(
-		"on i go|off i trot|i take the flat bit|i jog on with a stitch|my feet know this one|i walk on and whistle|it is only road again|i go on as if nothing was",
+		"i run for it|i get my breath|i lean into it|there is road left|i do not look round|the road holds|i keep to the road|nothing hurts yet|i run as if it helped|there is only road again|my legs remember this|i pass my own footprints|i run because it is running|i run the way water does|nobody tells me to stop",
 	),
 	leap: cut(
-		"i hop from bit to bit|it is mostly gaps|the road comes in pieces|i mind the gaps",
+		"i jump the gaps|i take a run at it|the road is in pieces|i jump what is missing|i take the gaps at speed|i jump and the road catches up|there is less road than air|the road falls away behind me",
 	),
 	climb: cut(
-		"up i go|up and up i go|i go up by the ears|i go up hand over hand|it is all uphill",
+		"i start to climb|up i go|i go up by the cracks|hand over hand i go up|i go up and so does the wind|the only way out is up",
 	),
 	dive: cut(
-		"down i go|i fall and quite like it|i go down head first|i fall past my own hat|it is a long way down",
+		"i let go|i let go of the road|i fall on purpose|the letters come up to meet me|i fall and there is time to think",
 	),
 	slide: cut(
-		"whee|down i slide|i cannot stop|i go down on my coat|my feet go first",
+		"down i go|i sit and slide|i let the slope do the work|the ground lets go of me|down i go on my back",
 	),
 	swing: cut(
-		"i swing for it|i hang on by one hand|i swing like a bell|my hat stays and i swing",
+		"i hang on by one hand|i swing out over nothing|the road hangs and so do i|i let my weight decide",
 	),
 	ride: cut(
-		"it knows the way|up on its back i get|off we trot|we take turns to steer",
+		"i hold tight|i climb on|i get on|i hold on|it knows the way|it runs and i hold on|one of us knows the way|i get on and it lets me",
 	),
 	swim: cut(
-		"i hold my nose|in i go up to the hat|blub says i|i swim with my boots on",
+		"i dive under|i go under|the cold takes my breath|the water closes over me|i open my eyes down there",
 	),
 	glide: cut(
-		"i float off|the wind has opinions|off i drift|i hold on by one corner",
+		"the air takes me|the wind has me|i let go of the ground|i weigh almost nothing|off i drift",
 	),
-	break: cut("i roll up my sleeves|i spit on my hands|in the way is a wall"),
+	break: cut("i do not slow down|in the way is a wall"),
 	turn: cut(
-		"back i go|i pass myself coming|i turn on my heel|i go back for a look",
+		"back i go|i run at it|it did not expect that|i pass myself coming",
 	),
 };
 /** What the hard word did, either way. W is the word. */
 export const WALLED = cut(
-	"nobody wants the W back|it was a good W|in i go with bits of W|the W will never be the same|so much for the W|i bow and hide the W",
+	"the wall goes first|the W gets through|nothing is left but the W|the W holds and the wall does not|the wall has a W in it now|nobody will want the W back",
 );
 /**
  * Hard to type and worth it. No two alike in the first letter are ever offered
  * together.
  */
 export const WALLS = cut(
-	"sledgehammer|wheelbarrow|encyclopedia|accordion|trombone|umbrella|rhinoceros|blancmange|cucumber|dictionary|flamingo|xylophone|kangaroo|lawnmower|pineapple|harmonica|jellyfish|marshmallow|grandfather|typewriter|nightingale|octopus|vegetable|yardstick|zookeeper|quarterback|mackerel|haddock",
+	"sledgehammer|locomotive|battleship|cannonball|thunderclap|gravestone|juggernaut|guillotine|trebuchet|meteorite|cathedral|hurricane|landslide|rhinoceros|gravedigger|typewriter|grandmother|lighthouse|bulldozer|chandelier|harpsichord|blacksmith|motorcycle|tombstone|dictionary|wheelbarrow|xylophone|jackhammer",
 );
 /**
  * On a glide a line opens with a short word or a long one. Either means the
@@ -585,7 +781,7 @@ export const PAIRS: [string, string][] = [
 	["and", "furthermore"],
 	["then", "eventually"],
 	["now", "meanwhile"],
-	["oh", "unfortunately"],
+	["still", "regardless"],
 	["so", "accordingly"],
 	["and", "nevertheless"],
 	["then", "unexpectedly"],
@@ -596,7 +792,7 @@ export const PAIRS: [string, string][] = [
 export const THREES: string[][] = [
 	["so", "later", "eventually"],
 	["and", "still", "unexpectedly"],
-	["oh", "again", "consequently"],
+	["once", "again", "consequently"],
 	["now", "later", "furthermore"],
 	["then", "meanwhile", "unfortunately"],
 	["so", "again", "nevertheless"],
@@ -604,52 +800,40 @@ export const THREES: string[][] = [
 ];
 /** A word for the place itself. */
 export const GROUND: Record<Pole, string[]> = {
-	"size+": cut(
-		"the N goes on for miles|i need a bigger map|the N has a hill in it now",
-	),
-	"size-": cut(
-		"the N fits on a tray|i cross the N in one step|i nearly step on the N",
-	),
-	"heat+": cut(
-		"the N is on fire|the N crackles at both ends|nobody needs a coat",
-	),
-	"heat-": cut(
-		"the N freezes over|icicles grow all over the N|the N gets out its skates",
-	),
-	"water+": cut("the N fills up|the N is up to my knees|the N springs a leak"),
-	"water-": cut("the N dries out|the N goes to dust|the N cracks like a plate"),
-	"noise+": cut("the N sings|the whole N shouts|the N wakes the neighbours"),
-	"noise-": cut("the N nods off|the whole N snores|the N goes quiet"),
-	"heart+": cut(
-		"the N gives me a biscuit|the N is glad i came|everyone in the N waves",
-	),
-	"heart-": cut(
-		"the N licks its lips|the N looks at my sandwich|the N has teeth",
-	),
-	"body+": cut("the N clangs|the N turns to iron|i ring when i walk on the N"),
-	"body-": cut("the N rustles|i put my foot through the N|the N folds in half"),
+	"size+": cut("the map gives up|the N has no far side now"),
+	"size-": cut("i cross the N in one step|the N would fit in a drawer"),
+	"heat+": cut("the N is on fire|the N burns at both ends"),
+	"heat-": cut("the N freezes over|the N stops in mid breath"),
+	"water+": cut("the N fills up|the N is up to my knees"),
+	"water-": cut("the N dries out|the N cracks like a plate"),
+	"noise+": cut("the N shouts it back|the whole N wakes up"),
+	"noise-": cut("the N goes quiet|the N holds its breath"),
+	"heart+": cut("the N lets me by|the N takes my side"),
+	"heart-": cut("the N has teeth|the N turns on us all"),
+	"body+": cut("the N turns to iron|my steps ring in the N"),
+	"body-": cut("the N rustles|my foot goes through the N|the N folds in half"),
 };
 /**
  * After "because". Not a manual: the road shows how it is done, and this is why
  * anyone would.
  */
 export const LEARNT: Record<UpId, string[]> = {
-	not: cut("it is not wednesday|nobody said not to"),
-	again: cut("because|i may"),
-	both: cut("the next one is shy|two is company"),
-	pocket: cut("i have a pocket|it is still warm"),
-	clean: cut("my hands are clean|three is a mean number"),
-	long: cut("the end reads slowly|the end looks them up"),
-	me: cut("i felt left out|i am here too"),
-	small: cut("they are small|one is never enough"),
-	stay: cut("words wear off|i never do"),
-	alike: cut("demons do burn better|wet whales weigh more"),
-	borrow: cut("i always give them back|a lantern has some spare"),
+	not: cut("no is also a word|some things are not"),
+	again: cut("it did not hear me|once is not enough"),
+	both: cut("nobody else will|the next one is shy"),
+	pocket: cut("it is still warm|i may need it again"),
+	clean: cut("my hands are steady|i have earned it"),
+	long: cut("the end reads slowly|the end reads every letter"),
+	me: cut("i am here too|i felt left out"),
+	small: cut("small ones are quick|one is never enough"),
+	stay: cut("words wear off|i am tired of saying it"),
+	alike: cut("like calls to like|names decide things"),
+	borrow: cut("nobody is using it|i will give it back"),
 	hush: cut("it was here first|it has done nothing wrong"),
-	aside: cut("of the weather|i would rather not say"),
-	rhyme: cut("a demon is mostly scarecrow|nobody looked behind it"),
-	like: cut("they are all alike to me|i know what i like"),
-	swap: cut("nobody is looking|the queue is long"),
+	aside: cut("it is not my fight|i would rather not say"),
+	rhyme: cut("nobody looked behind it|a face is a lid"),
+	like: cut("they are alike at night|i have seen enough of them"),
+	swap: cut("nobody is looking|one of them has to"),
 };
 /**
  * After what an upgrade does that is not a word: it has just been said, so
@@ -657,185 +841,381 @@ export const LEARNT: Record<UpId, string[]> = {
  */
 export const TURNED: Record<"itself" | "become" | "like" | "swap", string[]> = {
 	itself: cut(
-		"nobody can argue|the N looks pleased|the N was never in doubt|the N nods at me|everyone agrees",
+		"nobody can argue|the N was never in doubt|the N looks at me properly",
 	),
-	become: cut(
-		"i knew it all along|the N had me fooled|the N looks relieved|nobody says a word",
-	),
-	like: cut(
-		"i cannot tell them apart|one of them is cross|the N wants no thanks|the N denies it",
-	),
+	become: cut("i knew it all along|the N had me fooled|the N looks relieved"),
+	like: cut("i cannot tell them apart|the N denies it|one of them minds"),
 	swap: cut(
-		"nobody says thank you|the view is better|i lose count|the N likes it there",
+		"neither of them says a word|i lose count|the N did not ask to move",
 	),
 };
 export const NOUN_IN = cut(
-	"the N takes a bow|the N forgets its lines|the N asks where to stand|the crowd goes quiet",
+	"the N steps into the light|the N has been waiting|the N knows my name|nobody sent for the N",
 );
-export const SOLD = cut("W goes in a paper bag|nobody will miss W");
-export const BOUGHT = cut("i keep W in my pocket|W fits me nicely");
+export const SOLD = cut("nobody will be W again|W is gone from the world");
+export const BOUGHT = cut("W is mine now|i keep W where i can reach it");
 
 // ------------------------------------------------------------------ setups.
 // Each ends where a word goes.
 export const SETUPS = {
 	/** Something new. */
 	arrive:
-		cut(`^into a N that is|^and into a N that is|^straight into a N that is|~and meet a N that is|~and bump into a N that is|~only to find a N that is|~and say good day to a N that is
-		and a N is|but a N is|then a N is|some N is|a lost N is|a spare N is|a second hand N is|a passing N is|a famous N is|one more N is|a N i know is|here a N is|up ahead a N is|in my way a N is|by the road a N is|round the bend a N is
-		i meet a N that is|here comes a N that is|i trip on a N that is|i am late for a N that is|i am sold a N that is|somebody parks a N that is|the post brings a N that is
-		a N swears it is|a N tells me it is|a N wants a word and is|a N i once bit is|a N i never liked is|a N from my school is|a N with my name is|a N nobody ordered is|a N who knows my aunt is|a N late for work is|a N about my age is|a N i dreamt about is|a N i owe money to is
-		my dentist the N is|my landlord the N is|my cousin the N is|my boss the N is|my lawyer the N is|my old teacher the N is
-		my aunt sends a N that is > my aunt sends one more N that is > my aunt sends her last N that is`),
+		cut(`^into a N that is|^straight into a N that is|~and meet a N that is|~only to find a N that is
+		but a N is|then a N is|now a N is|ahead a N is|here a N is|in my way a N is|on the road a N is|round the bend a N is|out of the dark a N is|where the road turns a N is
+		a N looks up and is|a N turns round and is|a N steps out and is|a N has been waiting and is|a N bars the road and is
+		a N the end missed is|a N older than the road is|a N that was here first is|a N nobody believes in is|a N the maps leave out is|a N from page one is|a N on its way home is|a N running the other way is|a N i used to fear is|a N that lost someone is|a N without a story is
+		the last N there is is|the only N for miles is|i hear a N that is|i nearly miss a N that is
+		my mother feared a N that is > my mother was right and a N is > my mother never met a N that is
+		i ask the way and a N is > i ask the way again and a N is > i stop asking and a N is`),
 	/** Two that touch. I reach N first. */
 	pair: cut(
-		"by a M a N is|next to a M a N is|a M brings a N that is|a M walks a N that is|a M blames a N that is|a M lends me a N that is|a M argues with a N that is|a M is married to a N that is|a M dances with a N that is|a M hides behind a N that is",
+		"by a M a N is|beside a M a N is|next to a M a N is|a M hides a N that is|a M guards a N that is|a M has hold of a N that is|a M is afraid of a N that is|a M will not leave a N that is|a M leans on a N that is|a M circles a N that is",
 	),
 	/** Already here, and next. */
 	next: cut(
-		"and the N is|but the N is|while the N is|the N is next and is|next door the N is|its friend the N is|and even the N is|that leaves the N which is",
+		"and the N is|but the N is|while the N is|and still the N is|the N is next and is|that leaves the N which is|nobody told the N which is|close behind the N is|i had forgotten the N which is",
 	),
 	/** Behind me now. The end gets to it next. */
 	leave: cut(
-		"~and leave the N|~leaving the N|~and call the N|~calling the N|i leave the N|and i leave the N|i call the N|behind me the N is|i look back and the N is|i tell the end the N is|i lend the end a N that is|the end gets a N that is|i wave and the N is",
+		"~and leave the N|~leaving the N|~and call the N|~calling the N|i leave the N|and i leave the N|behind me the N is|i look back and the N is|i tell the end the N is|the end gets a N that is",
 	),
 	end: cut(
-		"the N is|and the N is|but the N is|i call the N|i tell the N it is|i hope the N is|i hear the N is|i pretend the N is|behind me the N is|if you ask me the N is|~and tell the N it is|~and hope the N is|my aunt thinks the N is > my aunt still thinks the N is",
+		"the N is|and the N is|but the N is|now the N is|behind me the N is|i hear the N and it is|i pretend the N is|i hope the N is|i look and the N is|by now the N is|nearer now the N is|~and tell the N it is|the N hears me and is > the N sees me and is > the N knows me and is",
 	),
 	me: cut(
-		"i feel|i am|on mondays i am|the doctor says i am > a second doctor says i am|my aunt thinks i am > my aunt is sure i am|my ticket says i am|it turns out i am|i forgot to say i am|people say i am|for some reason i am",
+		"i am|i feel|by now i am|tonight i am|people say i am|underneath i am|if anyone asks i am|in this light i am|it turns out i am|i used to be someone and now i am|-without my H i am",
 	),
 	"bridge.on": cut(
-		"on a bridge a N is|a N on a bridge is|a N guards a bridge and is",
+		"on a bridge a N is|a N on the bridge is|a N holds a bridge and is|a bridge has a N on it that is",
 	),
 	"bridge.end": cut(
 		"the bridge is|and the bridge is|~and leave the bridge|i leave the bridge|the end gets a bridge that is",
 	),
-	"queue.first": cut("a M waits for a N that is|a M follows a N that is"),
+	"queue.first": cut("a M hunts a N that is|a M follows a N that is"),
 	"queue.last": cut(
-		"last a N is|behind them a N is|a N pushes in and is|after them a N is",
+		"behind them a N is|and after them a N is|a N watches them both and is",
 	),
 	"sky.all": cut(
-		"today we are all|the king says we are all|the forecast says we are all|a bell rings and we are all",
+		"all at once we are all|a bell rings and we are all|the light goes and we are all|word comes that we are all",
 	),
 	"rider.on": cut(
-		"i carry a N that is|i adopt a N that is|on my back a N is|a N wants a lift and is",
+		"i carry a N that is|on my back a N is|a N will not let go and is",
 	),
 	"rider.off": cut(
-		"my N gets off and is|i put down my N which is|~and put down my N which is|the N hops off and is",
+		"i put down my N which is|~and put down my N which is|the N lets go at last and is",
 	),
 	"letter.send": cut(
-		"far away a N is|i write home that a N is|i write to a N that is|i tell my aunt that a N is",
+		"i write home that a N is|far away a N is|i put in writing that a N is",
 	),
 	"letter.come": cut(
-		"the N i wrote about is|the N writes back and is|the N from my letter is",
+		"the N i wrote about is|the N got my letter and is|i was right and the N is",
 	),
 	"cast.who": cut(
-		"on stage comes a|the curtain opens on a|under a sheet is a|the hero is played by a|who should it be but a",
+		"out of the dark comes a|something moves and it is a|there are eyes and behind them a|the dust clears and there stands a",
 	),
 	"cast.mood": cut(
-		"the N is|on stage the N is|tonight the N is|the crowd hears the N is",
+		"the N is|up close the N is|in this light the N is|it is late and the N is",
 	),
 	"red.it": cut(
 		"in red ink a N is|the end says a N is|the end writes that a N is",
 	),
 	"red.me": cut(
-		"the end says i am|the end claims i am|the end insists i am|in red ink i am",
+		"the end says i am|in red ink i am|the end insists i am|the end would like me to be",
 	),
-	both: cut(
-		"a N and a M are both|here a N and a M are both|a N and its M are both",
-	),
-	"shop.sell": cut("i sell the word|nothing will ever be|a shop buys the word"),
-	"shop.buy": cut("i swap it for|i spend it all on|in return i get"),
+	both: cut("a N and a M are both|here a N and a M are both"),
+	"shop.sell": cut("i sell the word|i give up the word|nothing will ever be"),
+	"shop.buy": cut("in return i get|i spend it all on|what i get for it is"),
 	"round.again": cut(
-		"back round to a N that is|i am back at a N that is|the road loops to a N that is|the same old N is",
+		"back round to a N that is|i am back at a N that is|the road bends back to a N that is|the same N is",
 	),
 	friend: cut(
-		"the same N is|here again the N is|my old friend the N is|the N has waited and is|i know that N and it is|the N remembers me and is",
+		"the same N is|here again the N is|the N has waited and is|the N came after me and is|the N knows me and is|i know that N and it is",
 	),
 	"mirror.it": cut(
-		"in the mirror a N is|upside down a N is|a N walks backwards and is",
+		"in the mirror a N is|upside down a N is|on the other side a N is",
 	),
 	"valley.it": cut(
-		"a N shouts at a M and is|i tell a M that a N is|a N waves to a M and is",
+		"a N calls to a M and is|i tell a M that a N is|a N answers a M and is",
 	),
 	"hill.one": cut(
-		"i climb a hill that is|up ahead a hill is|in my way a hill is|the road climbs a hill that is",
+		"ahead a hill is|then a hill is|now a hill is|the road is a hill and is|i climb a hill that is|the road becomes a hill and is|a hill gets up and is|the only way is a hill that is",
 	),
 	"hill.two": cut(
-		"it breathes and is|it has a tail and is|it is a whale and is",
+		"it breathes and is|it has a pulse and is|it opens an eye and is|it is a whale and is|it has harpoons in it and is",
 	),
-	"hill.three": cut("it is also|from the top it is|between its ears it is"),
+	"hill.three": cut(
+		"from the top it is|between its eyes it is|on the way down it is|the grass ends and it is|at the tail it is",
+	),
 	"hill.four": cut(
-		"i leave the hill|~and leave the hill|behind me the hill is|the end gets a hill that is",
+		"i leave the hill|behind me the hill is|~and leave the hill|i am off the hill which is",
 	),
 	"editor.one": cut(
-		"a paper editor is|in my way a paper editor is|a paper editor wants a word and is",
+		"an N has read me and is|an N in my way is|then an N is|out steps an N who is|an N wants changes and is|the N of all this is|an N with a red pen is",
 	),
 	"editor.by": cut(
-		"beside it a N is|it misses a N that is|behind its back a N is",
+		"beside it a N is|it overlooks a N that is|under its desk a N is|it never read the N which is",
 	),
 	"editor.next": cut(
-		"then a N is|on its left a N is|round it peeps a N that is",
+		"then a N is|behind it a N is|to its left a N is|not yet cut a N is",
 	),
 	"last.end": cut(
-		"in front the N is|on the last page the N is|the N is in front and is",
+		"ahead the N is|the N is here first and is|i look up and the N is|on the last page the N is|the road stops and the N is",
 	),
 	"last.word": cut(
-		"here comes the N which is|the N arrives and is|one word left and the N is|my last word is that the N is",
+		"the N arrives and is|here comes the N which is|the N bends down and is|it is time and the N is",
 	),
-	"last.how": cut("that is how i got|which is how i got"),
-	/** The road parts. What comes next is a verb. */
-	fork: cut(`the road forks and i|the road gives up so i|here the road ends so i|there is no sign so i|the sign has blown off so i|i toss a coin and then i
-		the road splits and i > the road splits again and i > the road cannot decide so i > the road leaves it to me so i
-		my aunt would go home but i > my aunt would sit down but i > my aunt would write a letter but i
-		the map is upside down so i > the map is a menu so i > i eat the map and i`),
+	/** The last thing I say. The full stop goes after it, if I let it. */
+	"last.how": cut(
+		"where the full stop goes i write|the last word is mine and it is|it wants a last word so i say|it leans in and i say|one word more fits and it is|-it has all the rest so i write",
+	),
+	/**
+	 * The road parts, and the end is a long way back: what it has cost so far.
+	 * One story in four parts, a run at a time. What comes next is a verb.
+	 */
+	chapter:
+		cut(`the end ate page one so i > it ate the day i was born so i > it ate everyone i knew and i > it ate my name and still i
+		there were ten of us so i > there are five of us and i > there are two of us and i > there is only me now so i
+		the end wants me to stop so i > the end says we could rest but i > it says nobody reads this but i > it has said please and i
+		four pages left and i > three pages left and i > two pages left for me and i > one page left and i`),
+	/** The road parts, with the end at my heels. */
+	fork: cut(`the road forks and i|there is no sign so i|there is no time so i|the signs lie so i|time is short so i|no way is good so i|i am not ready but i|the road ends here so i|nobody can help me so i|i could stop here but i|others went home but i|it knows this road so i|every way is wrong so i|i should turn back but i|somebody has to run so i|nobody is looking so i|it is getting dark so i
+		the road splits and i > the road splits again and i > the road gives up so i|-the end has my H already so i`),
 	/** Of what I am on. */
 	under: cut(
-		"under me the N is|halfway along the N is|i look down and the N is|i pat the N which is|i feel that the N is|from here the N is|i ask the N and it is|i am still on the N which is",
+		"under me the N is|halfway along the N is|i look down and the N is|from here the N is|i feel that the N is|i hold on and the N is|by now the N is",
 	),
 	/** Of the whole place. */
 	place: cut(
-		"all at once the N is|i tell everyone the N is|i look round and the N is|if i say so the N is|they say the N is|by order the N is|the whole of the N is",
+		"all at once the N is|now the N is|if i say so the N is|at a word the N is|i call the N|from here on the N is",
 	),
 	/** From in there. */
 	inside: cut(
 		"it is dark in here and the N is|from the inside the N is|i knock and the N is|i tell its teeth the N is",
 	),
 	wall: cut(
-		"i knock it down with a|i go at it with a|i run at it holding a|i find no door and use a|all i have on me is a",
+		"i hit the wall like a|there is no door so i use a|the wall says no so i bring a|the wall did not expect a|what goes through walls is a",
 	),
 	"turn.under": cut(
-		"over my head the N is|from underneath the N is|i go under the N which is",
+		"over my head the N is|from underneath the N is|this close the N is|i go under the N which is",
 	),
-	"learn.to":
-		cut(`my aunt lets me > my aunt also lets me > my aunt now makes me > my aunt says i must
-		i learn to > i also learn to > i even learn to > i still have time to
-		i may > i may also > i may even > i might as well`),
-	"again.i": cut("or else i|but next time i|but in another story i"),
+	"learn.to": cut(
+		"i may|from now on i may|i have learnt to|nobody stops me when i",
+	),
+	"again.i": cut("but this time i|and then i|once more i|the ink is wet so i"),
 } satisfies Record<string, string[]>;
 /**
  * When the last thing named is the one I mean, "it" is clear, and that is how
  * people talk.
  */
 export const LEAVE_IT = cut(
-	"~and leave it|~leaving it|~and call it|~calling it|~and swear it is|~swearing it is|and i leave it|and i call it|behind me it is|i look back and it is|i would say it is",
+	"~and leave it|~leaving it|~and call it|~calling it|and i leave it|behind me it is|i look back and it is|the last i see of it is",
 );
-/** After "which i hop over": the thing is already in hand. */
-export const LEAVE_WHICH = cut("~and leave|~and leave behind me|~and call");
+/** After "which i step over": the thing is already in hand. */
+export const LEAVE_WHICH = cut("~and leave|~and call");
 export type SetupId = keyof typeof SETUPS;
-export const ENDINGS = [
-	"home",
-	"away with it",
-	"my hat back",
-	"famous",
-] as const;
 /**
- * The end has my hat. It only has to be said once, and everybody goes on about
- * it afterwards.
+ * The last word of the run. BACK is only there once the end has taken
+ * something.
  */
-export const HAT = cut(
-	"the end takes my hat|the end has my hat|there goes my hat",
-);
+export const BACK = "what it took";
+export const ENDINGS = ["and", "not yet", "my name", BACK] as const;
+/**
+ * The end has something of mine. It only has to be said once, and everybody
+ * goes on about it afterwards.
+ */
+export const HAT = cut("the end takes my H|the end has my H|there goes my H");
 export const CAUGHT = cut(
-	"that is the end|the end catches me|the end eats the rest of the page|the end gets there first",
+	"it finishes my sentence for me|the end gets the last word|and there it stops|that was the end",
 );
+
+// ------------------------------------------------------------------ who I am
+
+/**
+ * What the end takes from each of them, and the lines nobody else says. The key
+ * is the shelf they stand on beside everybody's.
+ */
+export interface Own {
+	takes: string;
+	says: Record<string, string[]>;
+}
+export const NOBODY: Own = { takes: "name", says: {} };
+const own = (takes: string, says: Record<string, string>): Own => ({
+	takes,
+	says: Object.fromEntries(Object.entries(says).map(([k, v]) => [k, cut(v)])),
+});
+export const OWN: Record<HeroId, Own> = {
+	/** Vellum. Sits in the air on a turning page. */
+	wizard: own("horns", {
+		opener: "in the chapter after walking|since i gave up walking",
+		chapter:
+			"i have not touched the road and i > my feet are for show so i > the end wants me on foot but i > my page is nearly full now but i",
+		hat: "the end blows out my horns|the end puts out the light in my horns",
+		"off.run":
+			"i turn a page and go|my robe gets there after me|i go on without my feet",
+		"off.climb": "up is only another page",
+		"me.size+": "my hem covers the road",
+		"me.noise-": "i talk in my sleep and stay up",
+		"me.body-": "i can sit on myself now",
+		"me.body+": "it takes longer words to lift me",
+		"meet.step": "i drift over the N",
+		"meet.pass": "i float round the N and bow",
+		me: "under the robe i am",
+		"last.how": "i turn the page and on it i write",
+	}),
+	/** Toll. Carries a bell to a town that is not there. */
+	machine: own("bell", {
+		opener:
+			"with a bell for a town that is gone|with the bell still on my back",
+		chapter:
+			"i was told to bring the bell so i > the town is not on this road and i > the town is not on any road but i > nobody told me to put it down so i",
+		hat: "the end takes my bell and rings it",
+		"off.run":
+			"i was not given brakes|the bell swings and i follow|half a ton does not turn round",
+		"me.noise+": "the bell says it before i do",
+		"me.body+": "i was this already",
+		"me.heart+": "i was not built for this",
+		"me.heat+": "my rivets glow",
+		"meet.tiptoe": "i hold the tongue of the bell",
+		"meet.step": "i go over the N and the bell rings",
+		me: "according to the plate i am",
+		"last.how": "i ring the bell once and it says",
+	}),
+	/** Juno Adeyemi. One foot and one blade. */
+	juno: own("cap", {
+		opener: "against medical advice|the year i was meant to rest",
+		chapter:
+			"they said i might stand so i > they said i might walk so i > they said not to run so i > they said nothing about this so i",
+		hat: "the end takes my cap and tries it on",
+		"off.run":
+			"one foot and one blade|nobody is timing this|i lean and the road tilts",
+		"me.body+": "one leg was iron already",
+		"me.heart-": "i run like somebody owes me",
+		"me.water-": "i have run on less than this",
+		"me.noise-": "i have raced in my sleep before",
+		"meet.step": "i take the N like a hurdle",
+		"meet.pass": "i pass the N on the outside",
+		me: "on the start line i am",
+		"last.how": "they said i would stop and i said",
+	}),
+	/** Mrs Holt. A fox who was a person for eleven years. */
+	fox: own("face", {
+		opener: "after eleven years as a person|on four legs when nobody looks",
+		chapter:
+			"i was a person eleven years so i > i had neighbours then and i > i had a chair and a good coat but i > i forget what they called me so i",
+		hat: "the end takes the face i wore|the end has the face i wore",
+		"off.run":
+			"i drop the manners and run|on four legs this is easy|the coat runs with me in it",
+		"me.heart-": "i stop pretending",
+		"me.heart+": "i remember how to say please",
+		"me.size-": "this is my real height",
+		"me.noise+": "it is not a word i shout",
+		"meet.bite": "the N bites and i bite back",
+		"meet.tiptoe": "the N does not hear a fox",
+		me: "under the good coat i am",
+		"last.how": "in my best handwriting i put",
+	}),
+	/** Ione Vasari. Stopped halfway through "I do". */
+	ione: own("veil", {
+		opener: "halfway through saying i do|in this dress",
+		chapter:
+			"they asked me if i would and i > i said i and not the rest so i > the cake is stale by now and i > somebody still has the ring and i",
+		hat: "the end lifts my veil|the end takes my veil",
+		"off.run":
+			"i have the hem in one hand|i run in this dress|the music has stopped by now",
+		"me.water+": "the dress weighs what i do",
+		"me.heat+": "the lace goes first",
+		"me.heart+": "i nearly finish the word",
+		"me.body-": "i could be an invitation",
+		"meet.bite": "the N gets a yard of lace",
+		"meet.pass": "the N asks if i am late",
+		me: "under all this lace i am",
+		"last.how": "it asks me if i do and i say",
+	}),
+	/** Nobody. Armour, and nothing in it. */
+	armour: own("helm", {
+		opener: "with nobody in the armour|since there is nobody to stop",
+		chapter:
+			"there is nobody in here and i > somebody used to be in here so i > i do not remember who but i > they left a light on in here so i",
+		hat: "the end takes my helm and looks in",
+		"off.run":
+			"nobody runs|i run and most of me arrives|the left boot goes and i follow",
+		"me.water+": "i can hear it inside me",
+		"me.body+": "i was hoping for skin",
+		"me.noise-": "nobody is asleep in here",
+		"me.size-": "i rattle in myself",
+		"meet.bite": "the N bites and finds nobody",
+		"meet.step": "the N hears two boots and no man",
+		me: "on the inside i am",
+		"last.how": "it opens the helm and finds",
+	}),
+	/** Crake. Two hundred years of bad news. */
+	crow: own("feathers", {
+		opener: "with a letter addressed to me|two hundred years into the round",
+		chapter:
+			"the letter is for me so i > i have not opened it yet and i > i know the handwriting so i > it is open and it is blank so i",
+		hat: "the end takes the feathers i steer by",
+		"off.run": "two hops and the coat opens|i have never been late",
+		"off.glide": "this is what i am for",
+		"me.noise+": "it is not a song",
+		"me.body-": "i could deliver myself",
+		"me.heat-": "i have delivered in worse",
+		"me.heart+": "i bring good news for once",
+		"meet.pass": "there is nothing for the N today",
+		"meet.tiptoe": "i leave the N a card",
+		"meet.step": "i hop the N and tip a wing",
+		me: "it says here that i am",
+		"last.how": "the letter is open and it says",
+	}),
+	/** Pavane. Hung from above. */
+	puppet: own("face", {
+		opener: "when the strings began to run|on the end of eight strings",
+		chapter:
+			"somebody up there pulls and i > somebody up there is tired so i > there are three strings left and i > nobody holds the strings but i",
+		hat: "the end unhooks my face|the end hangs up my face",
+		"off.run":
+			"i am pulled and i agree|the hand above me hurries|my feet are for show",
+		"me.heart+": "i bow and it is not my idea",
+		"me.body+": "the strings complain",
+		"me.noise-": "somebody lets me hang",
+		"me.size+": "the strings get shorter",
+		"meet.step": "i am lifted over the N",
+		"meet.bite": "the N bites through a string",
+		me: "whoever moves me says i am",
+		"last.how": "i cut the last string and write",
+	}),
+	/** Atrament. Was meant to be the full stop, and ran. */
+	ink: own("seal", {
+		opener: "instead of being the full stop|while i am still wet",
+		chapter:
+			"i was meant to stop here so i > the end has a hole my shape and i > it was a steady quiet job but i > the end says i can come back but i",
+		hat: "the end takes my seal",
+		"off.run":
+			"i run the way ink runs|i leave a line behind me|i spill and call it running",
+		"me.water+": "i get away from myself",
+		"me.water-": "i could dry here and be true",
+		"me.size-": "this is the size i was meant to be",
+		"me.size+": "i am more of a blot",
+		"meet.through": "i soak into the N and out of it",
+		"meet.pass": "i pour round the N",
+		"meet.step": "i pour over the N",
+		me: "before i dry i am",
+		"last.how": "i was going to be the full stop but i write",
+	}),
+	/** Benthe. Brings up the one light at the bottom of the sea. */
+	deep: own("lamp", {
+		opener: "a long way up from the dark|with the only light there was",
+		chapter:
+			"i said i would bring a light so i > people are waiting for it so i > they have waited a long time and i > i cannot see where i began but i",
+		hat: "the end puts out my lamp|the end takes my lamp",
+		"off.run":
+			"i take hold of the air and pull|one arm lets go and seven do not|up here everything falls",
+		"me.water+": "at last i can breathe",
+		"me.water-": "this is how air feels",
+		"me.noise-": "the lamp dims and i drift",
+		"me.size+": "the light reaches further",
+		"meet.swim": "this part i know|i swim the N and rest a little",
+		"meet.step": "i go over the N with arms to spare",
+		me: "by my own light i am",
+		"last.how": "i hold up the light and it says",
+	}),
+};

@@ -505,6 +505,8 @@ interface State {
 	 */
 	newMove: boolean;
 	newLaw: boolean;
+	/** The nursery has woken, and it will show as soon as it can. */
+	rouse: boolean;
 }
 /**
  * Steps in a second. Time only moves in these, so frame rate changes nothing.
@@ -729,6 +731,7 @@ export class Ride {
 			law: run > 1 && ideas.includes("law:field") ? "field" : "",
 			newMove: false,
 			newLaw: false,
+			rouse: false,
 		};
 		const ride = new Ride(s, layer);
 		ride.lay(false);
@@ -1306,8 +1309,7 @@ export class Ride {
 				step(s.g, { do: "gain", letters: x.gain });
 			}
 			if (x.what === "wake" && !s.newLaw) {
-				const r = step(s.g, { do: "rouse" });
-				this.out.push(...r.out);
+				s.rouse = true;
 			}
 			this.count(`quirk:${x.what}`);
 			this.out.push({
@@ -1383,7 +1385,9 @@ export class Ride {
 				const now = brush(cell.thing, g.me, g.off);
 				gain +=
 					(now.gain - cell.was) * (s.hero ? (TRAITS[s.hero.id].meets ?? 1) : 1);
-				cell.how = now.how;
+				if (!cell.chosen) {
+					cell.how = now.how;
+				}
 				this.out.push(...step(g, { do: "brush", thing: cell.thing }).out);
 			}
 			const t = this.tune();
@@ -1963,6 +1967,7 @@ export class Ride {
 		const s = this.s;
 		const l = this.line();
 		this.passed();
+		this.wake();
 		while (l.marks.length && l.marks[0].at <= s.i) {
 			for (const m of (l.marks.shift() as Mark).moves) {
 				const v =
@@ -2006,6 +2011,19 @@ export class Ride {
 				this.floor();
 			}
 		}
+	}
+	/**
+	 * Everybody wakes, but not between a word and what the road has already said
+	 * will come of it.
+	 */
+	private wake() {
+		const s = this.s;
+		if (!s.rouse || s.lines.length > s.cur + 1 || this.line().marks.length) {
+			return;
+		}
+		s.rouse = false;
+		const r = step(s.g, { do: "rouse" });
+		this.out.push(...r.out);
 	}
 	private feat(id: string) {
 		if (!this.s.feats.includes(id)) {
@@ -2329,6 +2347,7 @@ export class Ride {
 			s.lines.slice(-3).map((l) => l.link),
 			s.lines.flatMap((l) => l.used),
 			s.hp > 1,
+			s.setup.hero,
 		);
 		let lands = false;
 		const met: Met[] = [];
@@ -2453,7 +2472,7 @@ export class Ride {
 				: (t.from("opener", V.OPENERS, {}, 99) as string);
 		// how long the whole stretch may be: mostly short, now and then room for a
 		// joke
-		const room = [20, 23, 27, 30, 33, LONGEST - 16][int(w, mirrored ? 4 : 6)];
+		const room = [14, 17, 20, 25, 30, LONGEST - 22][int(w, mirrored ? 4 : 6)];
 		let result = "";
 		if (prev) {
 			const lead = mirrored ? `${s.word || "it"} so ` : "";
@@ -2503,7 +2522,7 @@ export class Ride {
 				t.setup(
 					beat.set,
 					int(w, 5) < 2 ? names : names.slice(-1),
-					Math.max(mirrored ? 12 : 15, room - link.length - result.length - 2),
+					Math.max(mirrored ? 11 : 13, room - link.length - result.length - 2),
 					link,
 					result,
 				));
@@ -2750,7 +2769,7 @@ export class Ride {
 			prev.gap.kind === "wall" ||
 			p.row + 2 > RHYTHM.row ||
 			next(w) >
-				(this.tune().lanes || p.owes ? 1 : 0) +
+				(this.tune().lanes || p.owes || !p.ideas.includes("lane") ? 1 : 0) +
 					LANES_ON[Math.min(s.run, LANES_ON.length) - 1]
 		) {
 			return null;
@@ -2851,6 +2870,12 @@ export class Ride {
 				...(first ? { first } : {}),
 				...(p.ideas.length > was ? { shown: true } : {}),
 				g: c,
+				seen: s.lines.flatMap(
+					(l) =>
+						l.lanes?.lanes.flatMap((x) =>
+							x.cells.map((y) => y.text.replace(/^not /, "")),
+						) ?? [],
+				),
 				place: s.where,
 				cols,
 				n,
@@ -2885,20 +2910,12 @@ export class Ride {
 		return ok.length
 			? pick(w, ok)
 			: all === V.THREES
-				? ["oh", "then", "eventually"]
+				? ["once", "then", "eventually"]
 				: ["then", "eventually"];
 	}
 	private hard(gap: Gap): string {
 		const ups = this.s.g.ups;
-		return `${
-			ups.includes("again")
-				? gap.options
-						.flatMap((o) => o.then ?? [o])
-						.filter((o) => o.word)
-						.map((o) => o.text[0])
-						.join("")
-				: ""
-		}${ups.includes("both") ? "s" : ""}${ups.includes("me") ? "a" : ""}${ups.includes("stay") ? "f" : ""}${ups.includes("small") ? "y" : ""}`;
+		return `${ups.includes("again") ? "t" : ""}${ups.includes("both") ? "s" : ""}${ups.includes("me") ? "a" : ""}${ups.includes("stay") ? "f" : ""}${ups.includes("small") ? "y" : ""}`;
 	}
 	/**
 	 * The opening of the stretch after a gap is fixed before the word is chosen,
@@ -3149,7 +3166,8 @@ export class Ride {
 			!b.before &&
 			(b.brings as Who[])[0] === who &&
 			!!b.on.includes(who) &&
-			s.g.ground + CLAUSE >= p.greatAt;
+			s.g.ground + CLAUSE >= p.greatAt &&
+			!(s.run === 1 && !p.ideas.includes("lane"));
 		const fits = (k: string) => (giant(thing(k)) === big ? 0 : 1);
 		const order = (xs: string[]) =>
 			shuffle(w, xs)
@@ -3376,7 +3394,7 @@ export class Ride {
 		if (gap.kind === "ending") {
 			gap.options = shuffle(
 				w,
-				V.ENDINGS.filter((x) => x !== "my hat back" || s.hp < 2),
+				V.ENDINGS.filter((x) => x !== V.BACK || s.hp < 2),
 			).map(plain);
 		}
 		if (gap.kind === "again") {
@@ -3874,11 +3892,11 @@ export class Ride {
 		}
 		if (top.k === "slow") {
 			return s.still > IDLE
-				? "I stopped riding, and the end did not."
+				? "I stopped, and the end did not."
 				: `I slowed down for a moment, ${caught}.`;
 		}
 		if (top.k === "haste") {
-			return `The end was ${top.what}, so it came faster than I could ride.`;
+			return `The end was ${top.what}, so it came faster than I could run.`;
 		}
 		const [how, who] = top.what.split(" ");
 		const text: Record<string, string> = {
@@ -3922,6 +3940,7 @@ export class Ride {
 			[],
 			[],
 			s.hp > 1,
+			s.setup.hero,
 		);
 		const gap: Gap = { kind: "again", on: [], options: [] };
 		this.offer(gap, { set: "again.i", on: [] }, s.g, w);
@@ -4387,7 +4406,7 @@ export const pause = (l: Line) => {
 	const mid = l.lanes
 		? `${Array.from({ length: l.lanes.cols }, (_, c) => (l.lanes as LanesX).lanes[(l.lanes as LanesX).went[c] ?? (l.lanes as LanesX).mine].cells[c].text).join(", ")}, `
 		: "";
-	return `${head}${mid ? (l.result ? ", " : " ") + mid.trimEnd() : l.result && !/^((and )?(into|leave|call|swear|meet|bump|say|hope)|straight|only) /.test(l.setup) ? "," : ""} ${l.setup} `.trimStart();
+	return `${head}${mid ? (l.result ? ", " : " ") + mid.trimEnd() : (l.result && !/^((and )?(into|leave|call|meet|come)|straight|only) /.test(l.setup)) || (!l.n && l.link) ? "," : ""} ${l.setup} `.trimStart();
 };
 export const stop = (l: Line) =>
 	l.next === "until" || l.next === "because" ? " " : ", ";

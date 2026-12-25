@@ -468,6 +468,48 @@ export class Director {
 		});
 		this.first = false;
 	}
+	/**
+	 * The same, up and down: where the road goes up or down quickly the words
+	 * would leave by the bottom of the picture before the eye has followed.
+	 */
+	private stoop = { x: 0, v: 0 };
+	private foot(
+		shot: Shot | undefined,
+		dt: number,
+		x: number,
+		y: number,
+		z: number,
+		fov: number,
+	) {
+		let over = 0;
+		let under = 0;
+		const tv = Math.tan((fov * Math.PI) / 360);
+		const l = shot?.read;
+		if (l) {
+			for (let i = 0; i < Math.min(3, l.length); i++) {
+				P.copy(l[i]);
+				P.x -= x;
+				P.y -= y;
+				P.z -= z;
+				const d = P.dot(F);
+				if (d < 1) {
+					continue;
+				}
+				const e = P.dot(U);
+				over = Math.max(over, e - 0.86 * tv * d);
+				under = Math.min(under, e + 0.84 * tv * d);
+			}
+		}
+		const to = under < 0 ? under : over;
+		const s = this.stoop;
+		const w = 11;
+		const h = dt / 2;
+		for (let k = 0; k < 2; k++) {
+			s.v += ((to - s.x) * w * w - 2 * w * s.v) * h;
+			s.x += s.v * h;
+		}
+		return s.x;
+	}
 	private back = 0;
 	private aside = 0;
 	private zoom = 1;
@@ -596,6 +638,10 @@ export class Director {
 			x += R.x * e;
 			y += R.y * e;
 			z += R.z * e;
+			const v = this.foot(asked, dt, x, y, z, fov);
+			x += U.x * v;
+			y += U.y * v;
+			z += U.z * v;
 		}
 		c.position.set(x, y, z);
 		let dy = 0;

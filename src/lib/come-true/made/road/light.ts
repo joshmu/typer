@@ -290,7 +290,8 @@ export const AIR_GLSL = /* glsl */ `
 			float den = dot( ray, n );
 			if ( den < 0.02 ) continue;
 			float s = dot( A.xyz - eye, n ) + N.z;
-			float w = smoothstep( s, s + N.w, d * den ) * keep * C.w;
+			if ( s + N.w * 0.5 < 0.5 ) continue;
+			/* behind the reader there is nothing to see */ float w = smoothstep( s, s + N.w, d * den ) * keep * C.w;
 			if ( w < 0.004 ) continue;
 			vec3 q = eye + ray * ( ( s + N.w * 0.5 ) / den ) - A.xyz;
 			vec2 uv = vec2( q.z * N.x - q.x * N.y, q.y ) / A.w;

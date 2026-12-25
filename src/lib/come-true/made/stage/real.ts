@@ -9,6 +9,8 @@
  * stage. What pictures and sound do with each event is in `../core/CORE.md`.
  */
 import type { State } from "../../contract";
+import type { Rogue } from "../rogue/layer";
+import { SIGNS } from "../rogue/map";
 import { CASTS, type PlaceId } from "../rules/content";
 import { lead } from "../rules/game";
 import { type Event, type Line, Ride, type Setup } from "../rules/ride";
@@ -48,8 +50,18 @@ export class Real implements Brain {
 	private of = -1;
 	/** Every event the ride makes, the ones the stage has no use for as well. */
 	told: (e: Event) => void = () => {};
-	constructor(readonly setup: Setup) {
-		this.ride = Ride.start(setup);
+	constructor(
+		readonly setup: Setup,
+		/**
+		 * Finds, commas, the map and what waits at its stops: laid over the ride,
+		 * and seen by nobody but the page.
+		 */
+		readonly rogue: Rogue | null = null,
+	) {
+		this.ride = Ride.start(setup, rogue);
+		if (rogue) {
+			rogue.clock = () => this.ride.s.time;
+		}
 		this.sync();
 	}
 	road() {
@@ -323,7 +335,14 @@ export class Real implements Brain {
 										hand: p.hand,
 										move: p.move,
 										place: p.place,
+										sign:
+											p.stop && p.stop !== "road" && p.stop !== "boss"
+												? (SIGNS[p.stop as "gift"] ?? "")
+												: "",
 										by: p.by?.noun ?? "",
+										...(p.by
+											? { who: { noun: p.by.noun, state: p.by.state as State } }
+											: {}),
 									})),
 								}
 							: {}),

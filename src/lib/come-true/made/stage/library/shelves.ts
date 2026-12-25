@@ -130,7 +130,8 @@ class Maker {
 		readonly m: Model,
 		readonly name: string,
 		seed: number,
-		/** Nothing far off is loose. */ readonly near = true,
+		/** Nothing far off is loose. */
+		readonly near = true,
 	) {
 		this.r = dice(seed);
 	}

@@ -15,7 +15,7 @@ import { flat, foot } from "../../scene/cast";
 import type { Shot, Solid, Subject } from "./camera";
 import { placeOf } from "./places";
 import type { Stage, Thing } from "./stage";
-import { AVG, TILT, X_HEIGHT } from "./stage";
+import { AVG, BIG, TILT, X_HEIGHT } from "./stage";
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -277,8 +277,8 @@ export class Shots {
 		const tr = s.track;
 		const u = tr.uAt(at);
 		const me = s.roadAt(
-			at,
-			s.laneUp + s.aloft + Math.max(1.9, s.rider.bounds.height + 0.12),
+			at - (s.now ? 0.4 : 1.1),
+			s.laneUp + s.aloft + Math.max(1.9, s.rider.bounds.height + 0.12) * BIG,
 		);
 		{
 			const h = tr.heading(u);
@@ -417,10 +417,11 @@ export class Shots {
 			const w = ln.to.map((l) => s.face(l));
 			const flat = ln.st.flatly;
 			const top = Math.max(...ln.st.lanes.lanes.map((_, i) => ln.st.up(i)));
+			const hunted = lead < 16 && ln.near !== true ? this.end() : [];
 			return {
 				...base,
 				id: "lanes",
-				yaw: ahead - 0.12,
+				yaw: ahead + (hunted.length ? 0.16 : -0.12),
 				elev: flat ? 0.22 : 0.06,
 				fov: 38,
 				lenses: [38],
@@ -429,14 +430,15 @@ export class Shots {
 					...w,
 					s.roadAt(at + 9, s.laneUp + 0.3),
 					s.roadAt(at + 1.5, top + 2.0),
+					...hunted,
 				],
 				read: ln.near ? [...next, ...w] : next,
 				keep: pts.length + (ln.near ? w.length + 2 : 0),
 				px: px(24),
-				lead: -0.55,
+				lead: hunted.length ? -0.1 : -0.55,
 				low: -0.2,
 				safe: [-0.92, 0.93, -0.84, 0.86],
-				blend: 0.6,
+				blend: hunted.length ? 0.9 : 0.6,
 			};
 		}
 		const about = this.about(by);
@@ -466,6 +468,24 @@ export class Shots {
 			: [];
 		const was = behind;
 		if (g && soon && !(showing && secs > 2.6)) {
+			const tops = s.guideTops;
+			if (tops.length && !about.back) {
+				return {
+					...base,
+					id: "choice",
+					safe: [-0.86, 0.95, -0.78, 0.9],
+					yaw: lerp(here, tr.heading(tr.uAt(g.s0 + 2)), 0.6) - 0.08,
+					elev: 0.03,
+					fov: 40,
+					lenses: [40],
+					points: [...pts, ...words, ...tops],
+					read: [...next, ...words],
+					px: px(23.5),
+					lead: -0.62,
+					keep: 4 + words.length,
+					blend: 1.0,
+				};
+			}
 			const back = about.back;
 			const like = back ? 0.5 : -0.06;
 			const facing = lerp(here, tr.heading(tr.uAt(g.s0 + 2)), 0.6);
@@ -489,7 +509,7 @@ export class Shots {
 		if (showing && seen.length) {
 			return {
 				...base,
-				elev: 0.0,
+				elev: 0.045,
 				fov: 52,
 				lenses: [52],
 				low: -0.46,

@@ -430,8 +430,8 @@ export function heavyMaterial(
 						reflectedLight.directDiffuse *= 0.62;
 						reflectedLight.indirectDiffuse *= 1.5;
 						float e = 1.0 - max( dot( normalize( vViewPosition ), normal ), 0.0 );
-						totalEmissiveRadiance += diffuseColor.rgb * 0.20 * open + ( diffuseColor.rgb * 0.8 + 0.10 ) * smoothstep( 0.46, 0.54, e ) * ( 1.0 - smoothstep( 0.74, 0.80, e ) ) * 0.62 * open;
-						float ink = 1.0 - 0.86 * smoothstep( 0.76, 0.84, e );
+						totalEmissiveRadiance += diffuseColor.rgb * 0.20 * open + ( diffuseColor.rgb * 0.25 + 0.22 ) * uAir[ 60 ].rgb * 2.6 * smoothstep( 0.46, 0.54, e ) * ( 1.0 - smoothstep( 0.78, 0.84, e ) ) * open;
+						float ink = 1.0 - 0.86 * smoothstep( 0.80, 0.88, e );
 						/* pale inside, dark outside: one of the two parts him from whatever is behind */ totalEmissiveRadiance *= ink;
 						reflectedLight.directDiffuse *= ink;
 						reflectedLight.indirectDiffuse *= ink;

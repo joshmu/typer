@@ -7,7 +7,11 @@
  * up. The jaw shuts on a beat.
  */
 import * as THREE from "three";
+import { AIR_DATA } from "../../road/light";
 import { clamp, ease, type Flavour, lerp } from "./types";
+
+/** Lime burning in gas: pale, and a little green against so much red. */
+const LIME = [0.93, 0.91, 0.74] as const;
 
 const V = new THREE.Vector3();
 const shade = {
@@ -64,7 +68,7 @@ const circus: Flavour = {
 		m.mist = 0.62 * gulp * (1 + 0.25 * (flare - 1));
 		m.red = 0.9;
 		m.bank = on ? 0.55 * catches : 0.5;
-		m.keep = 1;
+		m.keep = 0;
 		m.patch = 0.75;
 		m.body = 0.22;
 		m.ansGo = on ? 4 + 108 * (calm ? ease(0, 2.4, t) : ease(0.22, 0.95, t)) : 0;
@@ -90,6 +94,28 @@ const circus: Flavour = {
 		w.floor = w.me.y - 4;
 		void V;
 		void clamp;
+		/*
+		 * the limelight: one hard round of it from the high seats, laid on the
+		 * smoke behind whoever this is about. It is the brightest thing there is
+		 * here and the only pale one, so whoever stands before it is a clean black
+		 * shape. A word gives it its colour at the rim, never in the middle
+		 */
+		const D = AIR_DATA;
+		const tint = on ? 0.34 * catches : 0;
+		for (let i = 0; i < 3; i++) {
+			const pale = LIME[i];
+			const own = i === 0 ? q.hue.r : i === 1 ? q.hue.g : q.hue.b;
+			D[24 + i] = lerp(pale, own, tint);
+			D[36 + i] = lerp(1, pale, 0.62);
+		}
+		D[27] = 0.96 * (on && !calm ? (t < 0.2 ? 0.2 : ease(0.2, 0.26, t)) : 1);
+		D[40] = 1;
+		D[41] = 0.02;
+		D[42] = 0;
+		D[43] = 0;
+		D[60] = 0;
+		m.bank = 1;
+		D[3] = Math.max(D[3] * 1.15, 6.5);
 	},
 	camera(s, _w, view) {
 		if (s.id === "lost" || s.id === "won") {

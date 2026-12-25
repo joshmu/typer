@@ -189,9 +189,9 @@ export const arrive = (place: PlaceId): Quirk => ({
 	carried: 0,
 	over: false,
 });
-/** A word as it looks in a mirror. */
+/**
+ * What the reflection says: the same thing, denied. Nothing else on a lane
+ * begins with an n there.
+ */
 export const mirrored = (t: string): string =>
-	t
-		.split(" ")
-		.map((w) => [...w].reverse().join(""))
-		.join(" ");
+	`not ${t.replace(/^(?:as|before) (an? .+?) (?:turns|swings|sews|lights|goes|slams|reaches|can)(?: .+)?$/, "beside $1")}`;

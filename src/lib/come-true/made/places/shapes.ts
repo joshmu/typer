@@ -1308,7 +1308,7 @@ export const circus: { sights: Sight[]; far: Far[] } = {
 						const y = -9 + t * 9.2;
 						const gone = (id === 2 && t > 3) || (id === 5 && t === 5);
 						if (gone) {
-							put(R, y + 1.6, 6.4, 3.2, 3, 0x24110c, 0, 0, 0.3);
+							put(R, y + 1.6, 6.4, 3.2, 3, 0x160a0e, 0, 0, 0.3);
 							continue;
 						}
 						const w = R * step;
@@ -1318,12 +1318,12 @@ export const circus: { sights: Sight[]; far: Far[] } = {
 							w,
 							8.4,
 							0.6,
-							t < 3 ? 0xff7a22 : 0xb23a10,
+							t < 1 ? 0xd2481a : t < 2 ? 0x7a2420 : 0x471a20,
 							0,
-							t < 3 ? 0.95 - t * 0.2 : 0.32,
+							t < 1 ? 0.62 : t < 2 ? 0.34 : 0.2,
 						);
 						{
-							put(R, y + 3.6, w * 0.3, 7.2, 3.6, 0x2a150f, 0);
+							put(R, y + 3.6, w * 0.3, 7.2, 3.6, 0x190b10, 0);
 							const hw = w * 0.36;
 							const D: V3 = [n * (R - 1.75), 0, -c * (R - 1.75)];
 							const seg = 5;
@@ -1347,7 +1347,7 @@ export const circus: { sights: Sight[]; far: Far[] } = {
 											P(sd * x1, 7.4),
 											P(sd * x0, 7.4),
 										],
-										0x2a150f,
+										0x190b10,
 										{ mat: MAT.iron },
 									);
 								}
@@ -1366,8 +1366,8 @@ export const circus: { sights: Sight[]; far: Far[] } = {
 								}
 							}
 						}
-						put(R, y + 7.7, w * 1.02, 1.8, 3.8, 0x35190f);
-						put(R - 3.4, y + 8.9, w * 1.03, 0.7, 7, 0x40200f);
+						put(R, y + 7.7, w * 1.02, 1.8, 3.8, 0x1f0d13);
+						put(R - 3.4, y + 8.9, w * 1.03, 0.7, 7, 0x241016);
 						if (t % 2) {
 							for (const q of [-1, 1]) {
 								put(
@@ -1447,7 +1447,7 @@ export const circus: { sights: Sight[]; far: Far[] } = {
 							3.4 * Math.sin(Math.min(1, v * 2) * Math.PI) + 1.4,
 						];
 					}),
-					0x6b3322,
+					0x3a1218,
 					{ open: true },
 				);
 				for (const x of [-4.25, 4.25]) {
@@ -1455,7 +1455,7 @@ export const circus: { sights: Sight[]; far: Far[] } = {
 						1.0,
 						34,
 						1.4,
-						0x55261a,
+						0x2c0d13,
 						{ at: [x, 15.5, 2.6], open: true },
 						0.2,
 					);

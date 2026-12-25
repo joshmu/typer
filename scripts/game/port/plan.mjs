@@ -19,6 +19,7 @@ export const FOLDERS = {
 	heavy: "bodies",
 	physics: "physics",
 	road: "road",
+	rogue: "rogue",
 	sound: "sound",
 	stage: "stage",
 };

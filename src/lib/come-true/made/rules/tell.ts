@@ -6,10 +6,13 @@
  */
 import { NOUNS, PLACES, type Say, WORDS, wordFor } from "./content";
 import type { Game } from "./game";
+import type { HeroId } from "./paths";
 import { hash, int, next, pick, type Seed, shuffle } from "./rnd";
 import * as V from "./voice";
 import { type Ev, type Thing, trait } from "./world";
 
+/** Lines that are about one creature and no other. */
+const BY = new Set(Object.values(V.BY).flatMap((x) => Object.values(x).flat()));
 /**
  * What this player has read, and when. Kept between runs, so a line comes back
  * only after its neighbours have had a turn.
@@ -59,7 +62,7 @@ export const named = (v: Thing): string => {
 };
 export const pole = (s: Say): V.Pole => `${s[0]}${s[1] > 0 ? "+" : "-"}`;
 export const put = (raw: string, n: Record<string, string>) =>
-	an(raw.replace(/\b[NMABW]\b/g, (k) => n[k] ?? k));
+	an(raw.replace(/\b[NMABWH]\b/g, (k) => n[k] ?? k));
 
 export interface Met {
 	noun: string;
@@ -100,7 +103,7 @@ export interface Facts {
 	echo: string;
 }
 const SUBJECT =
-	/^(the|a|an|it|they|we|my|nobody|everybody|everyone|there|some|that|birds|moths|dogs|windows|so) /;
+	/^(the|a|an|it|they|we|my|one|now|nobody|somebody|neither|every|everybody|everyone|there|some|that|birds|moths|lights|nothing|doors|so) /;
 /**
  * Whether the last thing that happened is something I did, so that "and leave
  * it" can follow.
@@ -116,7 +119,7 @@ export function mine(result: string): boolean {
 }
 /** Nothing but movement, so that "into a wolf" can follow. */
 export const moving = (result: string): boolean =>
-	/^(means )?i (hop|step|leap|slide|skate|tiptoe|creep|walk|rip|edge|squeeze)( right)? (over|past|across|through)( it| the \w+)?$/.test(
+	/^(means )?i (step|go|jump|slide|creep|walk|tear|edge|run|swim|climb|clear|pass)( right| straight| up)?( over| past| across| through)?( it| the \w+)$/.test(
 		result,
 	);
 /**
@@ -127,13 +130,14 @@ export const CLOSE =
 	/( that is|(leave|leaving|call|calling)( it| the \w+| behind me)?)$/;
 /** Being so is not an event, and "until" wants an event. */
 const STANDS =
-	/^(so much|i knew|the view|nobody|the \w+|it|my \w+|there|nobody) (is|has|comes|gets|was|will|cannot|would|never|needs|takes) /;
+	/^(so much|i knew|i am|i was|the \w+|it|my \w+|there|nobody|nothing|neither) (is|has|was|will|cannot|would|never|needs|of|there|already) /;
 
 export class Teller {
 	/** Read once the rider gets there, not before. */
 	used: string[] = [];
 	mine = false;
 	bare = false;
+	private readonly own: V.Own;
 	private readonly told = new Map<string, number>();
 	/**
 	 * `links` are the last few, `before` is every line already used in this run,
@@ -145,7 +149,9 @@ export class Teller {
 		private readonly links: string[],
 		before: string[] = [],
 		private readonly hat = true,
+		who?: HeroId | null,
 	) {
+		this.own = (who && V.OWN[who]) || V.NOBODY;
 		for (const k of before) {
 			this.told.set(k, (this.told.get(k) ?? 0) + 1);
 		}
@@ -163,8 +169,19 @@ export class Teller {
 		shape: (s: string) => string = (s) => s,
 		likes?: (s: string) => boolean,
 	): string | null {
+		names = { ...names, H: this.own.takes };
+		const mine = this.own.says[shelf];
+		if (mine) {
+			raws = [...mine, ...raws];
+		}
 		const tick = this.m.tick;
-		const every: { k: string; text: string; age: number; due: boolean }[] = [];
+		const every: {
+			k: string;
+			text: string;
+			age: number;
+			due: boolean;
+			own?: true;
+		}[] = [];
 		for (const raw of raws) {
 			const mark = "+-~^".includes(raw[0]) ? raw[0] : "";
 			if (
@@ -186,6 +203,7 @@ export class Teller {
 				: (this.m.seen[k] ?? -1);
 			every.push({
 				k,
+				...(mine?.includes(raw) || BY.has(raw) ? { own: true as const } : {}),
 				text: shape(put(turns[Math.min(n, turns.length - 1)], names)),
 				age,
 				due: turns.length > 1 ? n > 0 : (mark === "-" || mark === "+") && !n,
@@ -208,13 +226,16 @@ export class Teller {
 			);
 		const fresh = (xs: typeof all) =>
 			xs.filter((c) => !this.told.has(c.k) || c.due);
-		const long = short(max + 5);
-		const due = short(max + 7).filter((c) => c.due && c.age < tick - 10);
+		const long = short(max + 3);
+		const due = short(max + 7).filter(
+			(c) => c.due && (c.age < tick - 10 || shelf === "chapter"),
+		);
 		all = [
 			old(all),
 			old(long),
-			old(short(max + 7)),
+			old(short(max + 6)),
 			fresh(long),
+			fresh(short(max + 9)),
 			fresh(every),
 			all,
 		].find((xs) => xs.length) as typeof all;
@@ -224,6 +245,13 @@ export class Teller {
 				all = some;
 			}
 		}
+		// what only this one says, or can only be said of that one, more often than
+		// not, and never twice in a run
+		const own = short(max + 4).filter(
+			(c) => c.own && !this.told.has(c.k) && !this.used.includes(c.k),
+		);
+		const special =
+			own.length && !due.length && next(this.r) < 0.6 ? own : null;
 		const take = (c: { k: string; text: string }) => {
 			this.used.push(c.k);
 			return c.text;
@@ -234,15 +262,28 @@ export class Teller {
 		) {
 			return take(pick(this.r, due));
 		}
+		if (special) {
+			return take(
+				pick(this.r, special.sort((a, b) => a.age - b.age).slice(0, 2)),
+			);
+		}
 		const by = shuffle(this.r, all).sort((a, b) => a.age - b.age);
 		const never = by.filter((c) => c.age < 0).length;
 		const some = by.slice(0, never || Math.max(1, Math.ceil(by.length / 3)));
 		const a = pick(this.r, some);
-		const b = [a, pick(this.r, some), pick(this.r, some)].sort(
-			(x, y) => x.text.length - y.text.length,
+		const longs = (x: { text: string }) =>
+			x.text.split(" ").filter((w) => w.length > 6).length;
+		const b = [
+			a,
+			pick(this.r, some),
+			pick(this.r, some),
+			pick(this.r, some),
+		].sort(
+			(x, y) => x.text.length - 4 * longs(x) - (y.text.length - 4 * longs(y)),
 		)[0];
-		// the shortest of three, most of the time: a long line is a treat
-		return take(some.length > 5 && next(this.r) < 0.75 ? b : a);
+		// of four, the one with a word long enough to be worth something to those
+		// who like them, and then the shortest
+		return take(max < 90 && some.length > 4 && next(this.r) < 0.75 ? b : a);
 	}
 	/**
 	 * What will join the next stretch to this one. It is laid before the word is
@@ -276,6 +317,12 @@ export class Teller {
 		link = "",
 		result = "",
 	): string {
+		if (
+			["chapter", "learn.to", "hill.one", "editor.one"].includes(id) ||
+			/^last\./.test(id)
+		) {
+			return this.from(id, V.SETUPS[id], names[0] ?? {}, 99) as string;
+		}
 		const word = (x: string) => x.replace(/^[~^]/, "").split(" ")[0];
 		const all = V.SETUPS[id] as readonly string[];
 		const busy = link === "and" || / and /.test(result);
@@ -360,14 +407,19 @@ export class Teller {
 				f.off && ["through", "short", "close", "secret"].includes(f.off)
 					? undefined
 					: f.into;
-			if (i && (i.again || i.place === "last") && V.LAW[i.place]) {
+			if (i && (i.again || !V.ARRIVE[i.place]) && V.LAW[i.place]) {
 				return sure("law", V.LAW[i.place], {});
 			}
 			if (i) {
-				return sure(
-					`into.${i.dir}`,
-					V.INTO[i.dir].map((x) => x.replace("W", V.THERE[i.place])),
-					{ N: i.place },
+				return (
+					this.from(
+						"arrive.in",
+						V.ARRIVE[i.place],
+						{},
+						max + 14,
+						shape,
+						likes,
+					) ?? sure("arrive.in", V.ARRIVE[i.place], {})
 				);
 			}
 			return sure(`off.${f.off ?? "run"}`, V.OFF[f.off ?? "run"], {});
@@ -434,16 +486,25 @@ export class Teller {
 		}
 		if (main) {
 			const n = { N: main.noun, W: main.me || "ready" };
-			const forms = V.MEET[main.how].filter(
+			const forms = [
+				...(V.BY[main.noun]?.[main.how] ?? []),
+				...V.MEET[main.how],
+			].filter(
 				(x) =>
 					(main.me || !/\bW\b/.test(x)) &&
 					(main.noun === noun || /\bN\b/.test(x)),
 			);
-			const got = sure(
-				`meet.${main.how}`,
-				forms.length ? forms : V.MEET.pass,
-				n,
-			);
+			const got =
+				main.noun === "end"
+					? (this.from(
+							"meet.end",
+							V.LAST[main.how] ?? V.LAST.pass,
+							n,
+							99,
+							shape,
+							likes,
+						) as string)
+					: sure(`meet.${main.how}`, forms.length ? forms : V.MEET.pass, n);
 			if (
 				main.rubbed &&
 				!/ and /.test(got) &&
@@ -453,7 +514,8 @@ export class Teller {
 					"rubbed",
 					V.RUBBED.filter(
 						(x) =>
-							!x.includes("leaves") || /^(it|the|carries|bites) /.test(got),
+							!x.includes("leaves") ||
+							/^(it|the|carries|bites|burns) /.test(got),
 					),
 					{ W: main.rubbed },
 					99,
@@ -474,7 +536,7 @@ export class Teller {
 		if (!p) {
 			return "nobody can say why";
 		}
-		if (f.off && !main) {
+		if (f.off && f.off !== "run" && !main) {
 			return sure(`off.${f.off}`, V.OFF[f.off], {});
 		}
 		if (f.on.length > 1) {

@@ -20,6 +20,7 @@ const EXPLAINED = new Set([
 	"TSEnumMember",
 	"TSIndexSignature",
 	"TSMethodSignature",
+	"TSParameterProperty",
 	"TSPropertySignature",
 ]);
 const isExplained = ({ type }) =>

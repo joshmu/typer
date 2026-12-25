@@ -542,6 +542,7 @@ export class End implements Chaser {
 		});
 		return true;
 	}
+	private drawnTo = Number.NaN;
 	update(
 		dt: number,
 		along: Along,
@@ -557,6 +558,7 @@ export class End implements Chaser {
 		p.mesh.scale.setScalar(k);
 		if (!this.started) {
 			this.started = true;
+			this.drawnTo = Number.NaN;
 			this.bodyS = s - 2.2 * k;
 			this.wasS = s;
 			this.hands.forEach((h, i) => {
@@ -620,7 +622,20 @@ export class End implements Chaser {
 			}
 		}
 		const pull = Math.min(h0.to, h1.to) * 0.5 + Math.max(h0.to, h1.to) * 0.5;
-		const goal = Math.min(pull, s) - (1.5 - 0.05 * near) * k + win * 2.2 * k;
+		const far = Math.min(pull, s) - (1.5 - 0.05 * near) * k + win * 2.2 * k;
+		{
+			/*
+			 * a hand that sets off does not move him: he is drawn after it, no faster
+			 * than something of his weight goes
+			 */
+			if (!Number.isFinite(this.drawnTo)) {
+				this.drawnTo = far;
+			}
+			const most =
+				(11 + 1.5 * pace + 2.2 * Math.max(0, far - this.drawnTo - 2 * k)) * dt;
+			this.drawnTo += clamp(far - this.drawnTo, -most, most);
+		}
+		const goal = this.drawnTo;
 		{
 			/*
 			 * it is pulled along by whichever hand holds, swings under it, and sags

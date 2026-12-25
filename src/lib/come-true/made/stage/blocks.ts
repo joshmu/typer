@@ -458,7 +458,7 @@ export class BlockRoad implements Road {
 						int fu = int( iPose.z + 0.5 );
 						if ( tone == 1 && fu > 0 ) body = mix( body, uFuel[ fu ], k );
 						if ( st > 0.5 && st < 1.5 ) {
-							ink = tone == 1 ? mix( ink, vec3( 0.29, 0.03, 0.0 ), k ) : tone == 6 ? ink : mix( ink, uHot, k );
+							ink = tone == 1 ? mix( ink, vec3( 0.16, 0.012, 0.0 ), k ) : tone == 6 ? ink : mix( ink, uHot, k );
 							glow = tone == 1 ? 0.0 : mix( glow, 1.0, k );
 							lift = tone == 6 ? 0.0 : k;
 						}

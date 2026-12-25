@@ -57,9 +57,9 @@ export const UPGRADES: Record<UpId, Upgrade> = {
 		run: 1,
 	},
 	again: {
-		say: "repeat myself",
-		text: "Type a word a second time and it is twice as true.",
-		shows: "the whale is wet wet",
+		say: "say it twice",
+		text: "Go on with twice, and it is twice as true.",
+		shows: "the whale is wet twice",
 		run: 1,
 	},
 	both: {
@@ -76,7 +76,7 @@ export const UPGRADES: Record<UpId, Upgrade> = {
 	},
 	clean: {
 		say: "earn a fourth word",
-		text: "No wrong key since the last gap, and you are offered one more word.",
+		text: "No wrong key since the last choice, and you are offered one more word.",
 		shows: "four words instead of three",
 		run: 1,
 	},
@@ -93,7 +93,7 @@ export const UPGRADES: Record<UpId, Upgrade> = {
 		run: 2,
 	},
 	small: {
-		say: "use two small words",
+		say: "add a small word",
 		text: "After a word of four letters or fewer, say another.",
 		shows: "the whale is tiny yet wet",
 		run: 2,
@@ -105,7 +105,7 @@ export const UPGRADES: Record<UpId, Upgrade> = {
 		run: 2,
 	},
 	alike: {
-		say: "alliterate",
+		say: "trust the first letter",
 		text: "A word that starts like its thing always fits, and is twice as true.",
 		shows: "the whale is wet",
 		run: 3,
@@ -125,7 +125,7 @@ export const UPGRADES: Record<UpId, Upgrade> = {
 	aside: {
 		say: "change the subject",
 		text: "Say your word of the next thing instead.",
-		shows: "the whale is okay but the hornet is wet",
+		shows: "the whale is over but the hornet is wet",
 		run: 3,
 	},
 	rhyme: {
@@ -135,13 +135,13 @@ export const UPGRADES: Record<UpId, Upgrade> = {
 		run: 4,
 	},
 	like: {
-		say: "just compare things",
+		say: "compare things",
 		text: "Say it is like another thing, and it is, in every way.",
 		shows: "the whale is just like the hornet",
 		run: 4,
 	},
 	swap: {
-		say: "trade places",
+		say: "move them about",
 		text: "Say it swapped with another thing. They trade places on the road.",
 		shows: "the whale is swapped with the hornet",
 		run: 4,
@@ -299,7 +299,7 @@ export function heads(g: Gap): Option[] {
 		const ws = g.words.filter((w) => !g.staleNext.includes(w));
 		if (ws.length) {
 			out.push({
-				text: `okay but the ${next} is`,
+				text: `over but the ${next} is`,
 				up: "aside",
 				hits: [],
 				then: ws.map((w) => say(w, [next])),
@@ -322,7 +322,7 @@ export function tails(
 	const hit = (to: string): Hit => ({ to, say: s, times: 1 });
 	if (can("again") && !said.used.includes("alike") && !g.hushed) {
 		out.push({
-			text: said.typed,
+			text: "twice",
 			word: said.word,
 			up: "again",
 			hits: said.on.map(hit),

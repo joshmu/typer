@@ -22,7 +22,7 @@ export const RHYTHM = {
 	 * How often a stretch of lanes has all of them, rather than one fewer. Slow
 	 * hands and run one always have two.
 	 */
-	long: 0.85,
+	long: 0.45,
 	/** The first run in which lanes may run into a fork. */
 	into: 4,
 	/** From this size on, a thing is a giant. Below 0 is smaller than I am. */
@@ -31,9 +31,12 @@ export const RHYTHM = {
 	 * Up to this size, somebody may stand whole on a lane. Anybody bigger is only
 	 * there as a part.
 	 */
-	whole: -1,
-	/** Big ones on a lane, for each column of clauses. */
-	parts: 1,
+	whole: 0,
+	/**
+	 * What the parts of a giant are worth on a lane, times this. The higher, the
+	 * more it pays to read.
+	 */
+	worth: 1,
 };
 /**
  * Small by the numbers, and huge to look at: they live by their size until

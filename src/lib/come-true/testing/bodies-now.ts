@@ -30,20 +30,23 @@ function roadUnder(stage: Stage, at: THREE.Vector3, s: number): number | null {
 	return null;
 }
 
-/** The end pulls itself along by two hands, and says which of them hold. */
+/** What the end keeps to itself about a hand: where its palm is, and how far it
+ * is on its way there. 1 is down. */
+interface Hand {
+	side: 1 | -1;
+	at: THREE.Vector3;
+	u: number;
+}
+
 function handsOf(stage: Stage): Limb[] {
-	const end = stage.end as unknown as End;
-	const holding = new Set<number>();
-	end.holds((_s, side) => holding.add(side));
-	return ([1, -1] as const).map((side) => {
-		const bone = end.p.b(side > 0 ? "handR" : "handL");
-		const at = bone.getWorldPosition(new THREE.Vector3());
+	const { hands } = stage.end as unknown as { hands: Hand[] };
+	return hands.map(({ side, at, u }) => {
 		const road = roadUnder(stage, at, stage.fallS);
 		return {
 			name: side > 0 ? "right hand" : "left hand",
 			at: pointOf(at),
 			road,
-			planted: road !== null && !end.grip && holding.has(side),
+			planted: road !== null && !stage.end.grip && u >= 1,
 		};
 	});
 }

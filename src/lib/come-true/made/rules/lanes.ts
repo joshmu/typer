@@ -6,10 +6,11 @@
  * is good. That depends on who I have become.
  */
 
-import { type PlaceId, type Say, WORD_LIST, WORDS } from "./content";
+import { clause, empty, large, SCENERY } from "./clauses";
+import { type PlaceId, type Say, WORD_LIST, WORDS, wordFor } from "./content";
 import type { Game } from "./game";
 import type { Goods } from "./layer";
-import { partOf, RHYTHM, whole } from "./pace";
+import { giant, partOf, RHYTHM, whole } from "./pace";
 import type { Cell, CellKind, Lane, Lanes } from "./paths";
 import { mirrored, Q } from "./quirks";
 import { int, next, pick, type Seed, shuffle } from "./rnd";
@@ -22,6 +23,11 @@ export interface CellX extends Cell {
 	thing?: Thing;
 	/** What brushing past was worth when it was laid. */
 	was: number;
+	/**
+	 * I go by this part of it because the lane does, not because of who I am:
+	 * `how` stays as it is.
+	 */
+	chosen?: true;
 }
 export interface LaneX extends Lane {
 	cells: CellX[];
@@ -48,63 +54,67 @@ export const LANE = {
 	hole: -2.5,
 };
 
-const PREPS: Record<string, string[]> = {
-	step: ["over", "across"],
-	climb: ["up", "over"],
-	ladder: ["up", "over"],
-	slide: ["down", "across", "along"],
-	swim: ["through", "in", "across"],
-	through: ["through", "into"],
-	carry: ["on", "with"],
-	tiptoe: ["past", "round", "behind"],
-	pass: ["past", "by", "round", "beside"],
-	bite: ["past", "near", "beside"],
-	nip: ["over", "near"],
-	singe: ["round", "by", "near"],
-	ring: ["past", "under", "beside"],
-	warm: ["by", "near", "round"],
-	tooth: ["past", "by"],
-	share: ["with", "beside"],
-	plain: ["past", "under", "round", "by", "along", "over"],
-	any: [
-		"past",
-		"near",
-		"under",
-		"round",
-		"behind",
-		"with",
-		"along",
-		"over",
-		"down",
-		"through",
-		"in",
-	],
+/**
+ * What a part of a giant is worth, by the one word that is true of all of it.
+ * Asleep, its jaw is a short cut; frozen, its back is a slide.
+ */
+export const WAYS = {
+	asleep: 2,
+	hungry: -2.8,
+	jaw: -1.2,
+	paper: 2.2,
+	kind: 2,
+	frozen: 2,
+	burning: -2.4,
+	high: -1.4,
+	back: 0.8,
+	loud: -1.4,
 };
+
 /** Before something to keep. */
 const GIFTS = ["for", "with"];
-const SCENERY: Record<PlaceId, string[]> = {
-	field: ["a gate", "a pond", "a hedge", "a lamp", "my aunt"],
-	library: ["a desk", "a ladder", "a lamp", "a poem", "a cough"],
-	harbour: ["a rope", "a net", "an anchor", "a pier", "some fog"],
-	winter: ["a drift", "a fence", "a sledge", "a chimney", "my own nose"],
-	nursery: ["a cot", "a drum", "a pillow", "a curtain", "a yawn"],
-	circus: ["a tent", "a hoop", "a drum", "a clown", "a queue"],
-	valley: ["a wall", "a bell", "a goat", "a stream", "an echo"],
-	mirror: ["a frame", "a crack", "my twin", "a smile", "the back"],
-	last: ["a comma", "a blot", "the margin", "a full stop", "a thumb"],
-};
+/**
+ * Another way of putting it begins with the same letter, so that which of these
+ * can lie beside what does not change.
+ */
 const LIGHTS = [
 	"after a small light",
 	"beside a small light",
-	"near a small light",
+	"toward a small light",
 ];
+const AGAIN: Record<string, string[]> = {
+	"after a small light": [
+		"after the only light here",
+		"all the way to a light",
+		"at the edge of a light",
+	],
+	"beside a small light": [
+		"by a light somebody left",
+		"by the only light here",
+		"beside my own small light",
+	],
+	"toward a small light": [
+		"to where the light is",
+		"toward the last light",
+		"to a light left on for me",
+	],
+	"down where the road was": [
+		"down what is left of the road",
+		"down a hole and up again",
+	],
+	"into a hole and out": ["into a gap in the road", "in where the road stops"],
+	"through the floor and back": [
+		"through the road and back",
+		"through the paper and back",
+	],
+};
 const DOORS: Record<PlaceId, string> = {
-	field: "over a stile to the",
-	library: "up a shelf to the",
-	harbour: "under the pier to the",
+	field: "through a gap in the straw to the",
+	library: "up the shelves to the",
+	harbour: "under the keel to the",
 	winter: "through the ice to the",
-	nursery: "under the bed to the",
-	circus: "through the tent to the",
+	nursery: "under the eyelid to the",
+	circus: "down the throat to the",
 	valley: "after the echo to the",
 	mirror: "through the glass to the",
 	last: "out to the",
@@ -115,11 +125,10 @@ const ARMS = [
 	"over the hand of the end",
 ];
 const HOLES = [
-	"down a hole and out",
-	"in a ditch and out",
+	"down where the road was",
+	"into a hole and out",
 	"through the floor and back",
 ];
-const an = (s: string) => s.replace(/\ba (?=[aeiou])/g, "an ");
 
 /** What it is to brush past somebody, being who I am. Changes nothing. */
 export function brush(
@@ -162,6 +171,8 @@ export interface Ask {
 	hole?: boolean;
 	/** Somebody like this, please. */
 	wants?: string[];
+	/** Clauses that have been on the road in this run. */
+	seen?: string[];
 	/** The last lane is a reflection. */
 	mirror?: boolean;
 	/** A small light lies on the worst of them. */
@@ -179,18 +190,34 @@ export function makeLanes(a: Ask, r: Seed): LanesX {
 	const { g } = a;
 	const off = g.off;
 	const nouns = shuffle(r, a.cast);
+	/* whoever has not been about lately, first */
+	const been = (n: string) =>
+		(a.seen ?? []).reduce((k, x) => k + (x.split(" ").includes(n) ? 1 : 0), 0);
+	const times = Object.fromEntries(nouns.map((n) => [n, been(n)]));
+	nouns.sort((x, y) => times[x] - times[y]);
 	let k = 0;
-	const somebody = (col: number, like?: string): CellX | null => {
-		if (!nouns.length) {
+	/**
+	 * Somebody of this size, with something true of them, who is still there when
+	 * they get here.
+	 */
+	const law = g.spot.law
+		? wordFor([g.spot.law, (g.spot[g.spot.law] as number) > 0 ? 1 : -1])
+		: "";
+	const lawful = !!g.spot.law && !!g.spot[g.spot.law];
+	const somebody = (col: number, big: boolean, like?: string): Thing | null => {
+		const all = nouns.filter((n) => giant(thing(n)) === big);
+		if (!all.length) {
 			return null;
 		}
-		const v = thing(nouns[k++ % nouns.length]);
+		const v = thing(all[k++ % all.length]);
 		if (like) {
 			tell(v, WORDS[like] as Say);
 		} else if (next(r) < 0.6) {
 			const w = pick(
 				r,
-				WORD_LIST.filter((x) => x !== "dry" && x !== "enormous"),
+				WORD_LIST.filter(
+					(x) => x !== "dry" && x !== "enormous" && !(big && x === "tiny"),
+				),
 			);
 			tell(v, WORDS[w] as Say);
 		} else {
@@ -205,20 +232,70 @@ export function makeLanes(a: Ask, r: Seed): LanesX {
 				return null;
 			}
 		}
+		return giant(v) === big ? v : null;
+	};
+	const cell = (
+		v: Thing,
+		how: string,
+		gain: number,
+		was: number,
+		own: boolean,
+	): CellX => {
 		const w = adjective(v);
-		const b = brush(v, g.me, off);
+		/* what everybody here is needs no saying twice */
 		return {
-			text: an(`a ${w ? `${w === "asleep" ? "sleeping" : w} ` : ""}${v.noun}`),
+			text: w && !(w === law && lawful) ? w : "",
 			kind: "thing",
 			who: who(v, w),
 			...(whole(v)
 				? { stands: "whole" as const }
-				: { stands: "part" as const, part: partOf(b.how) }),
-			how: b.how,
-			gain: b.gain,
-			was: b.gain,
+				: { stands: "part" as const, part: partOf(how) }),
+			how,
+			gain,
+			was,
 			thing: v,
+			...(own ? {} : { chosen: true as const }),
 		};
+	};
+	/**
+	 * The ways past one giant, each by another part of it: what the rules say,
+	 * and what anybody could work out from the word that is true of it.
+	 */
+	const past = (v: Thing): CellX[] => {
+		const b = brush(v, g.me, off);
+		const awake = v.noise >= 0;
+		const out = [cell(v, b.how, b.gain, b.gain, true)];
+		const add = (how: string, gain: number) => {
+			if (!out.some((x) => x.how === how || x.part === partOf(how))) {
+				out.push(cell(v, how, gain * RHYTHM.worth, b.gain, false));
+			}
+		};
+		add(
+			"bite",
+			!awake
+				? WAYS.asleep
+				: v.heart < 0
+					? WAYS.hungry
+					: v.heart > 0
+						? 0.4
+						: WAYS.jaw,
+		);
+		add(
+			v.body < 0 ? "through" : v.heat < 0 ? "slide" : "climb",
+			v.body < 0
+				? WAYS.paper
+				: v.heart > 0
+					? WAYS.kind
+					: v.heat < 0
+						? WAYS.frozen
+						: v.heat > 0
+							? WAYS.burning
+							: v.size > 1
+								? WAYS.high
+								: WAYS.back,
+		);
+		add("pass", v.noise > 0 ? WAYS.loud : 0.2);
+		return out;
 	};
 	const scenery = (): CellX => ({
 		text: pick(r, SCENERY[a.place]),
@@ -271,28 +348,42 @@ export function makeLanes(a: Ask, r: Seed): LanesX {
 				)
 			: -1;
 	const armAt = a.arm ? 1 + int(r, a.cols - 1) : 99;
+	/*
+	 * one giant for the whole line, and a clause or two of it: between them the
+	 * place itself, or one small one in reach. Never two small ones in a row
+	 */
+	let it: Thing | null = null;
+	const big_ = Array.from({ length: a.cols }, () => true);
+	if (!a.wants?.length || a.cols > 1) {
+		const small = a.wants?.length ? 1 + int(r, a.cols - 1) : int(r, a.cols + 1);
+		if (small < a.cols) {
+			big_[small] = false;
+		}
+	}
 	for (let c = 0; c < a.cols; c++) {
 		// one that is good for me as I am, one that is fair and one that is not,
 		// and never in the same order
 		const pool: CellX[] = [];
-		let parts = 0;
-		for (let i = 0; i < 12 && pool.length < 7; i++) {
-			const x = somebody(c, i === 0 && c === 0 ? a.wants?.[0] : undefined);
-			if (
-				!x ||
-				pool.some((y) => y.who?.noun === x.who?.noun) ||
-				(x.stands === "part" &&
-					!(a.wants?.length && !c && !i) &&
-					++parts > RHYTHM.parts)
-			) {
-				continue;
+		const like = c === 0 ? a.wants?.[0] : undefined;
+		if (big_[c]) {
+			for (let i = 0; i < 8 && !it; i++) {
+				it = somebody(c, true, like);
 			}
-			pool.push(x);
+			if (it) {
+				pool.push(...past(it));
+			}
+		} else {
+			for (let i = 0; i < 8 && !pool.length; i++) {
+				const v = somebody(c, false, like);
+				if (v) {
+					const b = brush(v, g.me, off);
+					pool.push(cell(v, b.how, b.gain, b.gain, true));
+				}
+			}
 		}
-		if (pool.length < 2) {
+		while (pool.length < a.n + 1) {
 			pool.push(scenery());
 		}
-		pool.push(scenery());
 		pool.sort((x, y) => y.gain - x.gain);
 		const at = (f: number) =>
 			pool.splice(
@@ -363,25 +454,58 @@ export function makeLanes(a: Ask, r: Seed): LanesX {
 			row[arm] = special("arm", pick(r, ARMS), LANE.arm);
 		}
 		// a preposition each, and no two with one letter
-		const used = new Set<string>();
+		const used = new Set<string>(a.mirror ? ["n"] : []);
+		const seen = new Set(
+			[
+				...(a.seen ?? []),
+				...lanes.flatMap((l) =>
+					l.cells.map((y) => y.text.replace(/^not /, "")),
+				),
+			].reverse(),
+		);
 		const rank = (x: CellX) =>
 			["gift", "door", "arm", "hole", "light"].indexOf(x.kind);
 		for (const x of row
 			.filter((y) => rank(y) >= 0)
 			.sort((p, q) => rank(p) - rank(q))) {
+			if (seen.has(x.text)) {
+				x.text = AGAIN[x.text]?.find((y) => !seen.has(y)) ?? x.text;
+			}
 			if (used.has(x.text[0])) {
 				row[row.indexOf(x)] = scenery();
 			} else {
 				used.add(x.text[0]);
 			}
 		}
+		// whoever stands there first, so that an empty lane beside somebody big can
+		// be the other way past them
+		const most = a.cols > 2 ? 17 : 21;
+		for (const [i, x] of row.entries()) {
+			if (x.kind === "thing" && x.who) {
+				x.text = clause(
+					{
+						noun: x.who.noun,
+						word: x.text,
+						big: large(x.who.noun, x.who.state.size),
+						how: x.how,
+					},
+					used,
+					seen,
+					most,
+					c ? lanes[i].cells[c - 1].text.split(" ")[0] : "",
+				);
+				used.add(x.text[0]);
+			}
+		}
+		const big =
+			row.find(
+				(x) =>
+					x.kind === "thing" && x.who && large(x.who.noun, x.who.state.size),
+			)?.who?.noun ?? null;
 		for (const x of row) {
-			if (x.kind === "thing" || x.kind === "plain") {
-				const p = [...(PREPS[x.how] ?? []), ...PREPS.any].find(
-					(y) => !used.has(y[0]),
-				) as string;
-				used.add(p[0]);
-				x.text = `${p} ${x.text}`;
+			if (x.kind === "plain") {
+				x.text = empty(a.place, big, x.text, used, seen, most);
+				used.add(x.text[0]);
 			}
 		}
 		const mean = row.reduce((n, x) => n + x.text.length, 0) / row.length;
@@ -390,25 +514,7 @@ export function makeLanes(a: Ask, r: Seed): LanesX {
 		}
 		if (a.mirror) {
 			const x = row[row.length - 1];
-			const rest = x.text.slice(x.text.indexOf(" "));
-			const free = (t: string) =>
-				!row.some((y) => y !== x && y.text[0] === t[0]);
-			const p = [
-				x.text.split(" ")[0],
-				"past",
-				"over",
-				"by",
-				"down",
-				"with",
-				"through",
-				"in",
-			].find((y) => free(mirrored(y))) as string;
-			x.text = mirrored(
-				["thing", "plain"].includes(x.kind) ? p + rest : x.text,
-			);
-			if (!free(x.text)) {
-				x.text = mirrored(`${p}${rest}`);
-			}
+			x.text = mirrored(x.text);
 			x.gain += Q.cross;
 		}
 		row.forEach((x, i) => lanes[i].cells.push(x));
@@ -432,7 +538,12 @@ export const colAt = (l: LanesX, c: number): number => {
 	}
 	return at;
 };
-export const plainCell = ({ thing: _, was: __, ...c }: CellX): Cell => c;
+export const plainCell = ({
+	thing: _,
+	was: __,
+	chosen: ___,
+	...c
+}: CellX): Cell => c;
 export const plainLanes = (l: LanesX): Lanes => ({
 	at: l.at,
 	cols: l.cols,

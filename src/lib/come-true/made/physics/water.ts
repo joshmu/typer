@@ -23,7 +23,8 @@ export class Water {
 		readonly z0 = 0,
 		readonly level = 0,
 		readonly deep = 3,
-		/** How far down a wave can feel: speed is the root of G times this. */ private feel = 1.6,
+		/** How far down a wave can feel: speed is the root of G times this. */
+		private feel = 1.6,
 	) {
 		this.h = new Float32Array(nx * nz);
 		this.v = new Float32Array(nx * nz);

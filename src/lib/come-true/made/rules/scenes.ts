@@ -116,7 +116,7 @@ export const SCENES: Scene[] = [
 		id: "meeting",
 		run: 1,
 		from: 0,
-		reads: "i meet a wolf that is",
+		reads: "a wolf the end missed is",
 		decides: "what it is when I get there, then what I leave for the end",
 		sees: "the road goes over, through or along it",
 		beats: [
@@ -128,7 +128,7 @@ export const SCENES: Scene[] = [
 		id: "neighbours",
 		run: 1,
 		from: 1,
-		reads: "next to a lantern a ghost is",
+		reads: "a lantern guards a ghost that is",
 		decides: "which of two touching things to use on the other",
 		sees: "one changes the other before I arrive",
 		beats: [
@@ -153,7 +153,7 @@ export const SCENES: Scene[] = [
 		id: "casting",
 		run: 1,
 		from: 2,
-		reads: "the curtain opens on a",
+		reads: "out of the dark comes a",
 		decides: "who turns up, beside what I left behind",
 		sees: "three shadows, and one steps out",
 		beats: [
@@ -167,7 +167,7 @@ export const SCENES: Scene[] = [
 		run: 1,
 		from: 1,
 		needs: "friend",
-		reads: "my old friend the harpy is",
+		reads: "the harpy came after me and is",
 		decides: "what to do with something I changed long ago",
 		sees: "it is exactly as I left it",
 		beats: [
@@ -179,7 +179,7 @@ export const SCENES: Scene[] = [
 		id: "looking glass",
 		run: 2,
 		from: 1,
-		reads: "in a puddle i see i am",
+		reads: "if anyone asks i am",
 		decides: "what I am, before I know what is coming",
 		sees: "the rider changes, and so does the next meeting",
 		beats: [
@@ -206,7 +206,7 @@ export const SCENES: Scene[] = [
 		id: "queue",
 		run: 2,
 		from: 2,
-		reads: "behind them both a hornet is",
+		reads: "a hornet watches them both and is",
 		decides: "where to start a chain of three",
 		sees: "dominoes, towards me or away",
 		beats: [
@@ -221,7 +221,7 @@ export const SCENES: Scene[] = [
 		run: 2,
 		from: 2,
 		needs: "back",
-		reads: "the road loops back to a wolf that is",
+		reads: "the road bends back to a wolf that is",
 		decides: "how to get past what I built to stop the end",
 		sees: "the road bends right round and what was behind is ahead",
 		beats: [
@@ -298,7 +298,7 @@ export const SCENES: Scene[] = [
 		id: "shop",
 		run: 4,
 		from: 2,
-		reads: "i sell a word so nothing is",
+		reads: "nothing will ever be",
 		decides:
 			"a word I never get again, for one that is in every gap until the next place",
 		sees: "everything that was that word stops being it",
@@ -341,7 +341,7 @@ export const SCENES: Scene[] = [
  */
 export const FORK = (rest: boolean): Beat[] => [
 	{
-		set: "fork",
+		set: rest ? "chapter" : "fork",
 		on: [],
 		gap: "path",
 		lands: true,
@@ -403,7 +403,7 @@ export const BOSSES: Boss[] = [
 		title: "The end",
 		test: "everything: the end is in front now, and I ride into it by the same rule as any wolf",
 		beaten:
-			"it is met as the last thing I made it. Tiny is a hop, paper is a door, an end nobody changed bites",
+			"it is met as the last thing I made it. Tiny is a step, paper is a door, an end nobody changed bites",
 		beats: [
 			{ set: "last.end", on: ["end"], out: true },
 			{ set: "friend", brings: ["N"], old: true, on: ["N"], long: true },
@@ -441,7 +441,7 @@ export const LESSONS: Lesson[] = [
 		beats: [
 			{
 				set: "arrive",
-				line: "one fine day i meet a N that is",
+				line: "the end is coming and in my way a N is",
 				brings: ["N"],
 				cast: { N: "wolf" },
 				on: ["N"],
@@ -449,8 +449,8 @@ export const LESSONS: Lesson[] = [
 				then: {
 					link: "so",
 					says: {
-						tiny: "i hop right over it",
-						enormous: "i climb it and fall",
+						tiny: "i step over it and slip",
+						enormous: "i climb its back and jump",
 					},
 					how: { tiny: "step", enormous: "climb" },
 				},
@@ -465,27 +465,27 @@ export const LESSONS: Lesson[] = [
 				words: ["frozen", "kind"],
 				then: {
 					link: "which",
-					says: { frozen: "i skate over", kind: "carries me" },
+					says: { frozen: "i cross on my back", kind: "carries me over" },
 					how: { frozen: "slide", kind: "carry" },
 				},
 			},
 			{
 				meet: ["M"],
 				set: "end",
-				line: "but behind me something huge is",
+				line: "but behind me the end is",
 				on: ["end"],
 				words: ["asleep", "hungry"],
 				then: {
 					link: "and",
 					says: {
-						asleep: "that is the end snoring",
-						hungry: "that is the end running",
+						asleep: "it follows me in its sleep",
+						hungry: "it eats the road i came by",
 					},
 				},
 			},
 			{
 				set: "arrive",
-				line: "in my way a N is",
+				line: "a N the war forgot is",
 				brings: ["N"],
 				cast: { N: "mech" },
 				on: ["N"],
@@ -493,8 +493,8 @@ export const LESSONS: Lesson[] = [
 				then: {
 					link: "so",
 					says: {
-						paper: "i walk through it",
-						loud: "i climb it and the end hears",
+						paper: "i go through it like bad news",
+						loud: "i climb it and the end looks up",
 					},
 					how: { paper: "through", loud: "climb" },
 				},
@@ -509,13 +509,13 @@ export const LESSONS: Lesson[] = [
 					link: "and",
 					says: {
 						enormous: "the end walks into it",
-						tiny: "the end eats it by mistake",
+						tiny: "the end does not even chew",
 					},
 				},
 			},
 			{
 				set: "pair",
-				line: "by a hot M a N is",
+				line: "beside a lit M a N is",
 				brings: ["N", "M"],
 				cast: { N: "harpy", M: "lantern" },
 				on: ["N"],
@@ -523,7 +523,7 @@ export const LESSONS: Lesson[] = [
 				then: {
 					link: "until",
 					says: {
-						paper: "it burns to ash",
+						paper: "it burns to the last word",
 						frozen: "the lantern thaws it out",
 					},
 				},
@@ -536,7 +536,10 @@ export const LESSONS: Lesson[] = [
 				words: ["wet", "burning"],
 				then: {
 					link: "so",
-					says: { wet: "i hop over it", burning: "it burns my hand" },
+					says: {
+						wet: "i step over it in the dark",
+						burning: "it burns me as i go by",
+					},
 					how: { wet: "step", burning: "singe" },
 				},
 			},
@@ -549,14 +552,14 @@ export const LESSONS: Lesson[] = [
 				then: {
 					link: "and",
 					says: {
-						frozen: "it stops to find a glove",
-						burning: "it runs even faster",
+						frozen: "it stops between two steps",
+						burning: "it lights the road for us both",
 					},
 				},
 			},
 			{
 				set: "arrive",
-				line: "a N snores in my way and is",
+				line: "a N asleep on the road is",
 				brings: ["N"],
 				cast: { N: "demon" },
 				on: ["N"],
@@ -564,8 +567,8 @@ export const LESSONS: Lesson[] = [
 				then: {
 					link: "so",
 					says: {
-						loud: "it bites me as i climb it",
-						tiny: "i tuck it in and creep off",
+						loud: "it wakes and i go up its arm",
+						tiny: "i do not breathe",
 					},
 					how: { loud: "climb", tiny: "tiptoe" },
 				},
@@ -579,7 +582,7 @@ export const LESSONS: Lesson[] = [
 				then: {
 					link: "until",
 					says: {
-						iron: "the end breaks a tooth",
+						iron: "the end breaks a tooth on it",
 						paper: "the end reads it and eats it",
 					},
 				},
@@ -613,7 +616,7 @@ export const LESSONS: Lesson[] = [
 		beats: [
 			{
 				set: "arrive",
-				line: "a N eats a M and is",
+				line: "a N swallows a M and is",
 				brings: ["N", "M"],
 				cast: { N: "wolf", M: "slime" },
 				on: ["N"],
@@ -631,7 +634,7 @@ export const LESSONS: Lesson[] = [
 		beats: [
 			{
 				set: "arrive",
-				line: "things rub off on me and a N is",
+				line: "what touches me stays and a N is",
 				brings: ["N"],
 				cast: { N: "mech" },
 				on: ["N"],
@@ -676,7 +679,7 @@ export const LESSONS: Lesson[] = [
 			{
 				set: "end",
 				feed: true,
-				line: "the end is what it eats and is",
+				line: "the end is what it ate and is",
 				on: ["end"],
 				words: ["paper", "iron"],
 			},
@@ -706,7 +709,7 @@ export const LESSONS: Lesson[] = [
 		beats: [
 			{
 				set: "arrive",
-				line: "a M freezes a N and it is",
+				line: "a M looks at a N and it is",
 				brings: ["N", "M"],
 				cast: { N: "river", M: "yeti" },
 				on: ["N"],
@@ -724,7 +727,7 @@ export const LESSONS: Lesson[] = [
 		beats: [
 			{
 				set: "arrive",
-				line: "a N shatters an ice M and is",
+				line: "a N breaks a M and is",
 				brings: ["M", "N"],
 				cast: { N: "harpy", M: "yeti" },
 				made: { M: { heat: -2, body: 1 } },
@@ -886,47 +889,47 @@ export interface Unlock {
 export const UNLOCKS: Unlock[] = [
 	{
 		id: "today",
-		opens: "Today's page: one seed for everyone",
-		by: "ride three runs",
-		hint: "the same story for everybody",
+		opens: "Today's page: one road for everyone",
+		by: "run three times",
+		hint: "everybody runs this one",
 	},
 	{
 		id: "retell",
 		opens:
 			"Say it differently: the same things in the same places, in other words",
 		by: "finish two runs",
-		hint: "it could have gone another way",
+		hint: "you could have said it another way",
 	},
 	{
 		id: "blank",
 		opens:
 			"Your own words: no words are offered, and any of the twelve will do",
 		by: "say ten different words in one run",
-		hint: "a page with nothing suggested",
+		hint: "a page that asks you nothing",
 	},
 	{
 		id: "lantern",
 		opens: "Ride as a lantern: small, hot and iron",
 		by: "be burning when a run changes place",
-		hint: "a story told by something hot",
+		hint: "told by something that burns",
 	},
 	{
 		id: "ghost",
 		opens: "Ride as a ghost: you are paper",
 		by: "go through three things in one run",
-		hint: "a story told by something thin",
+		hint: "told by something you can see through",
 	},
 	{
 		id: "whale",
 		opens: "Ride as a whale: big and wet",
-		by: "hop over a whale",
-		hint: "a story told by something large",
+		by: "step over a whale",
+		hint: "told by something very large",
 	},
 	{
 		id: "yeti",
 		opens: "Ride as a yeti: kind and frozen",
 		by: "thaw a yeti, and meet it",
-		hint: "a story told by something cold",
+		hint: "told by something that has waited in the cold",
 	},
 	{
 		id: "liar",
@@ -939,13 +942,13 @@ export const UNLOCKS: Unlock[] = [
 		id: "short",
 		opens: "A short story: one place, then the last page",
 		by: "get off the hill",
-		hint: "brief",
+		hint: "it does not have long",
 	},
 	{
 		id: "friend",
 		opens:
 			"A page for a friend: my old friends wait in it, and my words are the red ink",
 		by: "have an old friend turn up on the last page",
-		hint: "written by somebody you know",
+		hint: "somebody you know has the red pen",
 	},
 ];
