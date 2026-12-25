@@ -28,7 +28,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { proof } from "../../verify-typer-site/scripts/typer.mjs";
 import { film } from "./film.mjs";
-import { checkoutAfter, readNamed, serverFor } from "./lib/browser.mjs";
+import { checkoutAfter, readNamed, run, serverFor } from "./lib/browser.mjs";
 import { partsOf } from "./lib/parts.mjs";
 import { FRAMES_A_SECOND, framesOf, readRecording } from "./lib/replay.mjs";
 import { takeStills } from "./lib/stills.mjs";
@@ -185,7 +185,4 @@ async function main() {
 	console.log(`keep:      ${keys}`);
 }
 
-main().catch((error) => {
-	console.error(error.message);
-	process.exitCode = 1;
-});
+run(main);

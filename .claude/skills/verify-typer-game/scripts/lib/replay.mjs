@@ -15,9 +15,7 @@ export function readRecording(file) {
 
 /** The ride that is on now, with how it stands, to be written to a file. */
 export async function record(page, made) {
-	const { setup, keys, steps } = await page.evaluate(() =>
-		__comeTrue.recording(),
-	);
+	const { setup, keys, steps } = await ask(page, () => __comeTrue.recording());
 	const outcome = outcomeOf(await inspect(page));
 	return { kind: KIND, version: 1, made, outcome, setup, keys, steps };
 }
@@ -38,13 +36,21 @@ export const framesOf = ({ keys, steps }) =>
 /** Opens the game in a fresh browser with this ride laid and its clock held. */
 export async function openReplay({ url, recording, ...how }) {
 	const opened = await openGame({ url, ...how });
-	const { page } = opened;
-	const { setup, keys } = recording;
+	try {
+		await lay(opened.page, recording);
+		return opened;
+	} catch (error) {
+		await opened.close();
+		throw error;
+	}
+}
+
+async function lay(page, { setup, keys }) {
 	await ask(page, ([setup, keys]) => __comeTrue.replay(setup, keys), [
 		setup,
 		keys,
 	]);
-	await page.evaluate(() => {
+	await ask(page, () => {
 		window.__frame = 0;
 		// What is written over the world moves by the browser's clock, so that
 		// has to be stepped as well.
@@ -57,7 +63,6 @@ export async function openReplay({ url, recording, ...how }) {
 			}
 		};
 	});
-	return opened;
 }
 
 /** Steps to a frame and draws it. It can't go back. */

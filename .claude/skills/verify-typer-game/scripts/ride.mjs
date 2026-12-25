@@ -32,6 +32,7 @@ import {
 	openGame,
 	rendererOf,
 	rowsOf,
+	run,
 	serverFor,
 	waitForPhase,
 } from "./lib/browser.mjs";
@@ -224,8 +225,5 @@ async function main() {
 }
 
 if (process.argv[1] === import.meta.filename) {
-	main().catch((error) => {
-		console.error(error.message);
-		process.exitCode = 1;
-	});
+	run(main);
 }

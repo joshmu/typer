@@ -35,6 +35,15 @@ export function within(seconds, work) {
 export const ask = (page, work, argument) =>
 	within(ANSWERS, page.evaluate(work, argument));
 
+/** Runs a script to its end, and ends even if a browser is stuck and won't go. */
+export const run = (main) =>
+	main()
+		.catch((error) => {
+			console.error(error.message);
+			process.exitCode = 1;
+		})
+		.finally(() => process.exit());
+
 /** The server that `typer.mjs up` started for this checkout, or `url`. Throws
  * when a source has changed since `up`, as it may still serve the old one. */
 export const serverFor = (url) =>
@@ -118,7 +127,7 @@ export async function openGame({ url, query = "seed=7", ...how }) {
 
 /** What is drawing the picture, so that a number can say what it was made on. */
 export const rendererOf = (page) =>
-	page.evaluate(() => {
+	ask(page, () => {
 		const gl = document.createElement("canvas").getContext("webgl2");
 		const info = gl?.getExtension("WEBGL_debug_renderer_info");
 		return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : "unknown";
@@ -128,7 +137,8 @@ export const inspect = (page) => ask(page, () => __comeTrue.inspect());
 
 /** Every row of one table of the site's database, read and not changed. */
 export function rowsOf(page, table) {
-	return page.evaluate(
+	return ask(
+		page,
 		(table) =>
 			new Promise((resolve, reject) => {
 				const open = indexedDB.open("TyperDB");

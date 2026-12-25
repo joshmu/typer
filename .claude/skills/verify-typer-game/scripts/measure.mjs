@@ -24,7 +24,7 @@ import { loadavg } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { proof } from "../../verify-typer-site/scripts/typer.mjs";
-import { checkoutAfter, readNamed, serverFor } from "./lib/browser.mjs";
+import { checkoutAfter, readNamed, run, serverFor } from "./lib/browser.mjs";
 import { judgeCold } from "./lib/cold.mjs";
 import { doubtsAbout, judgeCosts } from "./lib/costing.mjs";
 import {
@@ -195,8 +195,5 @@ async function main() {
 }
 
 if (process.argv[1] === import.meta.filename) {
-	main().catch((error) => {
-		console.error(error.message);
-		process.exitCode = 1;
-	});
+	run(main);
 }

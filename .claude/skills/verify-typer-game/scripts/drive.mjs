@@ -43,6 +43,7 @@ import {
 	openGame,
 	openPage,
 	rowsOf,
+	run,
 	serverFor,
 	waitForPhase,
 } from "./lib/browser.mjs";
@@ -196,7 +197,4 @@ async function main() {
 	if (checkout.changed || reports.some(({ ok }) => !ok)) process.exitCode = 1;
 }
 
-main().catch((error) => {
-	console.error(error.message);
-	process.exitCode = 1;
-});
+run(main);

@@ -23,7 +23,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { proof } from "../../verify-typer-site/scripts/typer.mjs";
-import { checkoutAfter, serverFor } from "./lib/browser.mjs";
+import { checkoutAfter, run, serverFor } from "./lib/browser.mjs";
 import { partsOf } from "./lib/parts.mjs";
 import {
 	FRAMES_A_SECOND,
@@ -147,8 +147,5 @@ async function main() {
 }
 
 if (process.argv[1] === import.meta.filename) {
-	main().catch((error) => {
-		console.error(error.message);
-		process.exitCode = 1;
-	});
+	run(main);
 }
