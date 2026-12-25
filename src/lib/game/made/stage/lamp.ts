@@ -12,7 +12,7 @@
 import * as THREE from "three";
 import type { State } from "../../contract";
 import { flat, foot } from "../../scene/cast";
-import { AIR, Sheets } from "../road/light";
+import { AIR, AIR_DATA, Sheets } from "../road/light";
 import { WORDS } from "../rules/content";
 import { Flavours } from "./flavours/index";
 import { LOOK } from "./look";
@@ -98,6 +98,9 @@ export class Lamp {
 	private tookAt = -99;
 	private took = 0;
 	private low = new THREE.Color();
+	private shade = 0;
+	private whose: unknown = null;
+	private jump = 0;
 	private near = new THREE.Vector3();
 	private turn = 0;
 	private lowOn = 1;
@@ -168,6 +171,7 @@ export class Lamp {
 	 * strongest thing that is true of him.
 	 */
 	private across: {
+		id: unknown;
 		P: THREE.Vector3;
 		loom: number;
 		deep: number;
@@ -177,13 +181,32 @@ export class Lamp {
 	private stands() {
 		const s = this.s;
 		const st = s.lanesNow()?.st;
-		const g = st?.giant;
+		const o = s.guide;
+		const g = o
+			? { until: 0, g: o.body.root, loom: o.h, state: o.state }
+			: st?.giant;
 		this.across = null;
+		if (!g) {
+			/* he sits on him, and that is what the picture is of */
+			const q = s.under_;
+			if (q?.state) {
+				const p = s.hero.position;
+				this.across = {
+					id: "under him",
+					P: new THREE.Vector3(p.x, p.y - q.h * 0.8, p.z),
+					loom: 6.5,
+					deep: 3,
+					state: q.state,
+				};
+				return ["size", 1] as const;
+			}
+		}
 		if (!g || g.until > 0) {
 			return null;
 		}
 		g.g.getWorldPosition(P);
 		this.across = {
+			id: g.g,
 			P: P.clone(),
 			loom: g.loom,
 			deep: 2 + g.loom * 0.35,
@@ -214,6 +237,18 @@ export class Lamp {
 			s.things.includes(t) &&
 			!t.far &&
 			t.u + t.back > u - 26;
+		{
+			const w = this.staging.who;
+			if (
+				this.staging.on &&
+				!this.across &&
+				w &&
+				!w.gone &&
+				s.things.includes(w)
+			) {
+				return w;
+			}
+		}
 		if (c < this.until && this.of && (this.of === "end" || ok(this.of))) {
 			return this.of;
 		}
@@ -231,8 +266,16 @@ export class Lamp {
 				return t;
 			}
 		}
-		if (this.of && ok(this.of) && this.of.u + this.of.back > u - 4) {
+		if (
+			this.of &&
+			ok(this.of) &&
+			(this.of.u + this.of.back > u - 4 || this.staging.who === this.of)
+		) {
 			return this.of;
+		}
+		const big = this.staging.on ? this.staging.who : null;
+		if (big && !big.gone && s.things.includes(big)) {
+			return big;
 		}
 		const next = s.things
 			.filter((t) => ok(t) && !t.gone && t.u > u - 2 && t.u < u + 34)
@@ -243,6 +286,11 @@ export class Lamp {
 		const s = this.s;
 		const c = s.clock;
 		const calm = s.director.swing < 1;
+		/**
+		 * Nothing flares up: every light takes a third of a second and more to
+		 * rise.
+		 */
+		const soft = calm || s.set.soft;
 		const slow = (k: number) => 1 - Math.exp(-dt * k);
 		this.since += dt;
 		this.kick = Math.max(0, this.kick - dt * 3.2);
@@ -285,7 +333,9 @@ export class Lamp {
 		// colour: the old one goes down first, so that the new one is not mixed
 		// with it
 		const swap =
-			live && t < 0.2 && !calm ? 0 : slow(live && t < 1.5 ? 11 : 1.3);
+			live && t < 0.2 && !soft
+				? 0
+				: slow(live && t < 1.5 ? (soft ? 5 : 11) : 1.3);
 		const sky = s.country.light;
 		this.low.copy(sky.low);
 		if (live) {
@@ -365,6 +415,28 @@ export class Lamp {
 			this.size = size;
 			this.back = back;
 		}
+		/*
+		 * to somebody else it does not slide across the picture: it goes down here
+		 * and comes up there
+		 */
+		const key = this.across ? this.across.id : who;
+		if (key !== this.whose) {
+			this.whose = key;
+			if (!(live && t < 0.3) && this.at.distanceTo(P) > 7) {
+				this.jump = 0.28;
+			}
+		}
+		if (this.jump > 0) {
+			this.jump -= dt;
+			if (this.jump <= 0) {
+				this.at.copy(P);
+				this.size = size;
+				this.back = back;
+			} else {
+				P.copy(this.at);
+				size = this.size;
+			}
+		}
 		const move = live && t < 0.25 ? 26 : fresh ? 3.5 : 1.5;
 		this.at.lerp(P, slow(move));
 		this.size += (size - this.size) * slow(fresh ? 4 : 1.6);
@@ -375,7 +447,7 @@ export class Lamp {
 		// the light comes up from the ground
 		const open =
 			live && fresh
-				? calm
+				? soft
 					? ease(0, 1.6, t)
 					: ease(0.24, 0.24 + f.rise, t)
 				: 1;
@@ -387,14 +459,19 @@ export class Lamp {
 				(who && who !== "end" && !flat(who.noun) ? 1 : 0.62);
 		const lit =
 			live && fresh
-				? calm
+				? soft
 					? lerp(0.6, 1, open)
 					: t < 0.24
 						? 0.12
 						: lerp(0.35, 1, ease(0.24, 0.5, t))
 				: want;
-		this.power += (lit - this.power) * slow(live && t < 1 && !calm ? 20 : 2.2);
-		const hold = calm
+		if (this.jump > 0) {
+			this.power += (0 - this.power) * slow(14);
+		} else {
+			this.power +=
+				(lit - this.power) * slow(live && t < 1 && !soft ? 20 : 2.2);
+		}
+		const hold = soft
 			? fresh
 				? 0.86
 				: 1
@@ -405,7 +482,7 @@ export class Lamp {
 					: live
 						? 0.94
 						: 1;
-		this.down += (hold - this.down) * slow(t < 0.3 && !calm ? 22 : 1.8);
+		this.down += (hold - this.down) * slow(t < 0.3 && !soft ? 22 : 1.8);
 		/*
 		 * never between the reader and the rider, and never so large that there is
 		 * no dusk left round it
@@ -481,20 +558,46 @@ export class Lamp {
 		if (own) {
 			C.lerp(OWN.copy(own.hue).convertLinearToSRGB(), 0.4 * Math.min(1, own.k));
 		}
+		/*
+		 * where all is warm he would be lost in it: there the air behind him is
+		 * dark, and he stands out of a pocket of shade
+		 */
+		const hot = live
+			? clamp((this.hue.r - this.hue.b) * 1.6 - 0.25) *
+				(this.hue.g > this.hue.b ? 1 : 0.6) *
+				this.power
+			: 0;
+		const shade = Math.max((s as unknown as { warm: number }).warm, hot);
+		this.shade += (shade - this.shade) * slow(2.5);
 		{
-			const c = (s as unknown as { stroke: { colour: THREE.Color } }).stroke
-				.colour;
-			const k = (s as unknown as { warm: number }).warm * 0.8;
-			/* where all is warm the air behind him is cold, or he is lost in it */
-			C.r = lerp(C.r, c.r * 0.75, k);
-			C.g = lerp(C.g, c.g * 0.75, k);
-			C.b = lerp(C.b, c.b * 0.75, k);
+			const m = s.country.dome.uniforms.uTop.value;
+			C.lerp(
+				OWN.setRGB(
+					Math.min(0.1, m.r * 0.28),
+					Math.min(0.09, m.g * 0.26),
+					Math.min(0.11, m.b * 0.32),
+				),
+				Math.min(1, this.shade * 1.5),
+			);
+		}
+		{
+			/* and it stands right behind him */
+			const k = this.shade;
+			A[1].set(
+				lerp(this.near.x, V.x, k),
+				lerp(this.near.y + 0.85, V.y + 1.5, k),
+				lerp(this.near.z, V.z, k),
+				AIR_DATA[7] * (1 + 0.65 * k),
+			);
 		}
 		A[7].set(
 			C.r,
 			C.g,
 			C.b,
-			(0.5 + 0.2 * this.burn + (calm ? 0 : 0.1 * this.kick)) *
+			(0.5 +
+				0.42 * this.shade +
+				0.2 * this.burn +
+				(calm ? 0 : 0.1 * this.kick)) *
 				(0.86 + 0.14 * low),
 		);
 		// the end has its own, and nothing else is ever that red
@@ -525,11 +628,16 @@ export class Lamp {
 			.copy(this.hue)
 			.convertSRGBToLinear()
 			.lerp(WHITE, live ? 0.08 : 0.22);
-		const p = live ? 0.5 + 0.9 * this.power * open : 1.0;
+		const p = (live ? 0.5 + 0.9 * this.power * open : 1.0) * (1 - 0.45 * hot);
 		sun.light.intensity = LOOK.sun * p;
 		sun.fill.intensity *= this.down;
 		C.copy(this.hue).convertSRGBToLinear().lerp(WHITE, 0.25);
-		A[13].set(C.r, C.g, C.b, (0.35 + 0.65 * this.power * open) * LOOK.rim);
+		A[13].set(
+			C.r,
+			C.g,
+			C.b,
+			(0.35 + 0.65 * this.power * open) * LOOK.rim * (1 - 0.6 * hot),
+		);
 		// the low light every quiet has. It lies ahead and to the right, where he
 		// is going; a word puts it down, and the word is then the only light there
 		// is
@@ -538,13 +646,13 @@ export class Lamp {
 			const gz = nz * 0.8 + rz * 0.6;
 			const q = live ? (fresh ? 0.25 : 0.8) : 1;
 			this.lowOn +=
-				(q - this.lowOn) * slow(live && t < 0.4 && !calm ? 14 : 1.2);
+				(q - this.lowOn) * slow(live && t < 0.4 && !soft ? 14 : 1.2);
 			A[16].set(gx, gz, lerp(0.1, 0.85, sky.lowWide), sky.lowK * this.lowOn);
 			A[17].set(this.low.r, this.low.g, this.low.b, sky.lee);
 		}
 		{
 			const t = c - this.tookAt;
-			const on = calm ? 0 : this.took;
+			const on = soft ? 0 : this.took;
 			const out = ease(0.22, 0.4, t);
 			const back = ease(0.62, 1.22, t);
 			const R0 = A[0] && this.size;

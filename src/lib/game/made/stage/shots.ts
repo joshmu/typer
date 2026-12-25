@@ -26,7 +26,7 @@ const LENSES = [23, 28, 34] as const;
  * Whoever is behind him stands deep in the picture, over his shoulder, and he
  * keeps his place.
  */
-const BEHIND = [0.7, 0.85, 1, 1.15] as const;
+const BEHIND = [0.3, 0.5, 0.7, 0.85, 1, 1.15] as const;
 /** Smallest height of a letter that matters now, in points on the screen. */
 const READ = 17.8;
 
@@ -57,6 +57,10 @@ function nextSeven(s: Stage): THREE.Vector3[] {
 			out.push(last.clone().add(on.sub(at)));
 		}
 		n++;
+	}
+	if (out.length === 4 && s.path[s.pos]?.ch === " " && s.pos > 0) {
+		/* what is to be typed now is the space before the first of them */
+		out[1] = s.face(s.path[s.pos - 1]);
 	}
 	while (out.length < 3) {
 		out.push(
@@ -252,7 +256,7 @@ export class Shots {
 						solid: by.get(t),
 					});
 				}
-				if ((t.hw > 12 ? t.u + t.back - 5 : t.u) < u + 2 && !t.far) {
+				if ((t.hw > 12 ? t.u + t.back - 5 : t.u) < u + 4 && !t.far) {
 					back = true;
 				}
 			}
@@ -351,6 +355,11 @@ export class Shots {
 			at - (s.now ? 0.4 : 1.1),
 			s.laneUp + s.aloft + Math.max(1.9, s.rider.bounds.height + 0.12) * BIG,
 		);
+		me.y = Math.max(
+			me.y,
+			s.hero.position.y + (s.rider.bounds.height + 0.55) * BIG,
+			s.crownY + 1.1,
+		);
 		{
 			const h = tr.heading(u);
 			me.x -= Math.sin(h) * s.laneAway;
@@ -370,7 +379,9 @@ export class Shots {
 		const words = g
 			? g.lanes.flatMap((l) => [
 					s.face(l.lets[0]),
-					s.face(l.lets[Math.max(0, l.lets.length - 2)]),
+					s.face(
+						l.lets.filter((x) => !x.mute && x.ch !== " ").pop() ?? l.lets[0],
+					),
 				])
 			: [];
 		if (g) {
@@ -510,7 +521,7 @@ export class Shots {
 				show: [{ points: all, weight: 2 }],
 				turns: turns([-0.3, -0.1, 0.1, 0.3, 0.5, 0.7]),
 				like: 0.3,
-				along: [here],
+				along: [here, tr.heading(u + 4)],
 				lenses: [45, 52, 58],
 				fov: 52,
 				px: px(23.5),
@@ -610,16 +621,16 @@ export class Shots {
 					...base,
 					id: "choice",
 					safe: [-0.86, 0.95, -0.78, 0.9],
-					yaw: lerp(here, tr.heading(tr.uAt(g.s0 + 2)), 0.6) - 0.08,
-					elev: 0.03,
-					fov: 40,
-					lenses: [40],
+					yaw: lerp(here, tr.heading(tr.uAt(g.s0 + 2)), 0.6) - 0.06,
+					elev: 0.05,
+					fov: 46,
+					lenses: [46],
 					points: [...pts, ...words, ...tops],
 					read: [...next, ...words],
-					px: px(23.5),
+					px: px(20.5),
 					lead: -0.62,
 					keep: 4 + words.length,
-					blend: 1.0,
+					blend: 0.9,
 				};
 			}
 			const back = about.back;
@@ -642,7 +653,7 @@ export class Shots {
 				show: about.list,
 				turns: turns(hot ? BACK : back ? BEHIND : AHEAD),
 				like: hot ? 0.4 : like,
-				along: [here, tr.heading(tr.uAt(g.s0 + 2))],
+				along: [here, tr.heading(u + 4), tr.heading(tr.uAt(g.s0 + 2))],
 				read: [...next, ...words],
 				px: px(back ? 22 : 20.5),
 				lead: hot ? 0.02 : back ? -0.28 : -0.6,
@@ -667,7 +678,7 @@ export class Shots {
 				show: seen,
 				turns: turns(hot ? BACK : was ? BEHIND : AHEAD),
 				like: hot ? 0.4 : was ? 0.8 : -0.05,
-				along: [here],
+				along: [here, tr.heading(u + 4)],
 				px: px(21),
 				lead: hot ? 0.02 : was ? -0.28 : -0.62,
 				blend: 0.75,
@@ -759,7 +770,7 @@ export class Shots {
 			);
 			const e = cam(
 				clamp(s.view.going?.power ?? 0, 0, 1),
-				w.rule.wave ? -s.turned / 1.25 : inn * inn * (3 - 2 * inn),
+				w.rule.wave ? -s.turned / 0.75 : inn * inn * (3 - 2 * inn),
 				w.move === "break" ? s.wallNear : 0,
 			);
 			const m = this.calm ? 0.45 : 1;
@@ -816,7 +827,7 @@ export class Shots {
 				show: list,
 				turns: turns(back ? BACK : AHEAD),
 				like: back ? 0.45 : 0,
-				along: [here],
+				along: [here, tr.heading(u + 4)],
 				elev: 0.04,
 				fov: 46,
 				lenses: [46],
@@ -836,7 +847,7 @@ export class Shots {
 				show: [{ points: this.of(hill), weight: 0.6 }],
 				turns: turns([-0.2, 0, 0.2, 0.4]),
 				like: 0.1,
-				along: [here],
+				along: [here, tr.heading(u + 4)],
 				lenses: [46],
 				fov: 46,
 				px: px(25),
@@ -872,7 +883,7 @@ export class Shots {
 							show: [{ points: this.end(), weight: 1 }],
 							turns: turns([-0.1, 0.1, 0.25, 0.4, 0.55]),
 							like: 0.2,
-							along: [here],
+							along: [here, tr.heading(u + 4)],
 						}
 					: {}),
 				safe: lead < 14 ? [-0.94, 0.88, -0.7, 0.6] : [-0.6, 0.8, -0.7, 0.45],
@@ -898,7 +909,7 @@ export class Shots {
 			show: chased ? [{ points: this.end(), weight: 1.5 }] : [],
 			turns: turns(chased ? [-0.1, 0.05, 0.2, 0.35, 0.5, 0.65] : [-0.14]),
 			like: chased ? 0.25 : -0.14,
-			along: [here],
+			along: [here, tr.heading(u + 4)],
 			safe: [-0.94, 0.88, -0.74, 0.66],
 			px: px(chased ? 22 : 24.5),
 			lead: chased ? 0.12 : -0.4,

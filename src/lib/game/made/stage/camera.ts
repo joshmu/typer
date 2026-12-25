@@ -232,6 +232,12 @@ export class Director {
 	id = "";
 	/** Height of the window. */
 	tall = 900;
+	/**
+	 * How much larger than usual the letters are wanted, and how much of every
+	 * blow and of the hand that holds the camera is let through.
+	 */
+	words = 1;
+	shake = 1;
 	/** 0 turns off swings and look backs, for people who get motion sick. */
 	swing = 1;
 	private g = [
@@ -372,7 +378,7 @@ export class Director {
 		}
 		for (const h of shot.along ?? []) {
 			const d = Math.max(0, Math.abs(wrap(yaw - h)) - 0.5);
-			sum += d * d * 3.5;
+			sum += d * d * 5.5;
 		}
 		const far = turn - (shot.like ?? 0);
 		return (
@@ -413,7 +419,17 @@ export class Director {
 	}
 	private to = new THREE.Vector3();
 	update(asked: Shot, dt: number, aspect: number) {
-		const shot = this.choose(asked, aspect, dt);
+		const shot = this.choose(
+			this.words === 1
+				? asked
+				: {
+						...asked,
+						px: asked.px * this.words,
+						near: asked.near / this.words,
+					},
+			aspect,
+			dt,
+		);
 		this.id = shot.id;
 		const g = this.g;
 		let yaw = shot.yaw;
@@ -506,7 +522,10 @@ export class Director {
 							room = Math.min(room, V.dot(U) + 0.8 * tv * q);
 						}
 					}
-					over = Math.max(0, Math.min(P.dot(U) - 0.9 * tv * d, room));
+					over = Math.max(
+						0,
+						Math.min(P.dot(U) - 0.9 * tv * d, room + 0.1 * tv * d),
+					);
 				}
 			}
 		}
@@ -686,7 +705,10 @@ export class Director {
 				);
 				need = Math.min(
 					need,
-					Math.max(0, reachFor(asked?.size ?? 1, 23, fov, this.tall) - d),
+					Math.max(
+						0,
+						reachFor(asked?.size ?? 1, 19 * this.words, fov, this.tall) - d,
+					),
 				);
 			}
 			this.back +=
@@ -708,7 +730,9 @@ export class Director {
 			for (const p of asked.read.slice(0, 3)) {
 				far = Math.max(far, P.subVectors(p, V).dot(F));
 			}
-			const want = clampZ(far / reachFor(asked.size, 25, fov, this.tall));
+			const want = clampZ(
+				far / reachFor(asked.size, 25 * this.words, fov, this.tall),
+			);
 			this.zoom = dt
 				? this.zoom +
 					(want - this.zoom) *
@@ -749,7 +773,7 @@ export class Director {
 				this.hold.lerp(V, 1 - Math.exp(-dt * 9));
 			}
 			const t = this.phase / 66;
-			const calm = this.swing;
+			const calm = this.swing * this.shake;
 			const far = Math.max(1, this.hold.dot(F) - c.position.dot(F));
 			const walk = 0.011 * far * calm;
 			const goal = [

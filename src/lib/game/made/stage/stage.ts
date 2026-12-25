@@ -104,6 +104,14 @@ import { Finale } from "./finale";
 import { Fly } from "./fly";
 import { fuelOf, Lamp } from "./lamp";
 import { LOOK } from "./look";
+import {
+	CLOTH,
+	MARKS,
+	type Options,
+	read,
+	type Seen,
+	type Some,
+} from "./options";
 import { Passage, uncovered } from "./passage";
 import { PLACES, placeOf } from "./places";
 import { Shots } from "./shots";
@@ -126,6 +134,8 @@ export const X_HEIGHT = 0.525;
 const FACE_OUT = RIDGE.z + RIDGE.depth / 2 + Math.cos(TILT) * 0.58;
 const FACE_DOWN = Math.sin(TILT) * 0.58;
 interface Let {
+	/** How steeply the road under it goes up, where it goes its own way. */
+	rise?: number;
 	/**
 	 * Another lane's, and not to be read now: there is road there and nothing on
 	 * it.
@@ -180,6 +190,52 @@ interface Let {
 	/** The first of a word that is reached through the air. */
 	first?: boolean;
 }
+/**
+ * Where three roads part: metres of road before the first words, and how a road
+ * goes from there: up, on or down, `d` metres past its first letter.
+ */
+const PART = 1.9;
+const levels = (paths: NonNullable<Piece["paths"]>) => {
+	const rank = (d: string) =>
+		d === "up" ? 3 : d === "back" ? 2.5 : d === "side" ? 2 : d === "on" ? 1 : 0;
+	const order = paths
+		.map((_, k) => k)
+		.sort((a, b) => rank(paths[b].dir) - rank(paths[a].dir));
+	const n = paths.length;
+	const top =
+		n === 2 && paths.some((x) => x.dir === "down") ? 0 : n > 1 ? 1 : 0;
+	const out: number[] = [];
+	order.forEach((k, at) => {
+		out[k] = top - at;
+	});
+	return out;
+};
+const way = (lvl: number, d: number, hand: number) => {
+	const s = Math.sign(lvl);
+	const n = Math.abs(lvl);
+	void hand;
+	if (d < 0) {
+		const q = clamp(1 + d / PART, 0, 1);
+		return {
+			up: s * n * 1.75 * q * q * (3 - 2 * q),
+			side: 0,
+			rise: (s * n * 1.75 * 6 * q * (1 - q)) / PART,
+		};
+	}
+	const r = s > 0 ? 0.25 : 0.2;
+	return { up: s * n * (1.75 + r * d), side: s * 0.07 * d, rise: s * n * r };
+};
+const EARS = new THREE.Vector3();
+const EARS2 = new THREE.Vector3();
+export interface Act {
+	kind: "act";
+	who: string;
+	what: "hand" | "foot" | "jaw" | "fall" | "roar";
+	k: number;
+	x: number;
+	far: number;
+	back: boolean;
+}
 interface Lane {
 	word: string;
 	lets: Let[];
@@ -191,6 +247,11 @@ interface Fork {
 	after: Let;
 }
 interface Gap {
+	/**
+	 * Road without words between the last letter and the first of these, where
+	 * three roads part.
+	 */
+	lead?: number;
 	piece: Piece;
 	lanes: Lane[];
 	after: Let[];
@@ -328,7 +389,7 @@ export class Stage {
 	private blow = { t: 99, n: 0 };
 	readonly end: Chaser = makeEnd();
 	rider: Rider = makeRider();
-	private hero = new THREE.Group();
+	readonly hero = new THREE.Group();
 	brain!: Brain;
 	view!: View;
 	/** Everything laid and not yet eaten, in the order it is ridden. */
@@ -388,6 +449,62 @@ export class Stage {
 	private wasHeld = "";
 	private hat: THREE.Object3D | null = null;
 	private hatless = -1;
+	/**
+	 * Told of every blow in the frame in which it lands: whose, with what
+	 * (`hand`, `foot`, `jaw`, `fall`, `roar`), how hard, and where in the
+	 * picture: `x` -1 left to 1 right, `far` metres from the eye.
+	 */
+	acted: (a: Act) => void = () => {};
+	private act(who: string, what: Act["what"], k: number, at: THREE.Vector3) {
+		this.acted({ kind: "act", who, what, k, ...this.onScreen(at) });
+	}
+	private onScreen(p: THREE.Vector3) {
+		const e = EARS.copy(p).applyMatrix4(this.camera.matrixWorldInverse);
+		const far = e.length();
+		const d = Math.max(0.5, Math.abs(e.z));
+		return {
+			x: clamp(
+				e.x /
+					(d *
+						Math.tan((this.camera.fov * Math.PI) / 360) *
+						this.camera.aspect),
+				-2,
+				2,
+			),
+			far,
+			/** Behind the eye. */
+			back: e.z > 0,
+		};
+	}
+	/**
+	 * Who can be heard and from where, now: the giant who has the picture, the
+	 * end, the rider. Read it in any frame.
+	 */
+	get ears() {
+		const g = this.guide;
+		const st = this.lanesNow()?.st.giant;
+		const w = this.lamp.staging.who;
+		const giant = g
+			? { who: g.noun, p: g.body.root.position, h: g.h }
+			: st && !st.until
+				? { who: st.noun, p: st.g.getWorldPosition(V6), h: st.loom }
+				: w
+					? { who: w.noun, p: w.body.root.position, h: w.h }
+					: null;
+		const top = (p: THREE.Vector3, h: number) =>
+			EARS2.copy(p).setY(p.y + h * 0.7);
+		return {
+			giant: giant
+				? {
+						who: giant.who,
+						tall: giant.h,
+						...this.onScreen(top(giant.p, giant.h)),
+					}
+				: null,
+			end: this.end.root.visible ? this.onScreen(this.end.head) : null,
+			me: this.onScreen(this.hero.position),
+		};
+	}
 	/**
 	 * Told everything that happens, a moment after it is shown to have happened.
 	 */
@@ -524,6 +641,8 @@ export class Stage {
 	start(brain: Brain) {
 		this.lead_(0, true);
 		this.passage.reset();
+		this.after = undefined;
+		this.bar = null;
 		this.under = "";
 		this.country.inside = true;
 		this.notes = [];
@@ -1241,6 +1360,25 @@ export class Stage {
 			this.road.set(l.id, { blank: on || !!l.solid });
 		}
 	}
+	/**
+	 * The one lane beside his that is shown to somebody who wants no more than
+	 * one: the best of them, or else the nearest.
+	 */
+	private nearest_(st: Strip<Let>, col: number, shut: readonly number[]) {
+		const mine = st.mine[col];
+		let best = -1;
+		let top = -1e9;
+		for (const b of st.bays[col]) {
+			if (b.lane !== mine && !b.gone && !shut.includes(b.lane)) {
+				const v = b.worth * 2 - Math.abs(b.lane - mine);
+				if (v > top) {
+					top = v;
+					best = b.lane;
+				}
+			}
+		}
+		return best;
+	}
 	private offer(n: Let | undefined) {
 		for (const st of this.strips) {
 			let c = -1;
@@ -1254,7 +1392,10 @@ export class Stage {
 			const shut = this.view.quirk?.shut ?? [];
 			for (const b of st.all()) {
 				if (st.mine[b.col] !== b.lane && !b.gone) {
-					const on = b.col === st.next && !shut.includes(b.lane);
+					const on =
+						b.col === st.next &&
+						!shut.includes(b.lane) &&
+						(!this.set.fewer || b.lane === this.nearest_(st, b.col, shut));
 					const word = b.cell.text.indexOf(" ");
 					/*
 					 * what can still be taken shows its first words, and what cannot
@@ -1386,6 +1527,18 @@ export class Stage {
 				this.dim(st);
 			}
 			st.update(dt, s, this.chest, this.clock);
+			if (st.blow) {
+				const g = st.giant;
+				if (g) {
+					this.act(
+						g.noun,
+						st.blow,
+						1,
+						g.g.getWorldPosition(EARS2).setY(EARS2.y + g.loom * 0.4),
+					);
+				}
+				st.blow = null;
+			}
 		}
 		this.strips = this.strips.filter((st) => {
 			if (this.fallS < st.s1 + 3 && s < st.s1 + 45) {
@@ -1597,6 +1750,8 @@ export class Stage {
 		}
 		[...cs].forEach((ch, i) => {
 			const w = blockWidth(ch);
+			const soon =
+				into === this.path && this.live && into.length - this.pos < 14;
 			const noun =
 				tone === "road" && p.nouns?.some(([a, b]) => i >= a && i < b);
 			const l: Let = {
@@ -1625,15 +1780,18 @@ export class Stage {
 				...(trip?.rule.post !== undefined ? { post: trip.rule.post } : {}),
 				plank: plank({
 					pier: ch !== " " && i % 11 === 5 && !trip,
+					/* what is to be typed at once is there at once */
 					half: w / 2,
-					from: this.o.calm ? 0.3 : 3.1,
-					v: this.o.calm ? 0 : 6.5,
-					wait: Math.min(
-						0.45,
-						Math.max(0, into.length - (into === this.path ? this.pos : 0)) *
-							0.004 +
-							i * 0.014,
-					),
+					from: this.o.calm ? 0.3 : soon ? 0.5 : 3.1,
+					v: this.o.calm ? 0 : soon ? 3 : 6.5,
+					wait: soon
+						? (into.length - this.pos) * 0.006
+						: Math.min(
+								0.45,
+								Math.max(0, into.length - (into === this.path ? this.pos : 0)) *
+									0.004 +
+									i * 0.014,
+							),
 				}),
 				crack: 0,
 				bent: true,
@@ -1641,7 +1799,9 @@ export class Stage {
 			};
 			into.push(l);
 			prev = l;
-			const late = Math.min(0.5, (into.length - this.pos) * 0.004 + i * 0.012);
+			const late = soon
+				? 0
+				: Math.min(0.5, (into.length - this.pos) * 0.004 + i * 0.012);
 			if (!trip) {
 				l.id = this.road.add(this.letter(l), late);
 				s += w;
@@ -1999,7 +2159,7 @@ export class Stage {
 				b = to;
 			}
 		}
-		const most = this.o.calm ? 0 : -1.25;
+		const most = this.o.calm ? 0 : -0.75;
 		const goal = (s: number) =>
 			s < a || s > b ? 0 : most * ease3((s - a) / 11) * ease3((b - s) / 13);
 		for (let i = Math.max(0, this.pos - 24); i < path.length; i++) {
@@ -2305,9 +2465,13 @@ export class Stage {
 		}
 	}
 	private open(p: Piece, ps: readonly Piece[]) {
-		const s0 = this.laidS + 0.32;
+		const lead = p.paths ? PART : 0;
+		const s0 = this.laidS + 0.32 + lead;
 		const n = p.options?.length ?? 0;
 		const lanes: Lane[] = [];
+		if (p.paths) {
+			this.denote("fork");
+		}
 		let far = 0;
 		(p.options ?? []).forEach((w, i) => {
 			const lets: Let[] = [];
@@ -2344,6 +2508,7 @@ export class Stage {
 			abouts: [],
 			end: p.about.includes("end"),
 			shown: this.clock,
+			lead,
 		};
 		this.gap = g;
 		const wait = ps[ps.indexOf(p) + 1];
@@ -2361,23 +2526,9 @@ export class Stage {
 			);
 			this.laidU = at + L;
 		}
-		p.paths?.forEach((x, i) => {
-			const l = lanes[i];
-			const last = l?.lets[l.lets.length - 1];
-			if (x.sign && last) {
-				this.note(
-					x.sign,
-					last.sT + 0.75,
-					last.up - 0.05,
-					last.side,
-					"fork",
-					"help",
-					0.66,
-					s0 + far,
-				);
-			}
-		});
-		this.guided(p, s0);
+		if (p.paths) {
+			this.guided(p, s0, lanes);
+		}
 		let u = this.track.uAt(this.laidS) + 0.5;
 		for (const b of p.brings ?? []) {
 			const back = b.again ? this.find(b.noun) : null;
@@ -2477,11 +2628,18 @@ export class Stage {
 		if (wait?.kind === "waits") {
 			this.laid.add(wait.id);
 			this.write(wait, wait.text, "road", g.after);
+			if (p.paths) {
+				for (const l of g.after) {
+					this.hushed(l, true);
+				}
+			}
 		}
 	}
 	/**
-	 * At a fork a phrase runs the way it leads: up, down, away, or straight on.
-	 * The first word stays where it can be read with the others.
+	 * A fork is three roads, and not three lines over each other: they part
+	 * before the first letter, one goes up, one on and one down, and each runs to
+	 * whoever is at the end of it. Of each no more is written than says where it
+	 * goes. The rest is there, and not to be read until it is mine.
 	 */
 	private leads(
 		paths: NonNullable<Piece["paths"]>,
@@ -2489,51 +2647,68 @@ export class Stage {
 		lets: Let[],
 		s0: number,
 	) {
-		const rank = (d: string) =>
-			d === "up"
-				? 3
-				: d === "back"
-					? 2.5
-					: d === "side"
-						? 2
-						: d === "on"
-							? 1
-							: 0;
-		const order = paths
-			.map((_, k) => k)
-			.sort((a, b) => rank(paths[b].dir) - rank(paths[a].dir));
-		const at = order.indexOf(i);
-		const n = paths.length;
-		const up = (n - 1 - at) * 1.06;
-		const { dir, hand } = paths[i];
-		const free = (lets.find((l) => l.ch === " ")?.sT ?? s0) - s0 + 0.6;
+		const lvl = levels(paths)[i];
+		const { hand } = paths[i];
+		const words = lets
+			.map((l) => l.ch)
+			.join("")
+			.trim()
+			.split(" ");
+		const upTo =
+			words.length < 2
+				? 99
+				: words
+						.slice(0, /^(the|a|an|into|to)$/.test(words[1]) ? 1 : 2)
+						.join(" ").length;
 		for (const l of lets) {
-			const d = Math.max(0, l.sT - s0 - free);
-			const k = d / (1 + 0.04 * d);
-			l.up =
-				up +
-				(dir === "up"
-					? 0.24
-					: dir === "down"
-						? -0.16
-						: dir === "back"
-							? 0.12
-							: 0) *
-					k;
-			l.side =
-				up +
-				(dir === "side"
-					? hand < 0
-						? 0.34
-						: -0.1
-					: dir === "up"
-						? 0.05
-						: dir === "back"
-							? 0.25
-							: 0) *
-					k;
+			const y = way(lvl, l.sT - s0, hand);
+			l.up = y.up;
+			l.side = y.side;
+			l.rise = y.rise;
 			l.dirty = true;
+			if (l.i >= upTo) {
+				this.hushed(l, true);
+			}
 		}
+	}
+	/**
+	 * Road with nothing written on it, along the way `lvl` goes, from `a` to `b`
+	 * metres past where the words begin.
+	 */
+	private bare(
+		lvl: number,
+		hand: number,
+		s0: number,
+		a: number,
+		b: number,
+		until: number,
+	) {
+		const ids: number[] = [];
+		const n = Math.max(1, Math.round((b - a) / 0.86));
+		const w = (b - a) / n;
+		for (let k = 0; k < n; k++) {
+			const d = a + (k + 0.5) * w;
+			const y = way(lvl, d, hand);
+			const p = this.track.at(s0 + d, S4);
+			const h = p.heading;
+			ids.push(
+				this.road.add({
+					ch: "n",
+					blank: true,
+					x: p.pos.x - Math.sin(h) * y.side,
+					y: p.pos.y + y.up,
+					z: p.pos.z - Math.cos(h) * y.side,
+					yaw: h,
+					pitch: Math.atan(y.rise),
+					tilt: TILT,
+					post: 1.5,
+					tone: "far",
+					state: "ahead",
+					scale: w / blockWidth("n"),
+				} as Block),
+			);
+		}
+		this.notes.push({ ids, s: until, from: "fork" });
 	}
 	/**
 	 * What has just been changed stays where it is until that has been seen, and
@@ -2776,66 +2951,128 @@ export class Stage {
 		noun: string;
 		lane: number;
 		s: number;
-		room: Room;
+		room: Room | null;
 		gone: number;
 		halo: number;
+		/**
+		 * The one that has the picture; the others are small, at the end of their
+		 * roads.
+		 */
+		main: boolean;
+		state: State;
+		h: number;
 	}[] = [];
-	private guided(p: Piece, s0: number) {
-		if (!p.paths) {
+	private guided(p: Piece, s0: number, lanes: Lane[]) {
+		const { paths } = p;
+		if (!paths) {
 			return;
 		}
-		const order = p.paths;
-		const n = order.filter((x) => x.who).length;
-		let k = 0;
-		const u0 = this.track.uAt(s0) + 1.5;
-		order.forEach((x, i) => {
-			const w = x.who;
+		const lvls = levels(paths);
+		const until = this.laidS;
+		const ends = lanes.map((l) => l.w + 0.1);
+		paths.forEach((x, i) => {
+			this.bare(lvls[i], x.hand, s0, -PART - 0.1, -0.1, until);
+			this.bare(lvls[i], x.hand, s0, ends[i] - 0.3, ends[i] + 2.6, until);
+		});
+		{
+			/* the land goes down with the road that goes down */
+			this.track.beside(this.track.uAt(s0), 0, V1);
+			const x0 = V1.x;
+			this.track.beside(this.track.uAt(s0 + Math.max(...ends)), 0, V1);
+			const dir = Math.sign(V1.x - x0) || 1;
 			if (
-				!w ||
-				flat(w.noun) ||
-				w.noun === "end" ||
-				w.noun === "hill" ||
-				w.noun === "bridge" ||
-				w.noun === "editor"
+				lvls.some((l) => l < 0) &&
+				!this.country.dips.some((d) => Math.abs(d.a - x0) < 2)
 			) {
-				return;
+				const dip = { a: x0 - dir * 2, b: V1.x + dir * 9, deep: 5.5 };
+				this.country.dips.push(dip);
+				this.country.disturb(Math.min(x0, V1.x) - 9, Math.max(x0, V1.x) + 9);
+				this.later.push({
+					at: this.clock + 30,
+					do: () => {
+						this.country.dips = this.country.dips.filter((d) => d !== dip);
+					},
+				});
 			}
+		}
+		const whos = paths
+			.map((x, i) => ({ w: x.who, i }))
+			.filter(
+				({ w }) =>
+					w &&
+					!flat(w.noun) &&
+					!["end", "hill", "bridge", "editor"].includes(w.noun),
+			) as { w: { noun: string; state: State }; i: number }[];
+		const had = this.guides.filter((x) => !x.gone);
+		if (
+			had.length &&
+			had.map((x) => x.noun).join() === whos.map((x) => x.w.noun).join()
+		) {
+			for (const x of had) {
+				x.s = s0;
+			}
+			return;
+		}
+		for (const x of had) {
+			this.unguide(x);
+		}
+		const size = (w: { noun: string; state: State }) =>
+			foot(w.noun).h * scaleOf(w.state);
+		/* the one of the road that goes up has the picture, or the largest */
+		const main = [...whos].sort(
+			(a, b) => lvls[b.i] - lvls[a.i] || size(b.w) - size(a.w),
+		)[0];
+		const { low } = this.country.light;
+		for (const { w, i } of whos) {
 			const body = borrow(w.noun);
 			body.set(w.state, true);
 			const f = foot(w.noun);
-			const h = f.h * scaleOf(w.state);
-			const big =
-				clamp(9.2 / h, 1, 2.6) *
-				Math.min(1, 12 / Math.max(h, (f.x1 - f.x0) * scaleOf(w.state) * 0.75));
-			body.root.scale.setScalar(big);
-			const u = u0 + (n > 1 ? (k / (n - 1)) * 15 : 8);
-			const off = 9.5 + 2.4 * (k % 2) + f.z1 * scaleOf(w.state) * big * 0.5;
-			k++;
-			this.track.beside(this.track.uAt(s0), 0, V2);
-			this.track.beside(u, off, V1);
-			V1.y = V2.y - 1.5;
-			/* the land out there is made to meet them, for it is not laid yet */
+			const k = scaleOf(w.state);
+			const h = f.h * k;
+			const long = (f.x1 - f.x0) * k;
+			const big = main.i === i;
+			const q = big
+				? Math.min(clamp(12 / h, 0.5, 3), 15 / long)
+				: Math.min(1.9 / h, 2.4 / long);
+			body.root.scale.setScalar(q);
+			let room: Room | null = null;
+			let halo = -1;
+			if (big) {
+				const u = this.track.uAt(s0 + Math.max(4.5, ends[i] * 0.55));
+				const off = 8 + f.z1 * k * q * 0.8;
+				this.track.beside(this.track.uAt(s0), 0, V2);
+				this.track.beside(u, off, V1);
+				V1.y = V2.y - 1.2;
+				body.root.rotation.y = this.track.heading(u) + 0.35;
+				room = { x: V1.x, z: V1.z, r: 5, y: V1.y };
+				this.country.rooms.push(room);
+				this.country.disturb(V1.x - 7, V1.x + 7);
+			} else {
+				const d = ends[i] + 1.7;
+				const y = way(lvls[i], d, paths[i].hand);
+				const t = this.track.at(s0 + d, S4);
+				const a = y.side + 0.7;
+				V1.set(
+					t.pos.x - Math.sin(t.heading) * a,
+					t.pos.y + y.up,
+					t.pos.z - Math.cos(t.heading) * a,
+				);
+				body.root.rotation.y = t.heading + 0.35;
+				halo = this.country.halos.take();
+				C1.copy(low);
+				this.country.halos.put(
+					halo,
+					V1.x,
+					V1.y + 1.1,
+					V1.z - 1.2,
+					2.6,
+					C1.getHex(THREE.LinearSRGBColorSpace),
+					0.55,
+				);
+			}
 			body.root.position.copy(V1);
-			body.root.rotation.y = this.track.heading(u) + 0.5;
 			this.scene.add(body.root);
 			body.act("arrive");
-			const room: Room = { x: V1.x, z: V1.z, r: 4.5, y: V1.y };
-			this.country.rooms.push(room);
-			this.country.disturb(V1.x - 6, V1.x + 6);
-			const H = h * big;
-			const halo = this.country.halos.take();
-			const hd = this.track.heading(u);
-			const { low } = this.country.light;
-			C1.copy(low).lerp(C2.setHex(0xffe6c0), 0.35);
-			this.country.halos.put(
-				halo,
-				V1.x - Math.sin(hd) * 4,
-				V1.y + H * 0.6,
-				V1.z - Math.cos(hd) * 4,
-				H * 1.1,
-				C1.getHex(THREE.LinearSRGBColorSpace),
-				0.4,
-			);
 			this.guides.push({
 				body,
 				noun: w.noun,
@@ -2844,8 +3081,23 @@ export class Stage {
 				room,
 				gone: 0,
 				halo,
+				main: big,
+				state: w.state,
+				h: h * q,
 			});
-		});
+		}
+	}
+	/** Whoever carries him, when it is of him that something is to be said. */
+	get under_() {
+		const q = this.steed;
+		return q && this.gap?.piece.about.includes(q.noun)
+			? { h: q.h, state: this.view.going?.by?.state }
+			: null;
+	}
+	/** Whoever has the picture while a road is still to be chosen. */
+	get guide() {
+		const x = this.guides.find((g) => g.main && !g.gone);
+		return x && this.gap?.piece.paths ? x : null;
 	}
 	/** One of them is taken: it looks round, and the others go. */
 	private chose(word: string, g: Gap) {
@@ -2868,8 +3120,7 @@ export class Stage {
 		 * is to be seen
 		 */
 		{
-			const hide =
-				this.lamp.staging.on && !/climb|break/.test(this.now?.move ?? "");
+			const hide = this.lamp.staging.on && !/break/.test(this.now?.move ?? "");
 			for (const w of this.props) {
 				if (w.kind !== "wall") {
 					w.o.visible = !hide;
@@ -2899,8 +3150,9 @@ export class Stage {
 			if (w.kind === "wall") {
 				const p = w.o.position;
 				if (
-					!/climb|break/.test(this.now?.move ?? "") &&
-					(this.lamp.staging.on || this.lanesNow())
+					this.lanesNow()?.st.giant ||
+					(!/break/.test(this.now?.move ?? "") &&
+						(this.lamp.staging.on || this.lanesNow()))
 				) {
 					w.o.visible = false;
 					continue;
@@ -2939,7 +3191,9 @@ export class Stage {
 		}
 		x.gone = this.clock + 0.9;
 		x.body.act("leave");
-		this.country.halos.give(x.halo);
+		if (x.halo >= 0) {
+			this.country.halos.give(x.halo);
+		}
 	}
 	private lead_(dt: number, all = false) {
 		if (!this.guides.length) {
@@ -2951,7 +3205,7 @@ export class Stage {
 				this.unguide(x);
 			}
 			if (all || (x.gone && this.clock > x.gone)) {
-				if (all && !x.gone) {
+				if (all && !x.gone && x.halo >= 0) {
 					this.country.halos.give(x.halo);
 				}
 				x.gone = -1;
@@ -2963,14 +3217,19 @@ export class Stage {
 		}
 		this.guides = this.guides.filter((x) => x.gone >= 0);
 	}
+	/** Where his head really is, when what carries him has thrown him up. */
+	get crownY() {
+		return this.hat ? this.hat.getWorldPosition(EARS2).y : this.hero.position.y;
+	}
 	/** For the camera: the heads of those who are standing there. */
 	get guideTops(): THREE.Vector3[] {
 		return this.guides
 			.filter((x) => !x.gone)
-			.map((x) => {
-				const p = x.body.root.position.clone();
-				p.y += foot(x.noun).h * x.body.root.scale.x * 0.9;
-				return p;
+			.flatMap((x) => {
+				const p = x.body.root.position;
+				return x.main
+					? [p.clone().setY(p.y + x.h * 0.96)]
+					: [p.clone().setY(p.y + x.h * 0.9)];
 			});
 	}
 	private commit(g: Gap) {
@@ -2980,6 +3239,17 @@ export class Stage {
 		 */
 		this.rider.hop(0.42);
 		let l = g.lanes.find((x) => x.word === g.piece.text) as Lane;
+		if (l && g.lead) {
+			for (const t of l.lets) {
+				t.sT -= g.lead;
+				this.hushed(t, false);
+			}
+		}
+		if (g.lead) {
+			for (const t of g.after) {
+				this.hushed(t, false);
+			}
+		}
 		if (!l) {
 			const lets: Let[] = [];
 			l = {
@@ -3237,6 +3507,9 @@ export class Stage {
 		};
 		body.stamp = (n, x, z) => {
 			const p = at(x, z).clone();
+			if (n > 0.3) {
+				this.act(t.noun, "foot", n, EARS2.set(p.x, t.y, p.z));
+			}
 			const wolf = body.sink.deep > 0.01;
 			const y = wolf
 				? t.y - 1.5 - body.sink.deep * 0.45
@@ -3325,6 +3598,7 @@ export class Stage {
 		};
 		body.wear.landed = () => {
 			const n = 0.5 + 0.1 * Math.min(5, body.drawn);
+			this.act(t.noun, "fall", n, EARS2.set(t.x, t.y, t.z));
 			this.director.knock(n);
 			this.quake(t.x, t.z, 0.3 * n);
 			this.strike(t.x, t.z, 0.7 * n);
@@ -3340,6 +3614,7 @@ export class Stage {
 		body.play = (n) => {
 			this.lamp.ring();
 			const p = at(-1.5, 0).clone();
+			this.act(t.noun, "roar", n, EARS2.set(t.x, t.y + t.h * 0.7, t.z));
 			this.strike(p.x, p.z, 1.0 * n);
 			const h = this.track.heading(t.u);
 			this.track.beside(t.u, 0, V1);
@@ -4108,6 +4383,55 @@ export class Stage {
 	 */
 	private marks: { id: string; line: number; at: number }[] = [];
 	private loop: THREE.Mesh | null = null;
+	/** What the player has set. */
+	set: Seen = read();
+	/** Told which level of detail is wanted; `auto` measures again. */
+	detail: (q: Seen["quality"]) => void = () => {};
+	/**
+	 * Set, or set again, at any moment; also while the ride stands still, and
+	 * then it is seen at once.
+	 */
+	options(o: Some<Options>) {
+		const was = this.set;
+		const now = (this.set = read(
+			o,
+			typeof matchMedia !== "undefined" &&
+				matchMedia("(prefers-reduced-motion: reduce)").matches,
+		));
+		const d = this.director;
+		const u = this.road.uniforms;
+		if (now.quality !== was.quality) {
+			this.detail(now.quality);
+		}
+		(this.o as { calm?: boolean }).calm = now.calm;
+		QUIET.value = now.calm ? 1 : 0;
+		d.swing = now.calm ? 0 : 1;
+		d.shake = now.shake;
+		d.words = now.size;
+		this.stroke.mesh.scale.setScalar(now.lines ? 1 : 0);
+		if (!now.hints) {
+			this.marks.length = 0;
+		}
+		const m = MARKS[now.mark];
+		u.uHot.value.setHex(now.mark === "orange" ? LOOK.letters.hot : m.next);
+		u.uEither.value.setHex(m.either);
+		u.uPlain.value = now.plain ? 1 : 0;
+		C1.setHex(m.next);
+		CLOTH.value.set(C1.r, C1.g, C1.b, now.mark === "orange" ? 0 : 1);
+		if (this.brain && (now.size !== was.size || now.calm !== was.calm)) {
+			/* the camera goes there now, and nothing else moves */
+			for (let i = 0; i < 150; i++) {
+				d.update(this.shots.next(), 1 / 60, this.camera.aspect);
+			}
+			this.camera.matrixWorldInverse.copy(this.camera.matrixWorld).invert();
+			this.country.eye(this.camera.position);
+			this.country.cull(this.camera);
+			this.unseen();
+		}
+		if (this.strips.length) {
+			this.offer(this.path[this.pos]);
+		}
+	}
 	/**
 	 * From one place into the next, through something (`passage.ts`). A place
 	 * with doors is come to by its doors, so there it waits until he is under
@@ -4167,6 +4491,7 @@ export class Stage {
 	}
 	idea(id: string, line: number) {
 		if (
+			this.set.hints &&
 			!id.startsWith("place:") &&
 			!id.startsWith("lesson:") &&
 			!id.startsWith("scene:") &&
@@ -4802,6 +5127,7 @@ export class Stage {
 	}
 	private lastBy: Thing | null = null;
 	private slam(s: number, hand: THREE.Vector3) {
+		this.act("end", "hand", clamp(1 - (this.shownS - s) / 34, 0.2, 1), hand);
 		this.gripped(s, hand);
 		const d = this.shownS - s;
 		if (d < 24) {
@@ -4854,7 +5180,46 @@ export class Stage {
 		if (this.strips.length) {
 			this.offer(n);
 		}
+		{
+			const x = n?.ch === " " ? path[p + 1] : undefined;
+			if (x !== this.after) {
+				/*
+				 * between two words that hang by themselves there is only air: the
+				 * space to be typed stands at the end of the one before
+				 */
+				if (this.bar) {
+					this.road.remove(this.bar.id);
+					this.bar = null;
+				}
+				const last = path[p - 1];
+				if (x && n.id < 0 && last && last.id >= 0) {
+					const w = blockWidth(" ");
+					const l: Let = {
+						...last,
+						ch: " ",
+						w,
+						s: last.s + (last.w + w) / 2,
+						sT: last.sT + (last.w + w) / 2,
+						state: "next",
+						tone: "road",
+						solid: false,
+						mute: false,
+					};
+					l.id = this.road.add({ ...this.letter(l), state: "next" });
+					this.bar = l;
+				}
+				if (this.after) {
+					this.road.set(this.after.id, { soon: false });
+				}
+				this.after = x;
+				if (x) {
+					this.road.set(x.id, { soon: true });
+				}
+			}
+		}
 	}
+	private after: Let | undefined;
+	private bar: Let | null = null;
 	private show(l: Let, state: Letter["state"], tone = l.tone) {
 		/* the first letter of each of several: either will do */
 		const either =
@@ -5553,7 +5918,7 @@ export class Stage {
 					? 0
 					: l.ch === " "
 						? s.pitch * 0.4
-						: s.pitch,
+						: s.pitch + (l.rise ? Math.atan(l.rise) : 0),
 			tilt: TILT,
 			roll: 0,
 			post,
@@ -5602,8 +5967,11 @@ export class Stage {
 				l.lane >= 0 &&
 				l.piece.text &&
 				!l.gone &&
-				(l.side > 0.002 || l.up > 0.002)
+				(Math.abs(l.side) > 0.002 || Math.abs(l.up) > 0.002 || l.rise)
 			) {
+				if (l.rise) {
+					l.rise = Math.abs(l.rise) < 0.004 ? 0 : damp(l.rise, 0, 9, dt);
+				}
 				if (l.slide) {
 					l.side = l.plank.up
 						? l.slide[0] * clamp(l.plank.y / l.slide[1], 0, 1)
@@ -5673,6 +6041,25 @@ export class Stage {
 		}
 		for (const l of path) {
 			move(l);
+		}
+		if (this.bar) {
+			const { bar } = this;
+			const last = path[this.pos - 1];
+			if (last) {
+				Object.assign(bar, {
+					s: last.s + (last.w + bar.w) / 2,
+					sT: last.sT + (last.w + bar.w) / 2,
+					lift: last.lift,
+					up: last.up,
+					side: last.side,
+					twist: last.twist,
+					plank: last.plank,
+					dirty: true,
+					bent: true,
+					crack: 0,
+				});
+				move(bar);
+			}
 		}
 		if (this.fork) {
 			for (const l of this.fork.lanes) {

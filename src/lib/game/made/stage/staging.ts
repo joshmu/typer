@@ -96,7 +96,7 @@ export class Staging {
 	constructor(private s: Stage) {}
 	reset() {
 		this.k = 0;
-		this.who = null;
+		this.who = this.large = null;
 		this.bend = [0, 0, 0];
 	}
 	/** Large enough to have the picture to himself, and still in it. */
@@ -118,6 +118,55 @@ export class Staging {
 		const u = s.track.uAt(s.shownS);
 		return t.u + Math.min(t.back, 6) > u - behind && t.u - t.front < u + 40;
 	}
+	private seen(t: Thing) {
+		const c = this.s.camera;
+		const p = t.body.root.position;
+		V.set(p.x, p.y + t.h * 0.5, p.z).applyMatrix4(c.matrixWorldInverse);
+		const d = -V.z;
+		if (d < 1) {
+			return false;
+		}
+		const w = Math.tan((c.fov * Math.PI) / 360) * c.aspect * d;
+		return Math.abs(V.x) < w + Math.max(t.front, t.back) * 0.3;
+	}
+	/**
+	 * Whoever is by far the largest thing in the picture, whether he is still to
+	 * come or has been passed: for as long as that is so there is light behind
+	 * him, or he is only something dark.
+	 */
+	private large: Thing | null = null;
+	big(): Thing | null {
+		const s = this.s;
+		const c = s.camera;
+		const tv = Math.tan((c.fov * Math.PI) / 360);
+		let best: Thing | null = null;
+		let top = 0;
+		for (const t of s.things) {
+			if (t.gone || t.far || t.swell || t.rides || flat(t.noun) || t.h < 1.5) {
+				continue;
+			}
+			const p = t.body.root.position;
+			V.set(p.x, p.y + t.h * 0.5, p.z).applyMatrix4(c.matrixWorldInverse);
+			const d = -V.z;
+			if (d < 2) {
+				continue;
+			}
+			const w = (Math.max(t.front, t.back) * 0.8) / (d * tv * c.aspect);
+			const h = t.h / (2 * d * tv);
+			const x = Math.abs(V.x / (d * tv * c.aspect));
+			const y = Math.abs(V.y / (d * tv));
+			if (x > 1 + w * 0.4 || y > 1 + h * 0.5) {
+				continue;
+			}
+			const k = h * (t === this.large ? 1.35 : 1);
+			if (k > top) {
+				top = k;
+				best = t;
+			}
+		}
+		this.large = top > 0.34 ? best : null;
+		return this.large;
+	}
 	/** `said` is whom the last word was about, while it burns. */
 	update(
 		dt: number,
@@ -131,13 +180,15 @@ export class Staging {
 		if (across) {
 			this.at = across;
 			this.who = null;
-		} else if (
-			!s.over &&
-			!s.elsewhere &&
-			!/climb|break/.test(s.now?.move ?? "")
-		) {
-			if (this.fits(said, 17)) {
-				who = said;
+		} else if (!s.over && !s.elsewhere && !/break/.test(s.now?.move ?? "")) {
+			/*
+			 * whoever was just spoken of, until it has been seen what that did; then
+			 * whoever is to be spoken of next; and nobody who is out of the picture
+			 */
+			const was = this.fits(said, 17) && this.seen(said) ? said : null;
+			const showing = !!s.shown && s.clock < s.shown.until;
+			if (was && showing) {
+				who = was;
 			} else if (s.gap) {
 				for (const t of s.gap.abouts) {
 					if (this.fits(t, 14) && t.u < s.track.uAt(s.shownS) + 34) {
@@ -145,6 +196,9 @@ export class Staging {
 						break;
 					}
 				}
+			}
+			if (!who) {
+				who = was ?? this.big();
 			}
 		}
 		this.sinceN += dt;

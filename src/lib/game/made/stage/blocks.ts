@@ -60,6 +60,11 @@ export interface Block extends Letter {
 	 * one.
 	 */
 	either?: boolean;
+	/**
+	 * It comes after a space that is to be typed: the edge of its plate says
+	 * where to go on.
+	 */
+	soon?: boolean;
 	/** The kind of word it belongs to, as a row of `LOOK.fuel`; 0 for none. */
 	fuel?: number;
 }
@@ -368,6 +373,9 @@ export class BlockRoad implements Road {
 		uHot: { value: hex(LOOK.letters.hot) },
 		uMiss: { value: hex(LOOK.letters.miss) },
 		uGlow: { value: 1 },
+		uEither: { value: hex(0xf7f9f7) },
+		/** 1: no wear on the letters, black and white. */
+		uPlain: { value: 0 },
 		uFuel: {
 			value: Array.from({ length: 14 }, (_, i) => {
 				const f = Object.values(LOOK.fuel)[i];
@@ -431,6 +439,8 @@ export class BlockRoad implements Road {
 						uniform vec3 uInk[7];
 						uniform vec3 uFuel[14];
 						uniform vec3 uHot;
+						uniform vec3 uEither;
+						uniform float uPlain;
 						uniform vec3 uMiss;
 						uniform float uGlow;
 						varying vec3 vCell;
@@ -474,9 +484,20 @@ export class BlockRoad implements Road {
 						int fu = int( iPose.z + 0.5 );
 						if ( tone == 1 && fu > 0 ) body = mix( body, uFuel[ fu ], k );
 						if ( st > 0.5 && st < 1.5 ) {
-							/* one letter in the picture is the next: its whole plate is lit, whatever plate it was, and it stands up. Where there is a choice the first letter of each has the other mark: a white plate */ body = st > 1.15 ? vec3( 0.93, 0.95, 0.93 ) : uHot;
+							/* one letter in the picture is the next: its whole plate is lit, whatever plate it was, and it stands up. Where there is a choice the first letter of each has the other mark: a white plate */ body = st > 1.15 ? uEither : uHot;
 							ink = vec3( 0.006 );
 							glow = -1.0;
+						}
+						if ( uPlain > 0.5 && st < 0.5 ) {
+							if ( tone == 1 ) {
+								body = mix( body, vec3( 0.9 ), 0.35 );
+								ink = vec3( 0.0 );
+							}
+							else if ( tone != 5 ) {
+								body = vec3( 0.002 );
+								ink = vec3( 1.0 );
+								glow = 0.95;
+							}
 						}
 						if ( st > 1.5 && st < 2.5 ) {
 							body *= 0.80;
@@ -495,7 +516,7 @@ export class BlockRoad implements Road {
 							ink = mix( ink, vec3( 0.3 ), 0.5 );
 						}
 						vBody = tone == 1 ? body : body + uHot * lift * 0.1 * uGlow;
-						vInk = vec4( ink, glow < 0.0 ? glow : glow * uGlow );
+						vInk = vec4( ink, glow < 0.0 ? glow : glow * uGlow + ( st > 0.1 && st < 0.3 ? 4.0 : 0.0 ) );
 						float ch = iTurn.z;
 						vCell = vec3( ( position.x + edge.x * ( iPlace.w * 0.5 - 0.022 ) ), edge.z, ch );
 						vHalf = iPlace.w * 0.5;
@@ -551,7 +572,10 @@ export class BlockRoad implements Road {
 						varying float vPier;
 						varying float vCrack;
 						uniform float uProbe;
+						uniform vec3 uHot;
+						uniform float uPlain;
 						float vPale = 0.0;
+						float gSoon = 0.0;
 						float h2( vec2 p ) {
 							p = fract( p * vec2( 0.1031, 0.1137 ) );
 							p += dot( p, p.yx + 19.19 );
@@ -616,6 +640,20 @@ export class BlockRoad implements Road {
 							diffuseColor.rgb = mix( diffuseColor.rgb, vInk.rgb, cover );
 							dim = max( dim, cover );
 						}
+						/* the space itself, when it is next: a low bar with its ends turned up, as on the key */ if ( vInk.a < -0.5 && vCell.z > ${CHARS.length - 0.5} && plate > 0.5 ) {
+							vec2 b = vec2( abs( vCell.x ) / max( vHalf - 0.055, 0.05 ), vCell.y );
+							float bar = step( b.x, 1.0 ) * smoothstep( -0.06 - px, -0.06, b.y ) * ( 1.0 - smoothstep( mix( 0.055, 0.17, step( 0.70, b.x ) ), mix( 0.055, 0.17, step( 0.70, b.x ) ) + px, b.y ) );
+							cover = max( cover, bar );
+							diffuseColor.rgb = mix( diffuseColor.rgb, vInk.rgb, bar );
+							dim = max( dim, bar );
+						}
+						if ( vInk.a > 3.0 && plate > 0.5 ) {
+							float e = min( vHalf - 0.02 - abs( vCell.x ), min( vCell.y + 0.29, 0.83 - vCell.y ) );
+							float ln = 1.0 - smoothstep( 0.045, 0.045 + px, e );
+							diffuseColor.rgb = mix( diffuseColor.rgb, uHot, ln * 0.9 );
+							dim = max( dim, ln );
+							gSoon = ln;
+						}
 						if ( plate < 0.5 ) {
 							// poured concrete: the boards it was cast between, the holes of the ties, what the rain has run down it
 							float wide = vSide.x != 0.0 ? 0.0 : 1.0;
@@ -674,12 +712,12 @@ export class BlockRoad implements Road {
 						}
 						else {
 							// the plate the letter stands on: rolled steel, bolted at the corners, bright where it has been knocked
-							float wear = g2( vec2( wx * 3.0, vCell.y * 26.0 ) );
+							float wear = uPlain > 0.5 ? 1.0 : g2( vec2( wx * 3.0, vCell.y * 26.0 ) );
 							float inkless = 1.0 - max( side, cover );
 							diffuseColor.rgb *= 1.0 - inkless * 0.22 * ( 1.0 - wear );
 							vec2 b = vec2( vHalf - 0.075 - abs( vCell.x ), min( vCell.y + 0.245, 0.785 - vCell.y ) );
 							float bolt = length( b );
-							float isBolt = smoothstep( 0.03 + px0, 0.022, bolt ) * inkless * step( 0.24, vHalf );
+							float isBolt = smoothstep( 0.03 + px0, 0.022, bolt ) * inkless * step( 0.24, vHalf ) * ( 1.0 - uPlain );
 							diffuseColor.rgb = mix( diffuseColor.rgb, mix( diffuseColor.rgb * 0.35, vec3( 0.42, 0.45, 0.47 ), step( b.y, 0.004 ) ), isBolt );
 							float lip = smoothstep( 0.03 + px0, 0.012, min( vHalf - 0.02 - abs( vCell.x ), min( vCell.y + 0.29, 0.83 - vCell.y ) ) );
 							diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.5 + 0.10, lip * inkless * step( 0.45, g2( vec2( wx * 5.0, vCell.y * 5.0 ) ) ) );
@@ -701,7 +739,7 @@ export class BlockRoad implements Road {
 				)
 				.replace(
 					"#include <emissivemap_fragment>",
-					"totalEmissiveRadiance += diffuseColor.rgb * ( 1.0 - plate ) * ( uAir[ 19 ].rgb * 1.1 + 0.012 ); totalEmissiveRadiance += diffuseColor.rgb * vPale * 0.42; if ( vInk.a < -0.5 && plate > 0.5 ) totalEmissiveRadiance += vBody * 0.85 * ( 1.0 - max( cover, side ) ); totalEmissiveRadiance += vInk.rgb * max( vInk.a, 0.0 ) * ( cover + ( side - cover ) * 0.25 );",
+					"totalEmissiveRadiance += diffuseColor.rgb * ( 1.0 - plate ) * ( uAir[ 19 ].rgb * 1.1 + 0.012 ); totalEmissiveRadiance += uHot * gSoon * 0.6; totalEmissiveRadiance += diffuseColor.rgb * vPale * 0.42; if ( vInk.a < -0.5 && plate > 0.5 ) totalEmissiveRadiance += vBody * 0.85 * ( 1.0 - max( cover, side ) ); totalEmissiveRadiance += vInk.rgb * max( vInk.a > 3.0 ? vInk.a - 4.0 : vInk.a, 0.0 ) * ( cover + ( side - cover ) * 0.25 );",
 				);
 		};
 		const shadow = new THREE.MeshDepthMaterial();
@@ -765,7 +803,7 @@ export class BlockRoad implements Road {
 		 * a space that is to be typed has a plate as well, with nothing on it: the
 		 * cell after the last
 		 */
-		const bar = gap && l.state === "next";
+		const bar = l.state === "next" && (gap || !!(l as Block).blank);
 		a[o + 1] = l.y - (gap && !bar ? GAP_DOWN : 0);
 		a[o + 2] = l.z;
 		a[o + 3] = blockWidth(l.ch);
@@ -825,7 +863,12 @@ export class BlockRoad implements Road {
 		}
 		Object.assign(l, c);
 		a[o + 9] =
-			STATES[l.state] + (l.state === "next" && (l as Block).either ? 0.3 : 0);
+			STATES[l.state] +
+			(l.state === "next" && (l as Block).either
+				? 0.3
+				: l.state === "ahead" && (l as Block).soon
+					? 0.2
+					: 0);
 		a[o + 8] = TONES[l.tone];
 		this.write(i, l);
 		this.touch(i);

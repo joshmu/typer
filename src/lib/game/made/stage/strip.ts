@@ -393,6 +393,10 @@ interface Giant {
 	did: number;
 	lean: number;
 	x: number;
+	/** Whether what it does to who goes by has landed, and for which clause. */
+	hit?: boolean;
+	lands?: number;
+	landed?: number;
 }
 /** From which gain on a lane shows that it is good, or that it is not. */
 export const WORTH = 1.4;
@@ -562,6 +566,8 @@ export class Strip<L> {
 			}
 		}
 	}
+	/** A blow of its that has just landed. */
+	blow: "jaw" | "hand" | null = null;
 	/**
 	 * Somebody far larger than the road, once, behind all of the lanes: each of
 	 * them is another way past the same one.
@@ -716,6 +722,20 @@ export class Strip<L> {
 		}
 		const e = 1 - Math.exp(-dt * (to > q.lean ? 7 : 3));
 		q.lean += (to - q.lean) * e;
+		if (to > q.lean) {
+			q.hit = false;
+		}
+		if (!q.hit && to > 0.3 && q.lean > to * 0.86 && q.did % 2) {
+			q.hit = true;
+			q.lands = q.did;
+		}
+		if (q.lands !== undefined && q.lands !== q.landed) {
+			q.landed = q.lands;
+			const b = [...this.all()].find(
+				(x) => x.col * 2 + 1 === q.lands && this.mine[x.col] === x.lane,
+			);
+			this.blow = b?.cell.part === "jaw" ? "jaw" : "hand";
+		}
 		q.x += (x - q.x) * e;
 		q.g.position.set(q.x, q.y, -q.deep + q.lean);
 		if (q.until === 0 && s > q.to + LEAP + 5) {

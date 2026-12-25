@@ -4,8 +4,10 @@
  * travels through the wheat, and one material whose surface is the same size on
  * a man and on a mountain.
  */
+
 import * as THREE from "three";
 import { GRAIN } from "../road/grain";
+import { CLOTH } from "../stage/options";
 import {
 	DECLARE,
 	FIRST,
@@ -179,6 +181,7 @@ export function heavyMaterial(
 	}
 	m.onBeforeCompile = (s) => {
 		Object.assign(s.uniforms, skin);
+		s.uniforms.uCloth = CLOTH;
 		s.vertexShader = s.vertexShader
 			.replace(
 				"#include <common>",
@@ -194,6 +197,7 @@ export function heavyMaterial(
 					uniform float uSize;
 					uniform float uShow;
 					uniform vec3 uLag;
+					uniform vec4 uCloth;
 				`,
 			)
 			.replace(
@@ -201,6 +205,7 @@ export function heavyMaterial(
 				`
 #include <begin_vertex>
 					vHue = hue;
+					if ( uCloth.w > 0.5 && uShow > 0.2 && uShow < 0.5 && hue.r > 0.08 && hue.g < hue.r * 0.45 && hue.b < hue.r * 0.25 ) vHue = uCloth.rgb * min( 1.0, hue.r * 1.05 );
 					vSurf = vec2( surf.x, abs( surf.x - ${M.fur}.0 ) < 0.5 ? min( surf.y, 1.0 ) : surf.y );
 					vFlow = flow;
 					vRest = position * uSize;

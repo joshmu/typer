@@ -80,8 +80,8 @@ export const LOOK = {
 			at: 0.45,
 		},
 		size1: {
-			hue: 0xffb02a,
-			core: 0xfff0c2,
+			hue: 0xf0dcae,
+			core: 0xfffaea,
 			size: 1.35,
 			wide: 1.6,
 			rag: 0.55,

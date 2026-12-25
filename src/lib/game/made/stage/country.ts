@@ -1275,6 +1275,7 @@ export class Country {
 						vec3 flatN = normalize( cross( dFdx( vNow ), dFdy( vNow ) ) );
 #ifdef USE_FOG
 						gAns = answer( cameraPosition + vFogRay );
+						gOpen = smoothstep( -0.04, 0.12, vFogRay.y / length( vFogRay ) );
 #endif
 						ground( tinted, mk, vNow, 1.0 - abs( flatN.y ), surfK, uTime );
 						diffuseColor.rgb = tinted * ( tinted * 0.94 + 0.06 );
@@ -1282,14 +1283,14 @@ export class Country {
 						float near = 1.0 - smoothstep( 25.0, 70.0, length( vFogRay ) );
 						float g = grain( q * vec2( 0.35, 0.9 ) ) * 0.6 + grain( q * vec2( 1.7, 3.1 ) ) * 0.4;
 						diffuseColor.rgb *= 0.88 + 0.24 * mix( 0.5, g, 0.4 + 0.6 * near );
-						float rowsF = q.y * 1.5 + sin( q.x * 0.09 ) * 1.6;
+						float rowsF = q.y * 0.8 + sin( q.x * 0.09 ) * 1.2;
 						float rowsW = fwidth( rowsF );
 						float printW = fwidth( q.y ) * 1.9;
 						if ( mk.x > 0.01 ) {
 							float f = rowsF;
 							float w = rowsW;
 							float r = abs( fract( f ) - 0.5 ) * 2.0;
-							diffuseColor.rgb *= 1.0 - mk.x * 0.26 * smoothstep( 0.35, 0.75, r ) * ( 1.0 - smoothstep( 0.25, 0.7, w ) );
+							diffuseColor.rgb *= 1.0 - mk.x * ( 0.05 + 0.13 * gOpen ) * smoothstep( 0.35, 0.75, r ) * ( 1.0 - smoothstep( 0.25, 0.7, w ) );
 						}
 						if ( mk.y > 0.01 ) {
 							float f = q.y * 1.9;
@@ -1300,7 +1301,7 @@ export class Country {
 							float tall = 0.13 + 0.13 * hash( vec2( floor( q.x * 9.0 ), l + 0.5 ) );
 							word *= mix( 1.0, step( 0.22, fract( q.x * 9.0 ) ), near );
 							float line = smoothstep( tall, tall - max( w, 0.03 ), abs( fract( f ) - 0.42 ) );
-							diffuseColor.rgb *= 1.0 - smoothstep( 0.8, 1.0, mk.y ) * 0.5 * line * word * ( 1.0 - smoothstep( 0.4, 0.9, w ) );
+							diffuseColor.rgb *= 1.0 - smoothstep( 0.8, 1.0, mk.y ) * ( 0.16 + 0.16 * gOpen ) * line * word * ( 1.0 - smoothstep( 0.4, 0.9, w ) );
 						}
 						float wet = mk.z;
 						float foam = 0.0;

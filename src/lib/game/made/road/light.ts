@@ -932,6 +932,11 @@ export class Dome {
 					}
 					else c = airFrom( c, eye, r, 400.0, 1.0 );
 					c = mix( c, c * vec3( 0.93, 0.92, 0.95 ) * ( 1.0 - 0.42 * uAir[ 62 ].x ) + shiver * 0.05, under );
+					if ( under > 0.5 ) {
+						/* from high up whoever stands there has water behind him, not sky: his light stands between him and the water */ vec3 r0 = normalize( vRay );
+						float dw = ( cameraPosition.y - uAir[ 29 ].x ) / max( - r0.y, 0.004 );
+						c = airFrom( c, cameraPosition, r0, dw, max( uAir[ 61 ].y, 0.35 ) );
+					}
 					float gr = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) - 0.5;
 					c += gr * 0.008;
 					gl_FragColor = vec4( c, 1.0 );

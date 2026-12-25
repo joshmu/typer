@@ -10,6 +10,7 @@ export const GROUND_PARS = /* glsl */ `
 	uniform vec4 uBorder;
 	/* where one place ends and the next begins: x, which way, what the ground is before it and after it */
 	vec3 gGlow = vec3( 0.0 );
+	float gOpen = 1.0;
 	uniform vec4 uVeil;
 	/* which side of that line is not to be seen for what it is, and what it is shown as */
 	float veiled( vec3 at ) {
@@ -24,10 +25,8 @@ export const GROUND_PARS = /* glsl */ `
 		float px = length( fwidth( q ) );
 		float fine = 1.0 - smoothstep( 0.05, 0.22, px );
 		float mid = 1.0 - smoothstep( 0.2, 1.1, px );
-		/* what repeats is for the far land, above the line of the eye: behind the words and the rider the ground is plain */ float open = 1.0;
-#ifdef USE_FOG
-		open = smoothstep( -0.04, 0.12, vFogRay.y / length( vFogRay ) );
-#endif
+		/* what repeats is for the far land, above the line of the eye: behind the words and the rider the ground is plain */ float open = gOpen;
+		vec3 plain = c;
 		if ( s < 0.5 ) return;
 		if ( s < 1.5 ) {
 			/* the sea bed: ripples the last tide left, worm casts, weed, a skin of water */
@@ -92,7 +91,7 @@ export const GROUND_PARS = /* glsl */ `
 				float ak = min( 1.0, dot( gAns, vec3( 0.7 ) ) );
 				gGlow = mix( gGlow, gAns * ( 1.5 * cr + 1.2 * deep * smoothstep( 0.30, 0.7, skinK ) ), ak );
 			}
-			/* it goes down while somebody stands before it */ gGlow *= 0.72 - 0.54 * uAir[ 61 ].y;
+			/* it goes down while somebody stands before it */ gGlow *= ( 0.50 - 0.34 * uAir[ 61 ].y ) * mix( 0.55, 1.0, gOpen );
 			gEdge += ( g - 0.5 ) * 0.4 + ( w - 0.5 ) * 0.3;
 		}
 		else if ( s < 5.5 ) {
@@ -150,5 +149,7 @@ export const GROUND_PARS = /* glsl */ `
 			c *= 1.0 - 0.8 * smoothstep( 0.012, 0.003, k );
 			gEdge += ( w - 0.5 ) * 0.2;
 		}
+		c = mix( mix( plain, vec3( dot( plain, vec3( 0.333 ) ) ), 0.2 ) * 0.82, c, 0.40 + 0.60 * open );
+		gEdge *= 0.35 + 0.65 * open;
 	}
 `;

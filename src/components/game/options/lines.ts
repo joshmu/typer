@@ -11,7 +11,7 @@ export type Part = "page" | "scene" | "score" | "rules";
  */
 export const READY: Record<Part, boolean> = {
 	page: true,
-	scene: false,
+	scene: true,
 	score: false,
 	rules: false,
 };
@@ -202,7 +202,7 @@ export const PAGES: { id: PageId; lines: Line[] }[] = [
 				kind: "choice",
 				key: "lanes",
 				called: CHOICES.lanes,
-				part: "rules",
+				part: "scene",
 			},
 			{
 				name: "speed",
