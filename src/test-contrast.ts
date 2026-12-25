@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { contrastRatio, mixHex } from "@/lib/contrast";
 import type { Theme } from "@/lib/themes";
 
@@ -12,11 +14,35 @@ const TEXT_ROLES = {
 	warning: "warning",
 } as const satisfies Record<string, keyof Theme>;
 
+/** How much of the paper grain covers a letter where it is thickest, measured. */
+const GRAIN_COVER = 0.075;
+
+/** Lamplight's page where its pool of light is brightest, as app.css paints it. */
+function lampPool(t: Theme): string {
+	const css = readFileSync(
+		join(import.meta.dirname, "styles/app.css"),
+		"utf-8",
+	);
+	const pool = css.match(
+		/the pool of light[\s\S]*?var\(--primary\) ([\d.]+)%, transparent/,
+	)?.[1];
+	const grain = css.match(
+		/paper grain:[\s\S]*?values='0 0 0 0 (\S+) 0 0 0 0 (\S+) 0 0 0 0 (\S+) /,
+	);
+	if (!pool || !grain) throw new Error("app.css has no pool of light to read");
+	// An SVG filter's colours are linear light, so they paint lighter than they read
+	const fibre = grain.slice(1, 4).map((linear) =>
+		Math.round(255 * (1.055 * Number(linear) ** (1 / 2.4) - 0.055))
+			.toString(16)
+			.padStart(2, "0"),
+	);
+	const lit = mixHex(t.primary, t.bg, Number(pool) / 100);
+	return mixHex(`#${fibre.join("")}`, lit, GRAIN_COVER);
+}
+
 /** The page as text really sits on it: Lamplight's pool lights its middle. */
 export function pageSurfaces(t: Theme): string[] {
-	return t.name === "lamplight"
-		? [t.bg, mixHex(t.primary, t.bg, 0.09)]
-		: [t.bg];
+	return t.name === "lamplight" ? [t.bg, lampPool(t)] : [t.bg];
 }
 
 function textRole(el: Element | null) {
