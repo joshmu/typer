@@ -7,6 +7,7 @@ import * as THREE from "three";
 import type { Options } from "@/lib/game-options";
 import { within } from "@/lib/utils/deadline";
 import type { Names } from "../choosing/names";
+import type { Happening } from "../contract";
 import {
 	LEVELS as DRAWS,
 	drawnBySoftware,
@@ -15,10 +16,10 @@ import {
 	waitForGpu,
 } from "../made/road/smooth";
 import { Choose } from "../made/stage/choose";
-import { Early, withoutProps } from "../made/stage/early";
+import { Early } from "../made/stage/early";
 import { LOOK } from "../made/stage/look";
 import { PLACES } from "../made/stage/places";
-import { paceBy, send } from "../made/stage/send";
+import { done, paceBy, send } from "../made/stage/send";
 import { Stage } from "../made/stage/stage";
 import { lanesReady } from "../made/stage/strip";
 import { clearTears, installTear, setTear } from "../made/stage/tear";
@@ -48,8 +49,8 @@ const SHADERS = 20;
  * Without one its shaders alone can take a minute. */
 const DRAWN = 20;
 const DRAWN_PLAINLY = 90;
-/** After the first picture, before anything else goes to the card. */
-const FIRST_KEY_MS = 700;
+/** So long at most the long shader waits until nothing moves. */
+const STANDS_MS = 4000;
 /** Seconds in which somebody can come before the ride goes on without him. */
 const COMES = 15;
 
@@ -166,6 +167,12 @@ export class World {
 	readonly canvas: HTMLCanvasElement;
 	/** The next to come, once the ones before are on the card. */
 	private coming: Promise<void> = Promise.resolve();
+	/** The ride it was opened on, and what was told while that was laid: nobody
+	 * listened yet. */
+	private opened: { brain: RideBrain; told: Happening[] } | null = null;
+	/** Nothing moves: nobody has typed a letter yet, or he who was chosen waits
+	 * for the first one of the road. */
+	private readonly still = Promise.withResolvers<void>();
 	/** A script steps the ride: everybody is here, and nobody comes later. */
 	private isHeld = false;
 	/** How it is to be drawn, and what was best when nobody had said so. */
@@ -259,10 +266,16 @@ export class World {
 		holdBack(rested.promise);
 		beginWith(rider);
 		const theRider = want(`me ${rider}`);
-		// whoever doesn't come is asked for again when he is chosen
-		for (const other of asked) want(`me ${other}`).catch(() => {});
+		const shaders = early.ready(renderer);
+		// Until the shaders are there every processor is at them. Whoever is typed
+		// meanwhile is sent for by his name.
+		const others = () => {
+			// whoever doesn't come is asked for again when he is chosen
+			for (const other of asked) want(`me ${other}`).catch(() => {});
+		};
+		shaders.then(others, others);
 		await Promise.all([
-			timed("shaders", early.ready(renderer)),
+			timed("shaders", shaders),
 			theRider,
 			want("end"),
 			want(`place ${place}`),
@@ -288,16 +301,14 @@ export class World {
 		);
 		world.fit();
 		early.leave();
+		const told: Happening[] = [];
+		stage.hear = (happening) => told.push(happening);
 		stage.start(brain);
-		if (!isPlain) await quality.choose(() => world.draw());
-		stage.start(brain);
-		// what stands about comes a moment later, and the picture sooner. Without a
-		// card it is all one wait
-		const standUp = isPlain ? null : withoutProps(stage.scene, renderer);
+		world.opened = { brain, told };
 		world.draw();
 		await drawnBy(renderer, isPlain ? DRAWN_PLAINLY : DRAWN);
 		performance.measure("first picture", { start });
-		world.coming = world.finish(rested.resolve, standUp);
+		world.coming = world.finish(rested.resolve);
 		return world;
 	}
 
@@ -344,6 +355,16 @@ export class World {
 		this.renderer.forceContextLoss();
 	}
 
+	/** What was told while this ride was laid, if it is the one that the world was
+	 * opened on, with this rider. Laying it again would hold up the first picture
+	 * by a tenth of a second. Whoever lays a ride asks, so it is given once at
+	 * most and nobody gets a road that has been ridden. */
+	takeLaid(brain: RideBrain, rider: string): Happening[] | null {
+		const { opened } = this;
+		this.opened = null;
+		return opened?.brain === brain && this.rider === rider ? opened.told : null;
+	}
+
 	/** Puts somebody else on the road, once they are here. */
 	async ride(id: string) {
 		this.wantedRider = id;
@@ -366,7 +387,8 @@ export class World {
 	ask(names: Names, say: (title: string, text: string) => void): Choose {
 		const { renderer, stage, isCalm } = this;
 		return new Choose(stage, names, say, isCalm, (object) =>
-			send(renderer, stage.scene, stage.camera, [object]),
+			// at once when somebody is being typed already: he is waited for
+			send(renderer, stage.scene, stage.camera, [object], !!names.typed),
 		);
 	}
 
@@ -446,6 +468,12 @@ export class World {
 		if (this.renderer.info.render.frame !== this.drawn) this.draw();
 	}
 
+	/** Now is the moment for whatever stops the picture. */
+	stands() {
+		// not in the frame that is just being drawn
+		requestAnimationFrame(() => setTimeout(this.still.resolve));
+	}
+
 	/** Has somebody made and sent to the card, a little in each frame. */
 	invite(nouns: readonly string[]) {
 		if (this.isHeld) return;
@@ -465,17 +493,15 @@ export class World {
 	}
 
 	/** Whatever the opening picture could do without, while somebody rides. */
-	private async finish(
-		rested: () => void,
-		standUp: (() => Promise<void>) | null,
-	) {
+	private async finish(rested: () => void) {
 		const { renderer, stage, early } = this;
 		const put = (things: THREE.Object3D[]) =>
 			send(renderer, stage.scene, stage.camera, things);
 		try {
-			await standUp?.();
-			// the next shaders would hold up the first key
-			await new Promise((done) => setTimeout(done, FIRST_KEY_MS));
+			// The long shader stops the picture for half a second, so it is finished
+			// while nothing moves yet, and nobody who needs it walks in before.
+			const late = new Promise((next) => setTimeout(next, STANDS_MS));
+			await Promise.race([this.still.promise, late]);
 			await early.rest(renderer);
 		} catch (error) {
 			// the picture can go meanwhile, and everybody else is still wanted
@@ -484,7 +510,16 @@ export class World {
 			rested();
 		}
 		void fetchEverybody();
+		// what a frame costs, now that the card has time to say it
+		const judge = () =>
+			this.quality.judge(
+				() => this.draw(),
+				() => done(renderer),
+				this.wanted === "auto",
+			);
 		const steps: (() => Promise<unknown>)[] = [
+			// without a card a dozen pictures would hold the page up for seconds
+			...(this.isPlain ? [] : [judge]),
 			() =>
 				put([
 					stage.country.root,

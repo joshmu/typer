@@ -179,8 +179,13 @@ export function heavyMaterial(
 		m.blendDst = THREE.OneMinusSrcAlphaFactor;
 		m.premultipliedAlpha = true; /* what is solid has an alpha of 1, so for it this is not blending at all */
 	}
+	const whole = (m.userData.solid = { value: 0 });
+	/* 1: nothing behind it shows, whatever its alpha says, blended or not */
 	m.onBeforeCompile = (s) => {
 		Object.assign(s.uniforms, skin);
+		if (!plain) {
+			s.uniforms.uSolid = whole;
+		}
 		s.uniforms.uCloth = CLOTH;
 		s.vertexShader = s.vertexShader
 			.replace(
@@ -468,6 +473,20 @@ export function heavyMaterial(
 				`,
 			);
 		wearStates(s, plain);
+		if (!plain) {
+			s.fragmentShader = s.fragmentShader
+				.replace(
+					"#include <common>",
+					"#include <common>\nuniform float uSolid;",
+				)
+				.replace(
+					"#include <premultiplied_alpha_fragment>",
+					`
+#include <premultiplied_alpha_fragment>
+						if ( uSolid > 0.5 ) gl_FragColor.a = 1.0;
+					`,
+				);
+		}
 		/*
 		 * Whatever has been said of him, he is a black shape before a light: ice,
 		 * paper and fire are in the light behind him (`road/blaze.ts`), and on him

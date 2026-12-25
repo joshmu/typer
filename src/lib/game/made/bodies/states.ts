@@ -786,6 +786,13 @@ const STUFF = /* glsl */ `
 	}
 `;
 /**
+ * Whoever wears the long shader and hides all that is behind him is drawn
+ * quickest without blending. For the card that is another shader, half a second
+ * of it, though the picture is the same. So until it is there (`Early.solid`)
+ * he is blended like the rest.
+ */
+export const solid = { on: false };
+/**
  * Everything the states need of the one material. Called last, on whatever
  * `heavy.ts` has made of the shader.
  */
@@ -1321,7 +1328,7 @@ export class Wear {
 			this.worn = material(u);
 			this.worn.depthWrite = false;
 			/* and nothing behind it shows, so nothing has to be read back */
-			this.worn.blending = THREE.NoBlending;
+			(this.worn.userData.solid as { value: number }).value = 1;
 			this.mats.push(this.worn);
 			if (!odd) {
 				this.bare = material(u, true);
@@ -1479,6 +1486,9 @@ export class Wear {
 		show("iron", iron > 0.01);
 		show("fire", burn > 0.01);
 		show("drip", w.wet > 0.01 && paper < 0.5);
+		if (this.worn) {
+			this.worn.blending = solid.on ? THREE.NoBlending : THREE.CustomBlending;
+		}
 		const clean = Math.max(ice, iron, burn, w.wet, dry, paper) <= 0.003;
 		if (this.bare && this.worn) {
 			p.mesh.material = clean ? this.bare : this.worn;

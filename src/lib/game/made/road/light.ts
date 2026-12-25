@@ -164,11 +164,11 @@ export const AIR_GLSL = /* glsl */ `
 		return textureLod( uGrit, ( i + f + 0.5 ) / 64.0, 0.0 ).r;
 	}
 	${BLAZE}/** The air between the eye and something \`d\` away: only what is behind the plane where a bank begins is in it, so whoever stands before it stays black. */
-	vec3 airFrom( vec3 c, vec3 eye, vec3 ray, float d, float keep ) {
+	/** alone: only the bank itself, in the colour T. */ vec3 airOf( vec3 c, vec3 eye, vec3 ray, float d, float keep, vec4 T, bool alone ) {
 		vec4 E = uAir[ 24 ];
-		vec4 A = uAir[ 0 ], N = uAir[ 3 ], C = uAir[ 6 ];
+		vec4 A = uAir[ 0 ], N = uAir[ 3 ], C = T;
 		/* the furthest first, then the nearer, then the burst itself: one piece of code gone through three times, not three */
-		for ( int k = E.x > 0.01 ? 0 : 2; k < 3; k++ ) {
+		for ( int k = E.x > 0.01 && ! alone ? 0 : 2; k < 3; k++ ) {
 			float o = float( 2 - k );
 			vec4 A1 = A;
 			A1.xyz += ( vec3( N.x, 0.06 + 0.04 * ( o - 1.0 ), N.y ) * E.z + vec3( - N.y, 0.0, N.x ) * E.w ) * o;
@@ -176,6 +176,7 @@ export const AIR_GLSL = /* glsl */ `
 			vec4 C1 = k == 2 ? C : vec4( mix( C.rgb, C.rgb * C.rgb, 0.25 * o ), k == 1 ? E.x : E.y );
 			c = wordBank( c, eye, ray, d, keep, A1, N, C1 );
 		}
+		if ( alone ) return c;
 		for ( int i = 2; i > 0; i-- ) {
 			// then the end's over it, then the letter's
 			if ( i == 2 ) {
@@ -210,7 +211,7 @@ export const AIR_GLSL = /* glsl */ `
 		return c;
 	}
 	vec3 airOver( vec3 c, vec3 ray, float d, float keep ) {
-		return airFrom( c, cameraPosition, ray, d, keep );
+		return airOf( c, cameraPosition, ray, d, keep, uAir[ 6 ], false );
 	}
 	/** The dusk by itself: paler along the ground, where there is most of it to look through. */
 	vec3 mistColour( vec3 ray, vec3 base, float open ) {
@@ -905,11 +906,10 @@ export class Dome {
 						c = mix( c, mix( K.rgb, vec3( 1.0 ), 0.75 ), uRing * thin );
 					}
 					if ( uRoof > 0.0 ) c = mix( c, min( hall( r, mist ) * uAir[ 9 ].w + litAir( r, 150.0, 30.0 ) * smoothstep( 0.6, 0.0, h ), 1.0 ), uRoof );
-					if ( under > 0.5 && uAir[ 29 ].y > 0.0 ) {
-						vec4 T = vec4( mix( uAir[ 30 ].rgb, uAir[ 6 ].rgb, uAir[ 61 ].y ), uAir[ 30 ].w );
-						/* while somebody stands in his light the water shows that light, and not another */ c = wordBank( c, eye, r, 400.0, uAir[ 29 ].y, uAir[ 0 ], uAir[ 3 ], T );
-					}
-					else c = airFrom( c, eye, r, 400.0, 1.0 );
+					/* the bank is written twice and not three times: each costs a newcomer a twentieth of a second. Written once, in a loop, it costs everybody 0.6 ms a frame */ bool alone = under > 0.5 && uAir[ 29 ].y > 0.0;
+					vec4 T = uAir[ 6 ];
+					if ( alone ) T = vec4( mix( uAir[ 30 ].rgb, T.rgb, uAir[ 61 ].y ), uAir[ 30 ].w );
+					/* while somebody stands in his light the water shows that light, and not another */ c = airOf( c, eye, r, 400.0, alone ? uAir[ 29 ].y : 1.0, T, alone );
 					{
 						/* the lake is black: far out it holds the whole sky, and close by one looks into it */ float dp = smoothstep( 0.0, 0.34, - normalize( vRay ).y );
 						c = mix( c, c * mix( vec3( 0.86, 0.82, 0.88 ), vec3( 0.30, 0.25, 0.32 ), dp ) + shiver * 0.05, under );
@@ -918,7 +918,7 @@ export class Dome {
 					if ( under > 0.5 ) {
 						/* from high up whoever stands there has water behind him, not sky: his light stands between him and the water */ vec3 r0 = normalize( vRay );
 						float dw = ( cameraPosition.y - uAir[ 29 ].x ) / max( - r0.y, 0.004 );
-						c = airFrom( c, cameraPosition, r0, dw, max( uAir[ 61 ].y, 0.35 ) );
+						c = airOf( c, cameraPosition, r0, dw, max( uAir[ 61 ].y, 0.35 ), uAir[ 6 ], false );
 					}
 					float gr = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) - 0.5;
 					c += gr * 0.008;

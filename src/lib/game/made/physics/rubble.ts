@@ -6,8 +6,8 @@
  * to touch.
  */
 import * as THREE from "three";
+import { MATTER as KIND, matter } from "../road/matter";
 import { box, dice, type Hull, shatter } from "./hull";
-import { NOISE } from "./loose";
 export type Stuff = "stone" | "earth" | "ice";
 export interface Piece {
 	hull: Hull;
@@ -198,78 +198,27 @@ export class Rubble {
 		}
 		const gs = made.map((o) => facets(o.hull, o.stuff, o.bars, rnd));
 		const count = gs.reduce((n, g) => n + g.getAttribute("position").count, 0);
-		const mat = new THREE.MeshLambertMaterial();
-		mat.customProgramCacheKey = () => "physics-rubble";
-		mat.onBeforeCompile = (s) => {
-			s.vertexShader = s.vertexShader
-				.replace(
-					"#include <common>",
-					`
-#include <common>
-						attribute float mat;
-						varying float vMat;
-						varying vec3 vRest;
-						varying vec3 vN0;
-					`,
-				)
-				.replace(
-					"#include <begin_vertex>",
-					`
+		const mat = matter(
+			"physics-rubble",
+			new THREE.MeshLambertMaterial(),
+			KIND.rubble,
+			(s) => {
+				s.vertexShader = s.vertexShader
+					.replace(
+						"#include <common>",
+						"#include <common>\nattribute float mat;",
+					)
+					.replace(
+						"#include <begin_vertex>",
+						`
 #include <begin_vertex>
-						vMat = mat;
-						vRest = position + float( gl_VertexID ) * 0.0;
-						vN0 = normal;
-					`,
-				);
-			s.fragmentShader = s.fragmentShader
-				.replace(
-					"#include <common>",
-					`
-#include <common>
-						varying float vMat;
-						varying vec3 vRest;
-						varying vec3 vN0;
-						${NOISE}`,
-				)
-				.replace(
-					"#include <color_fragment>",
-					/* glsl */ `
-						vec3 q = vRest;
-						float px = length( fwidth( q ) );
-						float fine = 1.0 - smoothstep( 0.012, 0.05, px );
-						float a = n3( q * 2.7 + 3.0 ), b = n3( q * 11.0 ), c = n3( q * 27.0 );
-						if ( vMat < 0.5 ) {
-							/* broken concrete: pale paste, dark stones in it */ vec3 k = mix( vec3( 0.30, 0.305, 0.30 ), vec3( 0.50, 0.50, 0.475 ), a );
-							float st = smoothstep( 0.56, 0.62, b );
-							k = mix( k, mix( vec3( 0.16, 0.165, 0.17 ), vec3( 0.42, 0.36, 0.30 ), n3( q * 5.0 + 20.0 ) ), st * 0.75 );
-							k *= 0.82 + 0.3 * c * fine;
-							diffuseColor.rgb = k;
-							gEdge = ( b - 0.5 ) * 0.5;
-						}
-						else if ( vMat < 1.5 ) {
-							/* earth: dark and wet below, straw on top */ float top = smoothstep( 0.35, 0.7, vN0.y );
-							vec3 k = mix( vec3( 0.075, 0.060, 0.048 ), vec3( 0.20, 0.165, 0.125 ), a * 0.6 + b * 0.4 );
-							k = mix( k, vec3( 0.52, 0.44, 0.27 ) * ( 0.55 + 0.7 * n3( q * vec3( 30.0, 3.0, 9.0 ) ) ), top * smoothstep( 0.25, 0.55, b ) );
-							diffuseColor.rgb = k;
-							gEdge = ( b - 0.5 ) * 0.7;
-						}
-						else if ( vMat < 2.5 ) {
-							/* ice: deep inside, cracks in it, frost on what lies up, and light along its edges */ vec3 v = normalize( vViewPosition );
-							float face = abs( dot( v, normalize( vNormal ) ) );
-							vec3 look = q - vN0 * 0.10 - v * 0.05;
-							float cr = smoothstep( 0.955, 0.99, 1.0 - abs( n3( look * 4.2 ) * 2.0 - 1.0 ) ) + 0.6 * smoothstep( 0.94, 0.99, 1.0 - abs( n3( q * 9.0 + 7.0 ) * 2.0 - 1.0 ) ) * fine;
-							vec3 k = mix( vec3( 0.035, 0.11, 0.15 ), vec3( 0.17, 0.36, 0.43 ), n3( look * 2.6 ) );
-							k = mix( k, vec3( 0.80, 0.92, 0.97 ), clamp( cr * 0.8 + 0.85 * pow( 1.0 - face, 3.0 ) + smoothstep( 0.60, 0.78, a ) * 0.55, 0.0, 1.0 ) );
-							diffuseColor.rgb = k;
-							totalEmissiveRadiance = k * 0.35;
-							gEdge = ( b - 0.5 ) * 0.2;
-						}
-						else {
-							diffuseColor.rgb = mix( vec3( 0.10, 0.055, 0.035 ), vec3( 0.24, 0.12, 0.065 ), b );
-						}
-					`,
-				);
-		};
+							vMarks.x = mat;
+							vAt = position + float( gl_VertexID ) * 0.0;
+							vNow = normal;
+						`,
+					);
+			},
+		);
 		this.mesh = new THREE.BatchedMesh(max, count, count, mat);
 		this.mesh.frustumCulled = false;
 		this.mesh.perObjectFrustumCulled = false;

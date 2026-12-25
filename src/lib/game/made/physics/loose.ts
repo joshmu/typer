@@ -8,6 +8,7 @@
  */
 import * as THREE from "three";
 import { GRAIN } from "../road/grain";
+import { MATTER, matter } from "../road/matter";
 import type { Air } from "./air";
 import { dice } from "./hull";
 import { G } from "./solver";
@@ -71,46 +72,41 @@ export class Chips {
 		this.spin = new Float32Array(max * 2);
 		this.kind = new Uint8Array(max);
 		this.lie = new Uint8Array(max);
-		const m = new THREE.MeshLambertMaterial();
-		m.customProgramCacheKey = () => "physics-chips";
-		m.onBeforeCompile = (s) => {
-			s.vertexShader = s.vertexShader
-				.replace(
-					"#include <common>",
-					`
+		const m = matter(
+			"physics-chips",
+			new THREE.MeshLambertMaterial(),
+			MATTER.colour,
+			(s) => {
+				s.vertexShader = s.vertexShader
+					.replace(
+						"#include <common>",
+						`
 #include <common>
-						attribute vec4 aAt;
-						attribute vec4 aTurn;
-						attribute vec4 aHue;
-						varying vec4 vC;
-						mat3 about( vec3 u, float a ) {
-							float c = cos( a ), s = sin( a ), t = 1.0 - c;
-							return mat3( t * u.x * u.x + c, t * u.x * u.y + s * u.z, t * u.x * u.z - s * u.y, t * u.x * u.y - s * u.z, t * u.y * u.y + c, t * u.y * u.z + s * u.x, t * u.x * u.z + s * u.y, t * u.y * u.z - s * u.x, t * u.z * u.z + c );
-						}
-					`,
-				)
-				.replace(
-					"#include <beginnormal_vertex>",
-					`
-						mat3 tn = about( normalize( aTurn.xyz ), aTurn.w );
-						vec3 objectNormal = tn * normal;
-						vC = aHue;
-					`,
-				)
-				.replace(
-					"#include <begin_vertex>",
-					`
-						vec3 transformed = tn * ( position * mix( vec3( 1.0 ), vec3( 0.55, 1.1, 0.7 ), step( 0.5, aHue.w ) ) ) * aAt.w + aAt.xyz;
-					`,
-				);
-			s.fragmentShader = s.fragmentShader
-				.replace("#include <common>", "#include <common>\nvarying vec4 vC;")
-				.replace("#include <color_fragment>", "diffuseColor.rgb = vC.rgb;")
-				.replace(
-					"vec3 totalEmissiveRadiance = emissive;",
-					"vec3 totalEmissiveRadiance = vC.rgb * ( vC.w > 0.5 ? 0.35 : 0.05 );",
-				);
-		};
+							attribute vec4 aAt;
+							attribute vec4 aTurn;
+							attribute vec4 aHue;
+							mat3 about( vec3 u, float a ) {
+								float c = cos( a ), s = sin( a ), t = 1.0 - c;
+								return mat3( t * u.x * u.x + c, t * u.x * u.y + s * u.z, t * u.x * u.z - s * u.y, t * u.x * u.y - s * u.z, t * u.y * u.y + c, t * u.y * u.z + s * u.x, t * u.x * u.z + s * u.y, t * u.y * u.z - s * u.x, t * u.z * u.z + c );
+							}
+						`,
+					)
+					.replace(
+						"#include <beginnormal_vertex>",
+						`
+							mat3 tn = about( normalize( aTurn.xyz ), aTurn.w );
+							vec3 objectNormal = tn * normal;
+							vTint = vec4( aHue.rgb, aHue.w > 0.5 ? 0.35 : 0.05 );
+						`,
+					)
+					.replace(
+						"#include <begin_vertex>",
+						`
+							vec3 transformed = tn * ( position * mix( vec3( 1.0 ), vec3( 0.55, 1.1, 0.7 ), step( 0.5, aHue.w ) ) ) * aAt.w + aAt.xyz;
+						`,
+					);
+			},
+		);
 		this.mesh = new THREE.Mesh(g, m);
 		this.mesh.frustumCulled = false;
 		this.mesh.name = "chips";
@@ -359,71 +355,49 @@ export class Dust {
 		for (let i = 0; i < max; i++) {
 			this.a.setW(i, 9);
 		}
-		const m = new THREE.MeshLambertMaterial({ color: 0xffffff });
-		m.customProgramCacheKey = () => "physics-dust";
-		m.onBeforeCompile = (s) => {
-			s.vertexShader = s.vertexShader
-				.replace(
-					"#include <common>",
-					`
+		const m = matter(
+			"physics-dust",
+			new THREE.MeshLambertMaterial({ color: 0xffffff }),
+			MATTER.dust,
+			(s) => {
+				s.vertexShader = s.vertexShader
+					.replace(
+						"#include <common>",
+						`
 #include <common>
-						attribute vec4 aAt;
-						attribute vec4 aLook;
-						varying vec3 vP;
-						varying float vAge;
-						varying float vTone;
-						${NOISE}
-						float lump( vec3 p, float k ) {
-							return abs( n3( p * 1.5 + k ) - 0.35 ) * 1.05 + abs( n3( p * 3.4 + k * 1.7 ) - 0.5 ) * 0.75;
-						}
-					`,
-				)
-				.replace(
-					"#include <beginnormal_vertex>",
-					`
-						float age = aAt.w;
-						float on = step( 0.0, age ) * step( age, 1.0 );
-						vec3 d = position;
-						float rk = aLook.y * 31.0 + age * 0.5;
-						float l0 = lump( d, rk );
-						vec3 t1 = normalize( cross( d, vec3( 0.31, 0.9, 0.2 ) ) );
-						vec3 t2 = cross( d, t1 );
-						float l1 = lump( normalize( d + t1 * 0.16 ), rk );
-						float l2 = lump( normalize( d + t2 * 0.16 ), rk );
-						vec3 objectNormal = normalize( d - ( t1 * ( l1 - l0 ) + t2 * ( l2 - l0 ) ) * 6.0 );
-					`,
-				)
-				.replace(
-					"#include <begin_vertex>",
-					`
-						vP = d * 1.7 + aLook.y * 17.0;
-						vAge = age;
-						vTone = aLook.z;
-						vec3 transformed = aAt.xyz + d * ( 0.55 + 0.75 * l0 ) * aLook.x * vec3( 1.15, 0.85, 1.0 ) * on;
-					`,
-				);
-			s.fragmentShader = s.fragmentShader
-				.replace(
-					"#include <common>",
-					`
-#include <common>
-						varying vec3 vP;
-						varying float vAge;
-						varying float vTone;
-						${NOISE}`,
-				)
-				.replace(
-					"#include <color_fragment>",
-					`
-						float bite = n3( vP * 1.3 ) * 0.65 + n3( vP * 3.7 ) * 0.35;
-						if ( bite < smoothstep( 0.22, 1.0, vAge ) * 0.98 - 0.06 ) discard;
-						diffuseColor.rgb = mix( vec3( 0.62, 0.58, 0.49 ), vec3( 0.045, 0.05, 0.056 ), vTone );
-						diffuseColor.rgb *= clamp( 0.22 + 4.0 * dot( uAir[ 14 ].rgb, vec3( 0.3, 0.5, 0.2 ) ), 0.22, 0.9 );
-						/* no paler than the air of the place */ totalEmissiveRadiance = diffuseColor.rgb * 0.30;
-						gEdge = ( n3( vP * 3.0 ) - 0.5 ) * 0.5;
-					`,
-				);
-		};
+							attribute vec4 aAt;
+							attribute vec4 aLook;
+							${NOISE}
+							float lump( vec3 p, float k ) {
+								return abs( n3( p * 1.5 + k ) - 0.35 ) * 1.05 + abs( n3( p * 3.4 + k * 1.7 ) - 0.5 ) * 0.75;
+							}
+						`,
+					)
+					.replace(
+						"#include <beginnormal_vertex>",
+						`
+							float age = aAt.w;
+							float on = step( 0.0, age ) * step( age, 1.0 );
+							vec3 d = position;
+							float rk = aLook.y * 31.0 + age * 0.5;
+							float l0 = lump( d, rk );
+							vec3 t1 = normalize( cross( d, vec3( 0.31, 0.9, 0.2 ) ) );
+							vec3 t2 = cross( d, t1 );
+							float l1 = lump( normalize( d + t1 * 0.16 ), rk );
+							float l2 = lump( normalize( d + t2 * 0.16 ), rk );
+							vec3 objectNormal = normalize( d - ( t1 * ( l1 - l0 ) + t2 * ( l2 - l0 ) ) * 6.0 );
+						`,
+					)
+					.replace(
+						"#include <begin_vertex>",
+						`
+							vAt = d * 1.7 + aLook.y * 17.0;
+							vMarks.xy = vec2( age, aLook.z );
+							vec3 transformed = aAt.xyz + d * ( 0.55 + 0.75 * l0 ) * aLook.x * vec3( 1.15, 0.85, 1.0 ) * on;
+						`,
+					);
+			},
+		);
 		this.mesh = new THREE.Mesh(g, m);
 		this.mesh.frustumCulled = false;
 		this.mesh.name = "dust";

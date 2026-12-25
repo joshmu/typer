@@ -82,6 +82,7 @@ export class Quality {
 	/** Which of `FINE`. */
 	fine = 0;
 	private rest = 0;
+	private cast = false;
 	private frameCost = 0;
 	onChange: (l: Level) => void = () => {};
 	constructor(
@@ -93,6 +94,11 @@ export class Quality {
 	) {}
 	set(l: Level, fine = 0) {
 		const q = LEVELS[l];
+		/* somebody else has a say in it now */
+		if (l !== this.level) {
+			this.was = null;
+			this.well = 0;
+		}
 		this.level = l;
 		this.fine = fine;
 		this.rest = 20;
@@ -105,36 +111,44 @@ export class Quality {
 		if (q.shadow) {
 			s.shadow.mapSize.set(q.shadow, q.shadow);
 		}
-		s.castShadow = q.shadow > 0;
+		/*
+		 * once anything has been drawn with shadows it stays so, and on the low
+		 * level they are only empty and never drawn: without them everything lit
+		 * would need another shader, three seconds of them
+		 */
+		if (q.shadow) {
+			this.cast = true;
+		}
+		s.castShadow = this.cast;
+		s.shadow.autoUpdate = q.shadow > 0;
+		s.shadow.intensity = q.shadow ? 1 : 0;
 		this.frames.length = 0;
 		this.onChange(l);
 	}
 	/**
-	 * Before play: draw the fullest scene at each level, waiting for the card,
-	 * and keep the best one that fits in 60% of a frame.
+	 * What a frame costs, asked of the card while the picture is there already, a
+	 * few in a row: after each by itself it dozes off and says two to three times
+	 * as much. Before the first picture it was asked for a third of a second, on
+	 * a computer that was busy opening the page, and a quick one got the low
+	 * level for good. So everybody begins high. `step`: somebody whose card is
+	 * far too slow doesn't have to wait until enough frames have come late.
 	 */
-	async choose(draw: () => void, n = 8): Promise<Record<string, number>> {
-		const seen: Record<string, number> = {};
-		for (const l of ORDER) {
-			this.set(l);
-			draw();
-			waitForGpu(this.r);
-			const t: number[] = [];
-			for (let i = 0; i < n; i++) {
-				const a = performance.now();
+	async judge(draw: () => void, done: () => Promise<unknown>, step = true) {
+		let best = Infinity;
+		for (let k = 0; k < 3; k++) {
+			await new Promise((f) => setTimeout(f, 120));
+			await done();
+			const a = performance.now();
+			for (let i = 0; i < 4; i++) {
 				draw();
-				waitForGpu(this.r);
-				t.push(performance.now() - a);
 			}
-			t.sort((a, b) => a - b);
-			seen[l] = +t[Math.floor(n * 0.75)].toFixed(2);
-			this.frameCost = seen[l];
-			if (seen[l] < this.budget * 0.6) {
-				break;
-			}
-			await new Promise((f) => setTimeout(f));
+			await done();
+			best = Math.min(best, (performance.now() - a) / 4);
 		}
-		return seen;
+		this.frameCost = best;
+		if (step && this.level === "high" && best > this.budget * 1.3) {
+			this.down(best > this.budget * 2.6 ? "low" : "middle");
+		}
 	}
 	/**
 	 * True when a frame is cheap enough to draw one more the moment a key goes
@@ -145,13 +159,28 @@ export class Quality {
 		return this.frameCost > 0 && this.frameCost < this.budget * 0.42;
 	}
 	/**
+	 * Milliseconds since the first frame, how it was drawn before the start made
+	 * it go down, and how many good seconds there have been since.
+	 */
+	private age = 0;
+	private was: [Level, number] | null = null;
+	private well = 0;
+	private down(l: Level, fine = 0) {
+		const was: [Level, number] | null =
+			this.was ?? (this.age < 15000 ? [this.level, this.fine] : null);
+		this.set(l, fine);
+		this.was = was;
+	}
+	/**
 	 * During play: a step down when a second had too many frames that came late.
 	 * First only the resolution, 1.75 to 1.6 to 1.5; then shadows and how much
 	 * stands about. It goes by missed frames, because the time between frames
-	 * says nothing else. It never steps back up by itself, so the picture does
-	 * not flicker between levels.
+	 * says nothing else. It goes back up once, when it went down in the first
+	 * seconds, while the page was still opening, and all has been well for a
+	 * while since; if that was wrong it goes down again and stays.
 	 */
 	frame(ms: number) {
+		this.age += ms;
 		if (ms > 250) {
 			return;
 		}
@@ -171,20 +200,30 @@ export class Quality {
 			}
 		}
 		this.frames.length = 0;
+		if (late < 3 && this.was) {
+			if (++this.well >= 5) {
+				const { was } = this;
+				this.age = Infinity;
+				this.set(...was);
+				this.was = null;
+			}
+			return;
+		}
+		this.well = 0;
 		if (late < 9) {
 			return;
 		}
 		if (this.level === "high") {
 			for (let k = this.fine + 1; k < FINE.length; k++) {
 				if (FINE[k] < Math.min(devicePixelRatio, FINE[this.fine]) - 0.05) {
-					this.set("high", k);
+					this.down("high", k);
 					return;
 				}
 			}
 		}
 		const i = ORDER.indexOf(this.level);
 		if (i < 2) {
-			this.set(ORDER[i + 1]);
+			this.down(ORDER[i + 1]);
 		}
 	}
 }

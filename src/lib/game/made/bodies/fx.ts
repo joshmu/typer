@@ -6,6 +6,7 @@
  */
 import * as THREE from "three";
 import { GRAIN } from "../road/grain";
+import { MATTER, matter } from "../road/matter";
 /**
  * What comes up out of the ground is the ground: its colour, set by the place.
  */
@@ -52,118 +53,56 @@ export class Dust {
 		for (let i = 0; i < max; i++) {
 			this.a.setW(i, 1e6);
 		}
-		const m = new THREE.MeshLambertMaterial({ color: 0xffffff });
-		m.customProgramCacheKey = () => "heavy-dust";
-		m.onBeforeCompile = (s) => {
-			s.uniforms.uTime = this.uTime;
-			s.uniforms.uDust = DUST.uDust;
-			s.vertexShader = s.vertexShader
-				.replace(
-					"#include <common>",
-					`
+		const m = matter(
+			"heavy-dust",
+			new THREE.MeshLambertMaterial({ color: 0xffffff }),
+			MATTER.smoke,
+			(s) => {
+				s.uniforms.uTime = this.uTime;
+				s.vertexShader = s.vertexShader
+					.replace(
+						"#include <common>",
+						`
 #include <common>
-						attribute vec4 from;
-						attribute vec4 fly;
-						attribute vec4 look;
-						uniform float uTime;
-						varying vec3 vP;
-						varying float vAge;
-						varying float vTone;
-						varying vec3 vBall;
-						${NOISE}
-						float lump( vec3 p, float k ) {
-							return abs( n3( p * 1.5 + k ) - 0.35 ) * 1.05 + abs( n3( p * 3.4 + k * 1.7 ) - 0.5 ) * 0.75;
-						}
-					`,
-				)
-				.replace(
-					"#include <beginnormal_vertex>",
-					`
-						float age = ( uTime - from.w ) / fly.w;
-						float on = step( 0.0, age ) * step( age, 1.0 );
-						float grow = 1.0 - exp( -age * 4.5 );
-						vec3 d = position;
-						float rk = look.y * 31.0;
-						float l0 = lump( d, rk );
-						vec3 t1 = normalize( cross( d, vec3( 0.31, 0.9, 0.2 ) ) );
-						vec3 t2 = cross( d, t1 );
-						float l1 = lump( normalize( d + t1 * 0.16 ), rk );
-						float l2 = lump( normalize( d + t2 * 0.16 ), rk );
-						vec3 objectNormal = normalize( d - ( t1 * ( l1 - l0 ) + t2 * ( l2 - l0 ) ) * 6.0 );
-					`,
-				)
-				.replace(
-					"#include <begin_vertex>",
-					`
-						vBall = normalMatrix * d;
-						vP = d * 1.7 + look.y * 17.0;
-						vAge = age;
-						vTone = look.z;
-						vec3 go = fly.xyz * ( 1.0 - exp( -age * 2.6 ) ) * fly.w * 0.55;
-						vec3 transformed = from.xyz + go + d * ( 0.55 + 0.75 * l0 ) * look.x * ( 0.25 + 0.95 * grow ) * vec3( 1.15, 0.85, 1.0 ) * on;
-						transformed.y += look.w * age * age;
-					`,
-				);
-			// earth thrown up, not smoke: solid, torn at the rim, billows inside
-			// billows, in two tones. The dark one is the dusk's, the light one the
-			// word's, and it is on the side the word burns
-			s.fragmentShader = s.fragmentShader
-				.replace(
-					"#include <common>",
-					`
-#include <common>
-						uniform vec3 uDust;
-						varying vec3 vP;
-						varying float vAge;
-						varying float vTone;
-						varying vec3 vBall;
-						${NOISE}`,
-				)
-				.replace(
-					"#include <color_fragment>",
-					`
-						float bite = n3( vP * 1.1 ) * 0.7 + n3( vP * 3.1 ) * 0.3;
-						if ( bite < smoothstep( 0.12, 1.0, vAge ) * 0.98 - 0.02 ) discard;
-						diffuseColor.rgb = vec3( 0.12 );
-						gAsk = 0.45;
-					`,
-				)
-				.replace(
-					"#include <normal_fragment_maps>",
-					`
-						{
-							float rimw = abs( dot( normalize( vViewPosition ), normalize( vBall ) ) );
-							float tear = n3( vP * 2.6 + 9.0 ) * 0.7 + n3( vP * 7.0 ) * 0.3;
-							if ( rimw < ( tear - 0.12 ) * ( 0.8 + 0.7 * vAge ) ) discard;
-							vec3 p = vP * 1.5;
-							float e = 0.2;
-							float a = n3( p );
-							vec3 gr = vec3( n3( p + vec3( e, 0.0, 0.0 ) ), n3( p + vec3( 0.0, e, 0.0 ) ), n3( p + vec3( 0.0, 0.0, e ) ) ) - a;
-							normal = normalize( normal - ( viewMatrix * vec4( gr, 0.0 ) ).xyz * 1.1 );
-						}
-					`,
-				)
-				.replace(
-					"vec3 totalEmissiveRadiance = emissive;",
-					"vec3 totalEmissiveRadiance = vec3( 0.0 );",
-				)
-				.replace(
-					"#include <aomap_fragment>",
-					`
-#include <aomap_fragment>
-						\t{
-							vec3 to = normalize( ( viewMatrix * vec4( uAir[ 3 ].x * 0.5, 0.95, uAir[ 3 ].y * 0.5, 0.0 ) ).xyz );
-							float l = dot( normal, to );
-							float s = max( fwidth( l ), 0.02 );
-							float hi = smoothstep( 0.30 - s, 0.30 + s, l ), top = smoothstep( 0.80 - s, 0.80 + s, l );
-							reflectedLight.directDiffuse *= 0.12;
-							reflectedLight.indirectDiffuse *= 0.10;
-							vec3 low = uAir[ 14 ].rgb * mix( 0.34, 0.12, vTone );
-							totalEmissiveRadiance = low + ( uAir[ 13 ].rgb * uAir[ 13 ].w * 0.055 + low * 0.25 ) * hi + uAir[ 13 ].rgb * uAir[ 13 ].w * 0.09 * top;
-						}
-					`,
-				);
-		};
+							attribute vec4 from;
+							attribute vec4 fly;
+							attribute vec4 look;
+							uniform float uTime;
+							${NOISE}
+							float lump( vec3 p, float k ) {
+								return abs( n3( p * 1.5 + k ) - 0.35 ) * 1.05 + abs( n3( p * 3.4 + k * 1.7 ) - 0.5 ) * 0.75;
+							}
+						`,
+					)
+					.replace(
+						"#include <beginnormal_vertex>",
+						`
+							float age = ( uTime - from.w ) / fly.w;
+							float on = step( 0.0, age ) * step( age, 1.0 );
+							float grow = 1.0 - exp( -age * 4.5 );
+							vec3 d = position;
+							float rk = look.y * 31.0;
+							float l0 = lump( d, rk );
+							vec3 t1 = normalize( cross( d, vec3( 0.31, 0.9, 0.2 ) ) );
+							vec3 t2 = cross( d, t1 );
+							float l1 = lump( normalize( d + t1 * 0.16 ), rk );
+							float l2 = lump( normalize( d + t2 * 0.16 ), rk );
+							vec3 objectNormal = normalize( d - ( t1 * ( l1 - l0 ) + t2 * ( l2 - l0 ) ) * 6.0 );
+						`,
+					)
+					.replace(
+						"#include <begin_vertex>",
+						`
+							vNow = normalMatrix * d;
+							vAt = d * 1.7 + look.y * 17.0;
+							vMarks.xy = vec2( age, look.z );
+							vec3 go = fly.xyz * ( 1.0 - exp( -age * 2.6 ) ) * fly.w * 0.55;
+							vec3 transformed = from.xyz + go + d * ( 0.55 + 0.75 * l0 ) * look.x * ( 0.25 + 0.95 * grow ) * vec3( 1.15, 0.85, 1.0 ) * on;
+							transformed.y += look.w * age * age;
+						`,
+					);
+			},
+		);
 		this.mesh = new THREE.Mesh(g, m);
 		this.mesh.frustumCulled = false;
 		this.mesh.name = "dust";

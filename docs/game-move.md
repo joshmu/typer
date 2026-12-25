@@ -37,7 +37,8 @@ node $P <draft> --settle <file>    # the file here has those changes now
 
 - **Recorded sounds** are not in git. `sound/packs.json` names every file, `scripts/game/packs.mjs` writes it, and somebody who may has to put the files into the store before the build that asks for them goes out. Until then the game makes its own sounds. The skill `verify-typer-release` asks for every one of them. The store serves them with the host's default of four hours in a cache; nothing depends on more.
 - **Nobody has played it, and nobody has listened to it here.** What is known comes from simulated hands, from measurements and from pictures.
-- **A computer that is busy for a moment** gets a simpler picture, and keeps it until the page is opened again. The quality never goes up by itself.
+- **A computer that is busy for a moment** gets a simpler picture, and keeps it until the page is opened again. Only what was given up in the first fifteen seconds comes back, once, after five good ones.
+- **The first visit has one long stop**, right after the first picture: the card takes about half a second over the shader that most bodies wear, and nothing on the page is redrawn meanwhile. It is done while nothing moves yet.
 - **Who wins, and how often,** was last measured in the draft. This repo has no typists that play thousands of rides.
 - **Without a graphics card** the picture takes half a minute and more, most of it shaders, which nothing here can shorten. Keys are answered all the time. The browser itself stands still now and then while it builds a shader, and then nothing on the page is redrawn.
 

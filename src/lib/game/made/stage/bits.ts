@@ -8,6 +8,7 @@
  */
 
 import * as THREE from "three";
+import { MATTER, matter } from "../road/matter";
 import { dressed } from "./look";
 
 export class Bits {
@@ -46,72 +47,67 @@ export class Bits {
 			last: row("last", 2),
 		};
 		g.instanceCount = max;
-		const m = new THREE.MeshLambertMaterial();
-		m.customProgramCacheKey = () => "stage-bits";
-		m.onBeforeCompile = (s) => {
-			s.uniforms.uTime = this.uTime;
-			s.vertexShader = s.vertexShader
-				.replace(
-					"#include <common>",
-					`
+		const m = matter(
+			"stage-bits",
+			new THREE.MeshLambertMaterial(),
+			MATTER.colour,
+			(s) => {
+				s.uniforms.uTime = this.uTime;
+				s.vertexShader = s.vertexShader
+					.replace(
+						"#include <common>",
+						`
 #include <common>
-						attribute vec4 from;
-						attribute vec4 fly;
-						attribute vec4 look;
-						attribute vec2 last;
-						uniform float uTime;
-						varying vec4 vC;
-						mat2 bt( float a ) {
-							float c = cos( a );
-							float s = sin( a );
-							return mat2( c, s, -s, c );
-						}
-					`,
-				)
-				.replace(
-					"#include <beginnormal_vertex>",
-					`
-						float t = uTime - from.w;
-						vec3 objectNormal = normal;
-						vec3 p = position;
-						float spin = 6.0 + fract( look.w * 13.0 ) * 6.0;
-						p.yz = bt( t * spin ) * p.yz;
-						objectNormal.yz = bt( t * spin ) * objectNormal.yz;
-						p.xy = bt( t * spin * 0.7 ) * p.xy;
-						objectNormal.xy = bt( t * spin * 0.7 ) * objectNormal.xy;
-					`,
-				)
-				.replace(
-					"#include <begin_vertex>",
-					`
-						float sz = ( 0.07 + 0.13 * fract( look.w * 7.0 ) ) * smoothstep( last.x, last.x * 0.7, t ) * step( 0.0, t ) * abs( last.y );
-						sz *= 1.0;
-						p *= vec3( 1.9, 0.75, 1.15 ) * ( 0.7 + 0.6 * fract( look.w * 5.0 ) );
-						vec3 c = from.xyz + fly.xyz * t;
-						float y = from.y + fly.y * t - 10.0 * t * t;
-						c.y = fly.w + abs( y - fly.w ) * ( y < fly.w ? 0.22 : 1.0 );
-						vec3 transformed = c + p * sz;
-						vC = vec4( look.rgb, last.y < 0.0 ? 1.1 : 0.05 );
-					`,
-				)
-				.replace(
-					"#include <project_vertex>",
-					`
+							attribute vec4 from;
+							attribute vec4 fly;
+							attribute vec4 look;
+							attribute vec2 last;
+							uniform float uTime;
+							mat2 bt( float a ) {
+								float c = cos( a );
+								float s = sin( a );
+								return mat2( c, s, -s, c );
+							}
+						`,
+					)
+					.replace(
+						"#include <beginnormal_vertex>",
+						`
+							float t = uTime - from.w;
+							vec3 objectNormal = normal;
+							vec3 p = position;
+							float spin = 6.0 + fract( look.w * 13.0 ) * 6.0;
+							p.yz = bt( t * spin ) * p.yz;
+							objectNormal.yz = bt( t * spin ) * objectNormal.yz;
+							p.xy = bt( t * spin * 0.7 ) * p.xy;
+							objectNormal.xy = bt( t * spin * 0.7 ) * objectNormal.xy;
+						`,
+					)
+					.replace(
+						"#include <begin_vertex>",
+						`
+							float sz = ( 0.07 + 0.13 * fract( look.w * 7.0 ) ) * smoothstep( last.x, last.x * 0.7, t ) * step( 0.0, t ) * abs( last.y );
+							sz *= 1.0;
+							p *= vec3( 1.9, 0.75, 1.15 ) * ( 0.7 + 0.6 * fract( look.w * 5.0 ) );
+							vec3 c = from.xyz + fly.xyz * t;
+							float y = from.y + fly.y * t - 10.0 * t * t;
+							c.y = fly.w + abs( y - fly.w ) * ( y < fly.w ? 0.22 : 1.0 );
+							vec3 transformed = c + p * sz;
+							vTint = vec4( look.rgb, last.y < 0.0 ? 1.1 : 0.05 );
+						`,
+					)
+					.replace(
+						"#include <project_vertex>",
+						`
 #include <project_vertex>
-						/* nothing thrown about may cross a letter: in the air it counts as five metres further off than it is, so it goes behind the road */ {
-							vec4 far = projectionMatrix * ( mvPosition - vec4( 0.0, 0.0, 5.0 * smoothstep( -0.05, 0.10, transformed.y - fly.w ), 0.0 ) );
-							gl_Position.z = far.z / far.w * gl_Position.w;
-						}
-					`,
-				);
-			s.fragmentShader = s.fragmentShader
-				.replace("#include <common>", "#include <common>\nvarying vec4 vC;")
-				.replace("#include <color_fragment>", "diffuseColor.rgb = vC.rgb;")
-				.replace(
-					"vec3 totalEmissiveRadiance = emissive;",
-					"vec3 totalEmissiveRadiance = vC.rgb * vC.a;",
-				);
-		};
+							/* nothing thrown about may cross a letter: in the air it counts as five metres further off than it is, so it goes behind the road */ {
+								vec4 far = projectionMatrix * ( mvPosition - vec4( 0.0, 0.0, 5.0 * smoothstep( -0.05, 0.10, transformed.y - fly.w ), 0.0 ) );
+								gl_Position.z = far.z / far.w * gl_Position.w;
+							}
+						`,
+					);
+			},
+		);
 		this.mesh = new THREE.Mesh(g, m);
 		this.mesh.frustumCulled = false;
 		this.mesh.name = "bits";

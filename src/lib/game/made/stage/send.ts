@@ -70,8 +70,23 @@ export async function link(
 	scene: THREE.Scene,
 	camera: THREE.Camera,
 	what: THREE.Object3D = scene,
+	/** Left out while the card is busy: the answer would have to wait for it. */ ask = true,
 ) {
-	const waits = [r.compileAsync(what, camera, scene)];
+	/*
+	 * the short ones first: they are linked in a moment, and the card can draw
+	 * them for the first time while the long ones still are
+	 */
+	const waits: Promise<unknown>[] = [];
+	what.traverse((o) => {
+		const m = o as THREE.Mesh;
+		if (!m.isMesh || !(m.material as THREE.ShaderMaterial).isShaderMaterial) {
+			return;
+		}
+		const kids = m.children;
+		m.children = [];
+		waits.push(r.compileAsync(m, camera, scene));
+		m.children = kids;
+	});
 	const asked = new Set<THREE.Material>([]);
 	const seen = new Set<string>();
 	const cast: [THREE.Mesh, THREE.Material][] = [];
@@ -118,7 +133,11 @@ export async function link(
 	}
 	scene.fog = fog;
 	r.setRenderTarget(to);
+	waits.push(r.compileAsync(what, camera, scene));
 	await Promise.all(waits);
+	if (!ask) {
+		return;
+	}
 	/*
 	 * and ask what is in them now, of these only: any other may not be there yet
 	 */
@@ -158,6 +177,26 @@ export function drawn(r: THREE.WebGLRenderer, scene: THREE.Object3D) {
 	});
 }
 /**
+ * Until the card has done all it was given, in milliseconds. The page goes on
+ * meanwhile.
+ */
+export async function done(r: THREE.WebGLRenderer) {
+	const gl = r.getContext() as WebGL2RenderingContext;
+	const from = performance.now();
+	const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+	gl.flush();
+	if (f) {
+		while (
+			gl.clientWaitSync(f, 0, 0) === gl.TIMEOUT_EXPIRED &&
+			performance.now() - from < 5000
+		) {
+			await new Promise((n) => setTimeout(n, 4));
+		}
+		gl.deleteSync(f);
+	}
+	return performance.now() - from;
+}
+/**
  * One thing of each shader that has not been drawn yet, in a frame of its own.
  * `quick`: at once, one behind the other.
  */
@@ -166,6 +205,7 @@ export async function finish(
 	scene: THREE.Scene,
 	what: THREE.Object3D[],
 	quick = false,
+	/** Also what has been drawn: it is drawn in another way now. */ again = false,
 ) {
 	const one: THREE.Mesh[] = [];
 	for (const o of what) {
@@ -177,7 +217,7 @@ export async function finish(
 			const p = programOf(r, m.material as THREE.Material);
 			if (
 				p &&
-				!finished.has(p) &&
+				(again || !finished.has(p)) &&
 				!one.some((q) => programOf(r, q.material as THREE.Material) === p)
 			) {
 				one.push(m);
@@ -196,6 +236,8 @@ export async function finish(
 	for (const m of one) {
 		if (!quick) {
 			await frame();
+			/* and the card has caught up: two in one frame would be one long one */
+			await done(r);
 		}
 		const program = programOf(r, m.material as THREE.Material);
 		/* the picture has been taken away meanwhile, and its shaders with it */
@@ -229,6 +271,8 @@ export async function finish(
 		const auto = r.shadowMap.autoUpdate;
 		r.shadowMap.autoUpdate = false;
 		dot(r, () => r.render(scene, eye));
+		/* now, and not when the page has finished whatever it does next */
+		r.getContext().flush();
 		r.shadowMap.autoUpdate = auto;
 		m.layers.mask = mask;
 		for (const l of lights) {

@@ -154,6 +154,7 @@ export class Game {
 		if (!(await this.lay(setup))) return;
 		this.enter("waiting");
 		this.redraw();
+		this.world.stands();
 	}
 
 	/** Lays a ride and asks who rides it. Whoever types is told to `names`. */
@@ -170,6 +171,8 @@ export class Game {
 		this.enter("choosing");
 		this.choose.update(1 / 60);
 		this.redraw();
+		// whoever is being typed already comes first
+		if (!names.typed) this.world.stands();
 	}
 
 	/** One letter or a space. False when there is nothing to type right now. */
@@ -327,14 +330,17 @@ export class Game {
 		const request = ++this.request;
 		this.leave();
 		this.stopAsking();
-		await this.world.ride(idOfRule(setup.hero));
+		const rider = idOfRule(setup.hero);
+		const told = this.world.takeLaid(this.brain, rider);
+		await this.world.ride(rider);
 		if (request !== this.request) return false;
-		const brain = new RideBrain(setup, this.brain.stays);
+		const brain = told ? this.brain : new RideBrain(setup, this.brain.stays);
 		this.later = [];
 		this.next = null;
 		this.place = "";
 		this.notices.clear();
-		this.world.stage.start(brain);
+		if (told) for (const happening of told) this.hear(happening);
+		else this.world.stage.start(brain);
 		this.take(brain);
 		this.world.invite(brain.company);
 		this.sound.restart(setup.hero ?? "", brain.view().place);
@@ -374,6 +380,7 @@ export class Game {
 		// begun again, now that it is known whose ride it is
 		this.recorder.begin(this.brain, this.runNumber, this.world.quality.level);
 		this.enter("waiting");
+		this.world.stands();
 	}
 
 	/** Whoever was chosen doesn't come over by himself, so the ride begins where

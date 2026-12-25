@@ -4,6 +4,7 @@
  * moves.
  */
 import * as THREE from "three";
+import { MATTER, matter } from "../road/matter";
 import { Air, C } from "./air";
 import { Rope } from "./cloth";
 import { dice } from "./hull";
@@ -87,10 +88,14 @@ export class Cables {
 		g.setIndex(idx);
 		this.mesh = new THREE.Mesh(
 			g,
-			new THREE.MeshLambertMaterial({
-				color: 0x39424a,
-				side: THREE.DoubleSide,
-			}),
+			matter(
+				"physics-cables",
+				new THREE.MeshLambertMaterial({
+					color: 0x39424a,
+					side: THREE.DoubleSide,
+				}),
+				MATTER.plain,
+			),
 		);
 		this.mesh.frustumCulled = false;
 		this.mesh.name = "cables";
@@ -314,36 +319,36 @@ export class Birds {
 		this.look = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2);
 		this.look.setUsage(THREE.DynamicDrawUsage);
 		g.setAttribute("aBeat", this.look);
-		const m = new THREE.MeshLambertMaterial({
-			color: colour,
-			side: THREE.DoubleSide,
-		});
-		m.customProgramCacheKey = () => "physics-birds";
-		m.onBeforeCompile = (s) => {
-			s.vertexShader = s.vertexShader
-				.replace(
-					"#include <common>",
-					"#include <common>\nattribute float wing; attribute vec2 aBeat;",
-				)
-				.replace(
-					"#include <begin_vertex>",
-					`
-						vec3 transformed = position;
-						{
-							float w = abs( wing );
-							float g = sign( wing );
-							float a = sin( aBeat.x ) * aBeat.y + 0.12;
-							float b = sin( aBeat.x - 0.9 ) * aBeat.y * 1.1 - 0.10;
-							if ( w > 0.5 ) {
-								float in0 = min( abs( position.z ), 0.5 );
-								float out0 = max( abs( position.z ) - 0.5, 0.0 );
-								transformed.z = g * ( cos( a ) * in0 + cos( a + b ) * out0 );
-								transformed.y += sin( a ) * in0 + sin( a + b ) * out0;
+		const m = matter(
+			"physics-birds",
+			new THREE.MeshLambertMaterial({ color: colour, side: THREE.DoubleSide }),
+			MATTER.plain,
+			(s) => {
+				s.vertexShader = s.vertexShader
+					.replace(
+						"#include <common>",
+						"#include <common>\nattribute float wing; attribute vec2 aBeat;",
+					)
+					.replace(
+						"#include <begin_vertex>",
+						`
+							vec3 transformed = position;
+							{
+								float w = abs( wing );
+								float g = sign( wing );
+								float a = sin( aBeat.x ) * aBeat.y + 0.12;
+								float b = sin( aBeat.x - 0.9 ) * aBeat.y * 1.1 - 0.10;
+								if ( w > 0.5 ) {
+									float in0 = min( abs( position.z ), 0.5 );
+									float out0 = max( abs( position.z ) - 0.5, 0.0 );
+									transformed.z = g * ( cos( a ) * in0 + cos( a + b ) * out0 );
+									transformed.y += sin( a ) * in0 + sin( a + b ) * out0;
+								}
 							}
-						}
-					`,
-				);
-		};
+						`,
+					);
+			},
+		);
 		this.mesh = new THREE.InstancedMesh(g, m, n);
 		this.mesh.frustumCulled = false;
 		this.mesh.name = "birds";
@@ -549,59 +554,39 @@ export class Paper {
 		this.bend = F(2);
 		this.lie = new Uint8Array(max);
 		g.instanceCount = max;
-		const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
-		m.customProgramCacheKey = () => "physics-paper";
-		m.onBeforeCompile = (s) => {
-			s.vertexShader = s.vertexShader
-				.replace(
-					"#include <common>",
-					`
+		const m = matter(
+			"physics-paper",
+			new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }),
+			MATTER.paper,
+			(s) => {
+				s.vertexShader = s.vertexShader
+					.replace(
+						"#include <common>",
+						`
 #include <common>
-						attribute vec4 aAt;
-						attribute vec4 aQ;
-						varying vec2 vU;
-						vec3 turned( vec3 v, vec4 q ) {
-							return v + 2.0 * cross( q.xyz, cross( q.xyz, v ) + q.w * v );
-						}
-					`,
-				)
-				.replace(
-					"#include <beginnormal_vertex>",
-					`
-						float bn = aAt.w;
-						vec3 objectNormal = turned( normalize( vec3( - position.x * bn * 2.0, 1.0, - position.z * bn * 0.7 ) ), aQ );
-						vU = uv;
-					`,
-				)
-				.replace(
-					"#include <begin_vertex>",
-					`
-						vec3 transformed = turned( vec3( position.x, bn * position.x * position.x + bn * 0.35 * position.z * position.z, position.z ), aQ ) * step( abs( aAt.w ), 50.0 ) + aAt.xyz;
-					`,
-				);
-			s.fragmentShader = s.fragmentShader
-				.replace("#include <common>", "#include <common>\nvarying vec2 vU;")
-				.replace(
-					"#include <color_fragment>",
-					`
-						diffuseColor.rgb = vec3( 0.86, 0.84, 0.78 );
-						{
-							float l = vU.y * 26.0;
-							float set = step( 0.10, vU.y ) * step( vU.y, 0.92 ) * step( 0.09, vU.x ) * step( vU.x, 0.91 );
-							float w = fwidth( l );
-							float bar = step( 0.22, fract( l / 6.5 ) ) ;
-							diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.10 ), set * bar * smoothstep( 0.16 + w * 0.5, 0.05, abs( fract( l ) - 0.5 ) ) * clamp( 1.2 - w, 0.25, 1.0 ) * 0.8 );
-							vec2 c = vec2( vU.x * 17.0, l * 0.5 );
-							float n = fract( sin( dot( floor( c ), vec2( 12.98, 78.23 ) ) ) * 43758.5 );
-							diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.08 ), set * step( 0.45, n ) * smoothstep( 0.30, 0.22, length( fract( c ) - 0.5 ) ) * clamp( 1.3 - w, 0.0, 1.0 ) );
-						}
-					`,
-				)
-				.replace(
-					"vec3 totalEmissiveRadiance = emissive;",
-					"vec3 totalEmissiveRadiance = diffuseColor.rgb * 0.22;",
-				);
-		};
+							attribute vec4 aAt;
+							attribute vec4 aQ;
+							vec3 turned( vec3 v, vec4 q ) {
+								return v + 2.0 * cross( q.xyz, cross( q.xyz, v ) + q.w * v );
+							}
+						`,
+					)
+					.replace(
+						"#include <beginnormal_vertex>",
+						`
+							float bn = aAt.w;
+							vec3 objectNormal = turned( normalize( vec3( - position.x * bn * 2.0, 1.0, - position.z * bn * 0.7 ) ), aQ );
+							vMarks.xy = uv;
+						`,
+					)
+					.replace(
+						"#include <begin_vertex>",
+						`
+							vec3 transformed = turned( vec3( position.x, bn * position.x * position.x + bn * 0.35 * position.z * position.z, position.z ), aQ ) * step( abs( aAt.w ), 50.0 ) + aAt.xyz;
+						`,
+					);
+			},
+		);
 		this.mesh = new THREE.Mesh(g, m);
 		this.mesh.frustumCulled = false;
 		this.mesh.castShadow = false;

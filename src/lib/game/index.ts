@@ -3,6 +3,7 @@ import type { Names } from "./choosing/names";
 import { Game, type Listener } from "./game";
 import { RideBrain, type RideSetup } from "./scene/ride-brain";
 import { idOfRule } from "./scene/riders";
+import { want } from "./scene/shapes/workshop";
 import { PictureLostError, World } from "./scene/world";
 
 export interface GameOptions {
@@ -45,8 +46,16 @@ export async function openGame(
 		kept = World.open(opening).catch((error) => {
 			// a busy card can lose a picture once: a new one often holds
 			if (!(error instanceof PictureLostError)) throw error;
-			return World.open(opening);
+			// the first one has moved this ride on already
+			return World.open({ ...opening, brain: new RideBrain(first, place) });
 		});
+		// whoever is being typed comes before all who aren't in the picture
+		const fetchTyped = () => {
+			const { who } = names ?? {};
+			if (who) want(`me ${who.id}`, true).catch(() => {});
+		};
+		fetchTyped();
+		names?.hear.add(fetchTyped);
 	}
 	const world = await (kept as Promise<World>);
 	if (isLeft?.()) return null;
@@ -57,7 +66,7 @@ export async function openGame(
 	visit = game;
 	game.setOptions(options, isAloud);
 	if (names) await game.ask(first, names);
-	else if (before) await game.begin(first);
+	else await game.begin(first);
 	return game;
 }
 

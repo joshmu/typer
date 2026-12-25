@@ -13,10 +13,36 @@ const V = 8;
 const N = P * V;
 const K = 3;
 let made: THREE.Data3DTexture | null = null;
-export const cellMap = () => {
-	if (made) {
-		return made;
+let making: Generator<void, THREE.Data3DTexture> | null = null;
+/**
+ * Made in pieces of a few milliseconds while there is nothing else to do. All
+ * at once, in the frame that first asks for the long shader, it held that frame
+ * up by a tenth of a second.
+ */
+export async function cellsReady() {
+	while (!made) {
+		const t = performance.now();
+		while (!made && performance.now() - t < 4) {
+			step();
+		}
+		await new Promise((f) => setTimeout(f));
 	}
+	return made;
+}
+const step = () => {
+	making ??= make();
+	const n = making.next();
+	if (n.done) {
+		made = n.value;
+	}
+};
+export const cellMap = () => {
+	while (!made) {
+		step();
+	}
+	return made;
+};
+function* make(): Generator<void, THREE.Data3DTexture> {
 	const r = (() => {
 		let a = 77;
 		return () => {
@@ -39,6 +65,9 @@ export const cellMap = () => {
 	const who = new Int32Array(K * 4);
 	for (let z = 0; z < N; z++) {
 		for (let y = 0; y < N; y++) {
+			if (y % 6 === 0) {
+				yield;
+			}
 			for (let x = 0; x < N; x++) {
 				best.fill(1e9);
 				const cx = Math.floor(x / V);
@@ -92,14 +121,14 @@ export const cellMap = () => {
 			}
 		}
 	}
-	made = new THREE.Data3DTexture(d, N, N, N * K);
-	made.format = THREE.RGBAFormat;
-	made.type = THREE.UnsignedByteType;
-	made.minFilter = made.magFilter = THREE.NearestFilter;
-	made.unpackAlignment = 4;
-	made.needsUpdate = true;
-	return made;
-};
+	const t = new THREE.Data3DTexture(d, N, N, N * K);
+	t.format = THREE.RGBAFormat;
+	t.type = THREE.UnsignedByteType;
+	t.minFilter = t.magFilter = THREE.NearestFilter;
+	t.unpackAlignment = 4;
+	t.needsUpdate = true;
+	return t;
+}
 /** x is how near the edge between two cells, y a number for this one. */
 export const CELLS = /* glsl */ `
 	uniform highp sampler3D uCells;

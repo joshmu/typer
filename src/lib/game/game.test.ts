@@ -15,6 +15,8 @@ vi.mock("./scene/world", () => ({
 	PictureLostError: class extends Error {},
 	drawsPlainly: () => false,
 }));
+const wanted = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+vi.mock("./scene/shapes/workshop", () => ({ want: wanted }));
 
 const listener = () =>
 	({
@@ -68,6 +70,7 @@ describe("a visit", () => {
 		vi.resetModules();
 		stand = fakeWorld();
 		opening.mockReset();
+		wanted.mockClear();
 		frames = [];
 		now = 0;
 		vi.spyOn(performance, "now").mockImplementation(() => now);
@@ -164,6 +167,62 @@ describe("a visit", () => {
 		await settled();
 		expect(stand.stage.laid).toHaveLength(length);
 		expect(told.phase).not.toHaveBeenCalledWith("choosing");
+	});
+
+	it("rides the road that lies there already, once, and hears what was told of it", async () => {
+		const { openGame } = await import("./index");
+		opening.mockResolvedValue(stand.world);
+		stand.fake.laid = [{ kind: "place", id: "harbour" }];
+		const { host, asked } = visit();
+		const game = (await openGame(host, asked)) as Game;
+		const first = game.brain;
+		expect(stand.stage.laid).toHaveLength(0);
+		await game.begin(ride("juno"));
+		expect(asked.listener.notice).not.toHaveBeenCalled();
+		expect(stand.stage.laid).toEqual([game.brain]);
+		expect(game.brain).not.toBe(first);
+
+		// the name of the place is said, though it was laid before anybody listened
+		stand.fake.laid = [{ kind: "place", id: "harbour" }];
+		await game.begin(ride("juno"));
+		game.move(0.02);
+		expect(asked.listener.notice).toHaveBeenCalledWith(
+			expect.objectContaining({ title: "the harbour" }),
+		);
+	});
+
+	it("takes the laid road when nobody is asked for, so that no later ride does", async () => {
+		stand.fake.laid = [];
+		const { game } = await open();
+		expect(stand.fake.laid).toBeNull();
+		expect(stand.fake.stood).toBe(1);
+		const { brain } = game;
+		await game.begin(ride("juno", 2));
+		expect(game.brain).not.toBe(brain);
+		expect(game.brain.setup.seed).toBe(2);
+	});
+
+	it("sends for whoever was typed before its code was here", async () => {
+		const { openGame } = await import("./index");
+		opening.mockResolvedValue(stand.world);
+		const { host, asked } = visit();
+		asked.names.key("t");
+		await openGame(host, asked);
+		expect(wanted).toHaveBeenCalledWith("me toll", true);
+		// and whoever is typed instead
+		asked.names.key("j");
+		expect(wanted).toHaveBeenLastCalledWith("me juno", true);
+	});
+
+	it("lays another road when the picture was lost before it was seen", async () => {
+		const { openGame } = await import("./index");
+		const { PictureLostError } = await import("./scene/world");
+		opening.mockRejectedValueOnce(new PictureLostError());
+		opening.mockResolvedValueOnce(stand.world);
+		const { host, asked } = visit();
+		await openGame(host, asked);
+		const [first, second] = opening.mock.calls.map(([{ brain }]) => brain);
+		expect(second).not.toBe(first);
 	});
 
 	it("takes no more time for keys that are drawn at once", async () => {

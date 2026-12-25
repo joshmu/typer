@@ -248,8 +248,11 @@ test("the country is whole although the picture was taken away at the start", as
 }) => {
 	test.setTimeout(3 * PATIENCE);
 	await withoutPainting(page);
-	await openRide(page);
-	/** How much of what comes after the first picture hangs in the world. */
+	await openQuestion(page);
+	// what comes after the first picture waits while a name is being typed
+	await page.keyboard.press("t");
+	await expectPicture(page);
+	/** How much of that hangs in the world. */
 	const here = () =>
 		page.evaluate(() => {
 			const stage = window.__comeTrue?.game.world.stage;
@@ -296,6 +299,8 @@ test("the country is whole although the picture was taken away at the start", as
 	await expect(page.getByTestId("game-lost")).toBeHidden({ timeout: PATIENCE });
 	await page.evaluate(() => window.__comeTrue?.game.world.settled());
 	expect(await here()).toBe(2);
+	await page.keyboard.type("oll");
+	await expectPhase(page, "waiting");
 	await typeUntil(page, (now) => now.view.ground > 5);
 });
 

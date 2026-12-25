@@ -23,11 +23,10 @@ import * as THREE from "three";
 import { Rng } from "../../util";
 import { DUST } from "../bodies/fx";
 import { GIVE, weight } from "../bodies/heavy";
-import { GROUND_PARS } from "../places/ground";
 import type { Far } from "../places/shapes";
-import { GRAIN } from "../road/grain";
 import { Crowd, kitUniforms, single } from "../road/kit";
 import { AIR, Contacts, Dome, Halos, ROOM, type Sky, Sun } from "../road/light";
+import { MATTER, matter } from "../road/matter";
 import { type Land, spot } from "../road/places";
 import { Hall } from "./library/hall";
 import { BAY } from "./library/shelves";
@@ -1232,224 +1231,53 @@ export class Country {
 			}
 		}
 		g.setIndex(new THREE.BufferAttribute(idx, 1));
-		const m = new THREE.MeshLambertMaterial();
-		m.customProgramCacheKey = () => "story-land-nine";
-		m.onBeforeCompile = (s) => {
-			Object.assign(s.uniforms, kitUniforms, this.water, this.surf, weight);
-			s.vertexShader = s.vertexShader
-				.replace(
-					"#include <common>",
-					`
+		const m = matter(
+			"story-land-nine",
+			new THREE.MeshLambertMaterial(),
+			MATTER.land,
+			(s) => {
+				Object.assign(s.uniforms, kitUniforms, this.water, this.surf, weight);
+				s.vertexShader = s.vertexShader
+					.replace(
+						"#include <common>",
+						`
 #include <common>
-						${GIVE}
-						attribute vec4 tint;
-						attribute vec4 marks;
-						uniform float uTime;
-						varying vec4 vTint;
-						varying vec4 vMarks;
-						varying vec3 vAt;
-						varying float vSunk;
-						varying vec3 vNow;
-					`,
-				)
-				.replace(
-					"#include <beginnormal_vertex>",
-					/* glsl */ `
-						vec3 objectNormal = normal;
-						vec3 at = position;
-						float wet = marks.z * ( 1.0 - marks.w );
-						if ( wet > 0.01 ) {
-							vec2 a = vec2( 0.42, 0.21 );
-							vec2 b = vec2( -0.25, 0.5 );
-							float fa = dot( at.xz, a ) + uTime * 1.1;
-							float fb = dot( at.xz, b ) + uTime * 0.8;
-							at.y += wet * ( sin( fa ) * 0.13 + sin( fb ) * 0.1 );
-							objectNormal = normalize( mix( objectNormal, vec3( 0.0, 1.0, 0.0 ), wet ) - wet * vec3( cos( fa ) * a.x * 0.13 + cos( fb ) * b.x * 0.1, 0.0, cos( fa ) * a.y * 0.13 + cos( fb ) * b.y * 0.1 ) * 2.6 );
-						}
-					`,
-				)
-				.replace(
-					"#include <begin_vertex>",
-					`
-						vSunk = sunk( position.xz );
-						at.y -= vSunk;
-						vec3 transformed = at;
-						vTint = tint;
-						vMarks = marks;
-						vAt = position;
-						vNow = at;
-					`,
-				);
-			s.fragmentShader = s.fragmentShader
-				.replace(
-					"#include <common>",
-					/* glsl */ `
-#include <common>
-						uniform float uTime;
-						varying vec4 vTint;
-						varying vec4 vMarks;
-						varying vec3 vAt;
-						varying float vSunk;
-						varying vec3 vNow;
-						uniform vec4 uCut;
-						uniform float uIce;
-						uniform vec3 uBank;
-						uniform vec3 uPool;
-						uniform float uHall;
-						uniform vec4 uBlow;
-						uniform vec4 uLoom;
-						uniform float uLoomK;
-						float hash( vec2 p ) {
-							p = fract( p * vec2( 0.1031, 0.1137 ) );
-							p += dot( p, p.yx + 19.19 );
-							return fract( p.x * p.y * 7.31 );
-						}
-						${GRAIN}
-						float grain( vec2 p ) {
-							return grain2( p );
-						}
-						${GROUND_PARS}`,
-				)
-				.replace(
-					"#include <color_fragment>",
-					/* glsl */ `
-						vec3 tinted = vTint.rgb;
-						vec4 mk = vMarks;
-						if ( veiled( vAt ) > 0.5 ) {
-							tinted = uVeil.yzw * ( 0.85 + 0.3 * grain( vAt.xz * 0.11 ) );
-							mk = vec4( 0.0 );
-						}
-						if ( uCut.w > 0.0 ) {
-							vec2 d = vAt.xz - uCut.xy;
-							float c = cos( uCut.z );
-							float s = sin( uCut.z );
-							float al = d.x * s + d.y * c;
-							float aq = abs( d.x * c - d.y * s - sin( al * 0.1 ) * 2.2 * smoothstep( 4.0, 20.0, abs( al ) ) );
-							float h = uCut.w * ( 1.0 + 0.012 * abs( al ) );
-							float e = aq - h + ( sin( al * 0.9 ) + sin( al * 2.3 + 1.0 ) * 0.5 ) * 0.12;
-							float in1 = smoothstep( 0.25, -0.25, e );
-							tinted = mix( tinted, uBank, smoothstep( 1.6, 0.2, e ) * 0.6 );
-							tinted = mix( tinted, mix( uPool, vec3( 0.66, 0.80, 0.82 ), uIce ), in1 );
-							mk.xy *= 1.0 - smoothstep( 2.4, 0.4, e );
-							mk.z = max( mk.z, in1 );
-							mk.w = max( mk.w, in1 * uIce );
-						}
-						float surfK = surfAt( vAt );
-						if ( surfK > 5.5 && surfK < 6.5 && ( ( mk.z > 0.5 && mk.w < 0.5 ) || veiled( vAt ) > 0.5 ) ) discard;
-						/* and land that belongs to the next place, or the last, is water too as long as he is here */ vec3 flatN = normalize( cross( dFdx( vNow ), dFdy( vNow ) ) );
-#ifdef USE_FOG
-						gAns = answer( cameraPosition + vFogRay );
-						gOpen = smoothstep( -0.04, 0.12, vFogRay.y / length( vFogRay ) );
-#endif
-						ground( tinted, mk, vNow, 1.0 - abs( flatN.y ), surfK, uTime );
-						diffuseColor.rgb = tinted * ( tinted * 0.94 + 0.06 );
-						vec2 q = vAt.xz;
-						float near = 1.0 - smoothstep( 25.0, 70.0, length( vFogRay ) );
-						float g = grain( q * vec2( 0.35, 0.9 ) ) * 0.6 + grain( q * vec2( 1.7, 3.1 ) ) * 0.4;
-						diffuseColor.rgb *= 0.88 + 0.24 * mix( 0.5, g, 0.4 + 0.6 * near );
-						float rowsF = q.y * 0.8 + sin( q.x * 0.09 ) * 1.2;
-						float rowsW = fwidth( rowsF );
-						float printW = fwidth( q.y ) * 1.9;
-						if ( mk.x > 0.01 ) {
-							float f = rowsF;
-							float w = rowsW;
-							float r = abs( fract( f ) - 0.5 ) * 2.0;
-							diffuseColor.rgb *= 1.0 - mk.x * ( 0.05 + 0.13 * gOpen ) * smoothstep( 0.35, 0.75, r ) * ( 1.0 - smoothstep( 0.25, 0.7, w ) );
-						}
-						if ( mk.y > 0.01 ) {
-							float f = q.y * 1.9;
-							float w = printW;
-							float l = floor( f );
-							float s = q.x * 1.15 + hash( vec2( l, 3.0 ) ) * 9.0;
-							float word = step( 0.16, hash( vec2( floor( s ), l ) ) ) * step( 0.2, fract( s ) );
-							float tall = 0.13 + 0.13 * hash( vec2( floor( q.x * 9.0 ), l + 0.5 ) );
-							word *= mix( 1.0, step( 0.22, fract( q.x * 9.0 ) ), near );
-							float line = smoothstep( tall, tall - max( w, 0.03 ), abs( fract( f ) - 0.42 ) );
-							diffuseColor.rgb *= 1.0 - smoothstep( 0.8, 1.0, mk.y ) * ( 0.16 + 0.16 * gOpen ) * line * word * ( 1.0 - smoothstep( 0.4, 0.9, w ) );
-						}
-						float wet = mk.z;
-						float foam = 0.0;
-						float pixel = fwidth( q.y );
-						if ( wet > 0.01 ) {
-							vec2 u = q * vec2( 0.32, 1.05 ) + vec2( uTime * 0.16, sin( uTime * 0.21 + q.x * 0.12 ) * 0.7 );
-							float r = grain( u ) + 0.5 * grain( u * 2.3 + 7.0 );
-							float soft = 0.03 + pixel * 0.9;
-							float line = smoothstep( soft, 0.0, abs( r - 0.79 ) - 0.012 ) * min( 1.0, 0.045 / soft ) * ( 0.3 + 0.7 * near );
-							float lap = smoothstep( 0.12, 0.45, wet ) * smoothstep( 0.93, 0.6, wet + 0.12 * sin( uTime * 1.3 + q.x * 0.6 ) );
-							foam = clamp( line * 0.5 * smoothstep( 0.9, 1.0, wet ) + lap * 0.85, 0.0, 1.0 );
-							foam *= 1.0 - mk.w;
-							diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.78, 0.82, 0.73 ), foam );
-							if ( mk.w > 0.01 ) {
-								float cr = abs( grain( q * 0.42 + 3.0 ) - 0.5 ) + abs( grain( q * 1.3 ) - 0.5 ) * 0.25;
-								float crack = smoothstep( 0.05, 0.02, cr ) * near;
-								vec3 ice = mix( vec3( 0.42, 0.62, 0.68 ), vec3( 0.80, 0.90, 0.92 ), grain( q * vec2( 0.5, 0.8 ) ) );
-								diffuseColor.rgb = mix( diffuseColor.rgb, mix( ice, vec3( 0.95 ), crack ), mk.w );
-								wet *= 1.0 - mk.w * 0.6;
+							${GIVE}
+							attribute vec4 tint;
+							attribute vec4 marks;
+							uniform float uTime;
+						`,
+					)
+					.replace(
+						"#include <beginnormal_vertex>",
+						/* glsl */ `
+							vec3 objectNormal = normal;
+							vec3 at = position;
+							float wet = marks.z * ( 1.0 - marks.w );
+							if ( wet > 0.01 ) {
+								vec2 a = vec2( 0.42, 0.21 );
+								vec2 b = vec2( -0.25, 0.5 );
+								float fa = dot( at.xz, a ) + uTime * 1.1;
+								float fb = dot( at.xz, b ) + uTime * 0.8;
+								at.y += wet * ( sin( fa ) * 0.13 + sin( fb ) * 0.1 );
+								objectNormal = normalize( mix( objectNormal, vec3( 0.0, 1.0, 0.0 ), wet ) - wet * vec3( cos( fa ) * a.x * 0.13 + cos( fb ) * b.x * 0.1, 0.0, cos( fa ) * a.y * 0.13 + cos( fb ) * b.y * 0.1 ) * 2.6 );
 							}
-						}
-					`,
-				)
-				.replace(
-					"#include <normal_fragment_maps>",
-					/* glsl */ `
-#include <normal_fragment_maps>
-						if ( uCut.w > 0.0 && vAt.y > -26.0 ) {
-							vec3 fl = normalize( cross( dFdx( vNow ), dFdy( vNow ) ) );
-							if ( fl.y < 0.0 ) fl = -fl;
-							float st = smoothstep( 0.12, 0.35, 1.0 - fl.y );
-							if ( st > 0.0 && uHall > 0.5 ) {
-								/* the sides of the channel: courses of shut books, as the road has, and wet */ float cy = vNow.y / 0.8;
-								float row = floor( cy );
-								float cx = ( vNow.x + vNow.z ) / 4.6 + hash( vec2( row, 2.0 ) ) * 3.0;
-								float hf = fract( cy );
-								float t = hash( vec2( floor( cx ), row ) );
-								vec3 b = mix( mix( vec3( 0.10, 0.082, 0.06 ), vec3( 0.24, 0.205, 0.15 ), grain( vec2( cx * 2.0, cy * 14.0 ) ) ), vec3( 0.035, 0.030, 0.026 ), max( step( 0.6, t ), step( 0.80, hf ) ) );
-								b *= 1.0 - 0.7 * smoothstep( 0.03, 0.0, min( fract( cx ), 1.0 - fract( cx ) ) );
-								b *= 0.7 + 0.5 * grain( vec2( cx * 6.0, cy * 0.12 ) );
-								diffuseColor.rgb = mix( diffuseColor.rgb, b, st );
-								normal = normalize( mix( normal, normalize( ( viewMatrix * vec4( fl, 0.0 ) ).xyz ), st ) );
-								wet *= 1.0 - st;
-							}
-						}
-						if ( vSunk > 0.02 ) {
-							vec3 fl = normalize( cross( dFdx( vNow ), dFdy( vNow ) ) );
-							if ( fl.y < 0.0 ) fl = -fl;
-							float steep = 1.0 - fl.y;
-							float st = smoothstep( 0.08, 0.3, steep );
-							normal = normalize( mix( normal, normalize( ( viewMatrix * vec4( fl, 0.0 ) ).xyz ), smoothstep( 0.02, 0.4, vSunk ) ) );
-							float bed = grain( vec2( ( vNow.x + vNow.z ) * 0.35, vNow.y * 2.6 ) );
-							diffuseColor.rgb = mix( diffuseColor.rgb, ( surfK > 4.5 && surfK < 5.5 ? mix( vec3( 0.36, 0.52, 0.64 ), vec3( 0.80, 0.90, 0.97 ), bed ) : surfK > 2.5 && surfK < 3.5 ? mix( vec3( 0.13, 0.12, 0.22 ), vec3( 0.42, 0.42, 0.62 ), bed ) : mix( vec3( 0.10, 0.095, 0.09 ), vec3( 0.36, 0.33, 0.28 ), bed ) ), st );
-							float cr = abs( grain( vAt.xz * 0.55 + 11.0 ) - 0.5 ) + abs( grain( vAt.xz * 1.9 ) - 0.5 ) * 0.22;
-							diffuseColor.rgb *= 1.0 - 0.85 * smoothstep( 0.045, 0.02, cr ) * smoothstep( 0.05, 0.6, vSunk );
-							gEdge += ( bed - 0.5 ) * 0.4 * st;
-						}
-					`,
-				)
-				.replace(
-					"#include <aomap_fragment>",
-					`
-						reflectedLight.indirectDiffuse *= vTint.a;
-						reflectedLight.directDiffuse *= 0.55 + 0.45 * vTint.a;
-						{
-							vec2 ld = ( vAt.xz - uLoom.xy ) / uLoom.zw;
-							float le = length( ld ) + ( grain( vAt.xz * 0.5 ) - 0.5 ) * 0.12;
-							reflectedLight.directDiffuse *= 1.0 - uLoomK * smoothstep( 1.02, 0.98, le );
-						}
-						totalEmissiveRadiance += gGlow;
-						{
-							float bl = length( vAt.xz - uBlow.xy ) - uBlow.z;
-							float bf = uBlow.w * exp( -bl * bl * 0.5 );
-							totalEmissiveRadiance += uAir[ 13 ].rgb * uAir[ 13 ].w * bf * 0.22 * smoothstep( 0.35, 0.6, grain( vAt.xz * vec2( 0.8, 1.6 ) ) );
-						}
-#ifdef USE_FOG
-						if ( wet > 0.01 ) {
-							vec3 v = normalize( vFogRay );
-							float fr = pow( 1.0 - max( -v.y, 0.0 ), 4.0 );
-							totalEmissiveRadiance += wet * ( 1.0 - foam ) * fr * mistColour( vec3( v.x, -v.y, v.z ), fogColor , 0.6 ) * 0.42;
-						}
-#endif`,
-				);
-		};
+						`,
+					)
+					.replace(
+						"#include <begin_vertex>",
+						`
+							vSunk = sunk( position.xz );
+							at.y -= vSunk;
+							vec3 transformed = at;
+							vTint = tint;
+							vMarks = marks;
+							vAt = position;
+							vNow = at;
+						`,
+					);
+			},
+		);
 		const mesh = new THREE.Mesh(g, m);
 		mesh.frustumCulled = false;
 		mesh.receiveShadow = true;
