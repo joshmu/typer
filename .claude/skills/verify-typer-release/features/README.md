@@ -26,4 +26,4 @@ As in [the map of the site](../../verify-typer-site/features/README.md): a title
 ## Features
 
 - [Every page opens](./pages.md) covers each page by a click and by its address, the real library, and an unknown address.
-- [Saved data survives a release](./saved-data.md) covers a result and a book place across a reload, and databases of earlier schemas.
+- [Saved data survives a release](./saved-data.md) covers a result and a book place across a reload.

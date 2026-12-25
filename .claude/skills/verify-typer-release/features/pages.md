@@ -22,7 +22,7 @@ Preconditions:
 
 Run with `.claude/skills/verify-typer-site/scripts/drive.mjs .claude/skills/verify-typer-release/features/pages.md --url https://typer.joshmu.dev`. A step fails by itself if the console has an error.
 
-- **By click.** From `/`, choose each link in the header and the footer in turn. Each page shows its content, and the browser's address is that page's.
+- **By click.** From `/`, choose each link in the header and the footer in turn. Each page shows content of its own under its own heading, and the browser's address is that page's.
 
   ```js
   await page.goto("/");
@@ -30,6 +30,8 @@ Run with `.claude/skills/verify-typer-site/scripts/drive.mjs .claude/skills/veri
   await expect(links.first()).toBeVisible();
   const paths = [...new Set(await links.evaluateAll((all) => all.map((a) => a.getAttribute("href"))))];
   note("pages", paths);
+  const headings = { "/library": "Library", "/settings": "Settings", "/about": "About Typer" };
+  const seen = {};
   for (const path of paths) {
     await page.goto("/");
     await page.locator(`:is(header, footer) a[href="${path}"]`).last().click();
@@ -38,8 +40,12 @@ Run with `.claude/skills/verify-typer-site/scripts/drive.mjs .claude/skills/veri
     await expect(content).toBeVisible();
     await expect(content).not.toBeEmpty();
     await page.waitForLoadState("networkidle");
+    if (path === "/") await expect(page.getByTestId("typing-test")).toBeVisible();
+    if (headings[path]) await expect(page.getByRole("heading", { name: headings[path], exact: true })).toBeVisible();
+    seen[path] = await content.innerText();
     await shot(path === "/" ? "home" : path);
   }
+  expect(new Set(Object.values(seen)).size).toBe(paths.length);
   ```
 
 - **By address.** Open each of the same pages by its address. The page shows the same content.
@@ -49,12 +55,15 @@ Run with `.claude/skills/verify-typer-site/scripts/drive.mjs .claude/skills/veri
   const links = page.locator('header a[href^="/"], footer a[href^="/"]');
   await expect(links.first()).toBeVisible();
   const paths = [...new Set(await links.evaluateAll((all) => all.map((a) => a.getAttribute("href"))))];
+  const headings = { "/library": "Library", "/settings": "Settings", "/about": "About Typer" };
   for (const path of paths) {
     const answer = await page.goto(path);
     expect(answer.status()).toBe(200);
     const content = page.locator("#root > div > header + :not(footer)");
     await expect(content).toBeVisible();
     await expect(content).not.toBeEmpty();
+    if (path === "/") await expect(page.getByTestId("typing-test")).toBeVisible();
+    if (headings[path]) await expect(page.getByRole("heading", { name: headings[path], exact: true })).toBeVisible();
     await page.waitForLoadState("networkidle");
   }
   ```

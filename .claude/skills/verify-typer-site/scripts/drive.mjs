@@ -14,15 +14,22 @@
  *
  *   page, context, expect   Playwright's own; page.goto("/") knows the address
  *   text()                  the text in the typing view, as shown
- *   type(keys)              presses the keys one by one, as a fast typist
+ *   choose(option)          clicks a mode or an option of it, such as "words" or
+ *                           "25", and waits for the new text, ready to type
+ *   type(keys, pause = 25)  presses the keys one by one, that many ms apart;
+ *                           gives the time from the first to the last, measured
+ *                           here: { least, most } in ms
+ *   wpm(letters, time)      the speeds that fit such a time: { least, most }
+ *   cursorAt(n)             waits until the n-th letter of the text, from 0, is
+ *                           in view with the caret on it. Count n yourself
  *   rows(store)             the rows of a store in the browser's database
- *   oldDatabase(n, stores)  makes the database as schema version n left it;
- *                           call it before the app is opened
+ *   source(path)            a file of this checkout, as text
  *   shot(name)              a screenshot and the page as a screen reader has it
  *   note(name, value)       puts a value in the report
  *
  * It prints a line per step and exits 1 if one failed. An error in the
- * browser's console fails its step.
+ * browser's console fails its step. So does a change to the site's sources
+ * while it runs: the steps would have seen two versions.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { registerHooks } from "node:module";
@@ -30,24 +37,9 @@ import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { expect as baseExpect, chromium } from "@playwright/test";
-import { proof, ROOT, readState } from "./typer.mjs";
+import { endRun, proof, ROOT, startRun } from "./typer.mjs";
 
 const DATABASE = "TyperDB";
-
-/** The stores of each earlier schema that a person can still have. */
-const OLD_SCHEMAS = {
-	1: { results: ["timestamp", "mode", ["mode", "wpm"]] },
-	2: {
-		results: ["timestamp", "mode", ["mode", "wpm"]],
-		bookProgress: ["bookId", "lastAccessedAt"],
-		cachedBooks: ["cachedAt"],
-	},
-	3: {
-		results: ["timestamp", "mode", "wpm", ["mode", "wpm"]],
-		bookProgress: ["bookId", "lastAccessedAt"],
-		cachedBooks: ["cachedAt"],
-	},
-};
 
 /** Serves the test book of the e2e tests in place of Standard Ebooks. */
 async function stubBooks(context) {
@@ -105,34 +97,49 @@ function readRows([database, store]) {
 	});
 }
 
-function writeOldDatabase([database, version, schema, stores]) {
-	return new Promise((resolve, reject) => {
-		// Dexie keeps its version times ten
-		const open = indexedDB.open(database, version * 10);
-		open.onerror = () => reject(open.error);
-		open.onupgradeneeded = () => {
-			for (const [name, indexes] of Object.entries(schema)) {
-				const store = open.result.createObjectStore(
-					name,
-					name === "cachedBooks"
-						? { keyPath: "bookId" }
-						: { keyPath: "id", autoIncrement: true },
-				);
-				for (const path of indexes) {
-					store.createIndex(
-						Array.isArray(path) ? `[${path.join("+")}]` : path,
-						path,
-						{ unique: path === "bookId" },
-					);
-				}
-				for (const row of stores[name] ?? []) store.add(row);
-			}
-		};
-		open.onsuccess = () => {
-			open.result.close();
-			resolve();
-		};
-	});
+/**
+ * What is wrong with the caret, or with the letter it should stand on, as
+ * painted. The app's own idea of where the cursor is plays no part.
+ */
+function cursorFaults(index) {
+	const view = document.querySelector('[data-testid="text-display"]');
+	const caret = document.querySelector('[data-testid="caret"]');
+	const letter = view?.querySelectorAll(":scope > div > span > span")[index];
+	if (!letter || !caret) return ["there is no such letter, or no caret"];
+	const faults = [];
+	const l = letter.getBoundingClientRect();
+	const c = caret.getBoundingClientRect();
+	const v = view.getBoundingClientRect();
+	const middle = [l.x + l.width / 2, l.y + l.height / 2];
+	if (
+		l.top < v.top - 1 ||
+		l.bottom > v.bottom + 1 ||
+		!document.elementsFromPoint(...middle).includes(letter)
+	) {
+		faults.push(`letter ${index}, "${letter.textContent}", is out of view`);
+	}
+	const right = Math.round(c.x - l.x);
+	const below = Math.round(c.y + c.height / 2 - middle[1]);
+	if (Math.abs(right) > 2 || Math.abs(below) > l.height) {
+		faults.push(`the caret is off by ${right}px across and ${below}px down`);
+	}
+	const paint = getComputedStyle(caret);
+	if (
+		c.width < 1 ||
+		c.height < 1 ||
+		paint.visibility !== "visible" ||
+		Number(paint.opacity) === 0 ||
+		/[,/] ?0\)$/.test(paint.backgroundColor)
+	) {
+		faults.push("the caret can't be seen");
+	}
+	return faults;
+}
+
+/** The whole speeds that `letters` typed in some time can come to. */
+function wpm(letters, { least, most }) {
+	const speed = (ms) => letters / 5 / (ms / 60_000);
+	return { least: Math.floor(speed(most)), most: Math.ceil(speed(least)) };
 }
 
 const slug = (name) =>
@@ -158,26 +165,44 @@ async function runStep(browser, step, { url, live, folder }) {
 	});
 	page.on("pageerror", (error) => report.consoleErrors.push(String(error)));
 
+	const expect = baseExpect.configure({ timeout: 20_000 });
 	const scope = {
 		page,
 		context,
-		expect: baseExpect.configure({ timeout: 20_000 }),
+		expect,
 		text: () => page.getByTestId("text-display").textContent(),
-		type: (keys) => page.keyboard.type(keys, { delay: 25 }),
+		type: async (keys, delay = 25) => {
+			const letters = [...keys];
+			const last = letters.length > 1 ? letters.pop() : "";
+			const [first = "", ...middle] = letters;
+			// The app sees a key at some moment between a call and its return
+			const called = performance.now();
+			await page.keyboard.type(first);
+			const returned = performance.now();
+			await page.waitForTimeout(delay);
+			await page.keyboard.type(middle.join(""), { delay });
+			const calledLast = performance.now();
+			await page.keyboard.type(last);
+			return {
+				least: calledLast - returned,
+				most: performance.now() - called,
+			};
+		},
+		choose: async (option) => {
+			const old = await page.getByTestId("text-display").elementHandle();
+			await page.getByRole("button", { name: option, exact: true }).click();
+			await page.waitForFunction((view) => !view.isConnected, old);
+			await expect(page.getByTestId("typing-test")).toBeFocused();
+		},
+		wpm,
+		cursorAt: (index) =>
+			expect
+				.poll(() => page.evaluate(cursorFaults, index), { timeout: 10_000 })
+				.toEqual([]),
+		source: async (path) => readFileSync(join(ROOT, path), "utf8"),
 		rows: (store) => page.evaluate(readRows, [DATABASE, store]),
 		note: (name, value) => {
 			report.notes[name] = value;
-		},
-		oldDatabase: async (version, stores) => {
-			// A picture has the site's storage without starting the app
-			await page.goto("/favicon.svg");
-			const schema = OLD_SCHEMAS[version];
-			await page.evaluate(writeOldDatabase, [
-				DATABASE,
-				version,
-				schema,
-				stores,
-			]);
 		},
 		shot: async (name) => {
 			const file = join(folder, `${id}-${slug(name)}`);
@@ -215,10 +240,8 @@ async function main() {
 	const [feature] = positionals;
 	if (!feature) throw new Error("name a feature, a .md file, or - for stdin");
 
-	const server = values.url ? null : readState();
-	const url = values.url ?? server?.url;
-	if (!url)
-		throw new Error("nothing is up for this checkout; run typer.mjs up");
+	const run = values.url ? null : startRun();
+	const url = values.url ?? run.url;
 
 	let steps;
 	if (feature === "-") {
@@ -254,13 +277,18 @@ async function main() {
 		await browser.close();
 	}
 
+	const changes = run ? endRun(run) : {};
+	if (changes.commitAtTheEnd) {
+		console.log(`note: the commit changed meanwhile, from ${changes.commit}`);
+	}
+	if (changes.changed) console.log(`FAIL ${changes.changed}`);
+
 	const report = {
 		feature: name,
 		at: new Date().toISOString(),
 		url,
-		mode: server?.mode ?? "deployed",
-		commit: server?.commit,
-		uncommitted: server?.uncommitted,
+		mode: run?.mode ?? "deployed",
+		...changes,
 		steps: reports,
 	};
 	const file = join(
@@ -269,7 +297,7 @@ async function main() {
 	);
 	writeFileSync(file, JSON.stringify(report, null, 2));
 	console.log(`evidence: ${folder}`);
-	if (reports.some((r) => !r.ok)) process.exitCode = 1;
+	if (changes.changed || reports.some((r) => !r.ok)) process.exitCode = 1;
 }
 
 main().catch((error) => {
