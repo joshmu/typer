@@ -53,8 +53,10 @@ export const heavy = (body: Body): Heavy | null =>
  * being met, or it splits him in two. None of these bodies has a door. */
 export const opens = (_noun: string): "door" | "splits" => "splits";
 
-/** A thing the road lies in, and not a body beside it. */
-export const flat = (_noun: string) => false;
+/** A thing the road lies in, and not a body beside it. The river is only the
+ * country's own water for as long as nobody has drawn another. */
+export const flat = (noun: string) =>
+	noun === "river" && NOT_DRAWN.includes(noun);
 
 // ---- room
 
