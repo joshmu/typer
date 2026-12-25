@@ -56,6 +56,7 @@ src/
     ride/             # The whole game with no pictures: pure, seeded, plain data
     scene/            # three.js: stage/ joins, road/ letters and light, cast/ bodies
     sound/            # Synthesised music and effects
+    testing/          # The handle of ?testMode=1, never loaded by players
   routes/             # @solidjs/router pages
   styles/             # Tailwind config, themes
 e2e/                  # Playwright tests
@@ -71,6 +72,7 @@ e2e/                  # Playwright tests
 - **No `requestIdleCallback`** for deferred work during typing — it won't fire during sustained input. Use throttled `rAF` or `setTimeout`.
 - **The ride (`src/lib/game/ride/`) is pure and seeded.** `key` and `tick` are the only ways in. No DOM, three.js, clock or `Math.random`; `determinism.test.ts` enforces it and replays recorded rides. A change that shifts those recordings must be meant: record them again in the same commit and say what changed for the player.
 - **Pictures and sound decide nothing.** They listen to `Happening` events and show the state they are given.
+- **`window.__comeTrue` is a contract** (`src/lib/game/testing/contract.ts`), only there with `?testMode=1` and never loaded by players. The `verify-typer-game` skill checks the game through it, so a name in it changes together with its scripts.
 - **Nothing outside `src/lib/game/` imports three.js**, and nothing on other pages loads the game. `pnpm check:budgets` holds this and the download sizes after a build.
 
 ### Performance Constraint

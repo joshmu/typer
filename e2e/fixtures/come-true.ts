@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import "../../src/lib/game/testing/contract";
 import { expect } from "./se-stub";
 
 /** Drawing without a graphics card takes a while, on a busy machine a long while. */
@@ -23,6 +24,14 @@ export function inspect(page: Page) {
 	return page.evaluate(() => {
 		if (!window.__comeTrue) throw new Error("the game is not open");
 		return window.__comeTrue.inspect();
+	});
+}
+
+/** What the last picture cost. */
+export function info(page: Page) {
+	return page.evaluate(() => {
+		if (!window.__comeTrue) throw new Error("the game is not open");
+		return window.__comeTrue.info();
 	});
 }
 

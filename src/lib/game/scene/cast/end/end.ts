@@ -52,10 +52,11 @@ export class End {
 	 */
 	sizes: [lurking: number, open: number, close: number] = [0.5, 0.66, 0.82];
 
-	private readonly hunger: Hunger;
-	private readonly arms: Arm[];
+	readonly hunger: Hunger;
+	readonly arms: Arm[];
+	/** What it is eating, and with which hand. */
+	bite: Bite | null = null;
 	private readonly reacher: Reacher;
-	private bite: Bite | null = null;
 	private wantedLurk = 0;
 	private lastS = 0;
 	/** How fast it goes, in world units a second. */

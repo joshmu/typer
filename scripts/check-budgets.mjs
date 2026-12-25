@@ -1,6 +1,7 @@
 /**
  * Fails when the site's downloads outgrow their limits, or when a page other
- * than /game would load any of the game. Run after a build:
+ * than /game would load any of the game, or a player the test handle. Run after
+ * a build:
  *
  *   pnpm build && pnpm check:budgets
  *
@@ -26,6 +27,8 @@ const LIMITS = {
 const SHELL = "index.html";
 const GAME = "src/lib/game/index.ts";
 const PAGE = "src/routes/Game.tsx";
+/** Only with ?testMode=1, so no player pays for it. */
+const TESTING = "src/lib/game/testing/handle.ts";
 const OTHER_PAGES = ["Home", "About", "Settings", "Library", "NotFound"].map(
 	(name) => `src/routes/${name}.tsx`,
 );
@@ -86,6 +89,12 @@ for (const [name, limit] of Object.entries(LIMITS)) {
 for (const entry of [SHELL, PAGE, ...OTHER_PAGES]) {
 	const leaked = [...chunksOf(entry)].filter((chunk) => gameOnly.has(chunk));
 	if (leaked.length) problems.push(`${entry} loads ${leaked.join(", ")}`);
+}
+for (const entry of [GAME, PAGE]) {
+	if (chunksOf(entry).has(TESTING)) problems.push(`${entry} loads ${TESTING}`);
+}
+if (!manifest[TESTING]?.isDynamicEntry) {
+	problems.push(`${TESTING} is not a chunk of its own any more`);
 }
 if (problems.length) {
 	console.error(problems.join("\n"));

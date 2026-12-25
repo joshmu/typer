@@ -16,6 +16,7 @@ This page says how the game works, where its parts are, and what must stay true 
 | `src/lib/game/index.ts`                   | The one way in, `openGame`. `game.ts` is a visit, `world.ts` the renderer it happens in            |
 | `src/lib/game/recorder.ts`, `progress.ts` | A ride key by key, and what is kept between rides                                                  |
 | `src/lib/ride-store.ts`                   | Where both are saved                                                                               |
+| `src/lib/game/testing/`                   | The test handle of `?testMode=1`, and the contract it keeps                                        |
 | `src/components/game/`                    | The page: title, last page, pause, the book                                                        |
 | `scripts/game/`                           | Tools: read a ride as text, measure balance, build models                                          |
 
@@ -77,4 +78,6 @@ One key is one letter: it may change that letter, the next one and, at a choice,
 
 ## Looking at it
 
-`/game?seed=7` always begins the same ride. `/game?testMode=1` puts the running game on `window.__comeTrue`: `inspect()` says what is there, `skip(seconds)` moves time without drawing. Without a picture, `bun scripts/game/play.ts` prints a whole ride as it unfolds, and `bun scripts/game/balance.ts` measures who wins and why.
+`/game?seed=7` always begins the same ride. `/game?testMode=1` puts a test handle on `window.__comeTrue`: `inspect()` says what is there, `replay(setup, keys)` with `advance(seconds)` plays a recorded ride again on a clock of its own, and `sample()` and `bodies()` say what is in the picture. It is a contract, written down in `src/lib/game/testing/contract.ts`: the scripts that check, measure and film the game use nothing else of its inside. Players never load it.
+
+To prove a change, use the project skill `verify-typer-game`. Without a picture, `bun scripts/game/play.ts` prints a whole ride as it unfolds, and `bun scripts/game/balance.ts` measures who wins and why.

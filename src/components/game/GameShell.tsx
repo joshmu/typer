@@ -25,13 +25,6 @@ import PausePanel from "./PausePanel";
 import TitleScreen from "./TitleScreen";
 import { WORLD_INK } from "./world-ink";
 
-declare global {
-	interface Window {
-		/** Only with ?testMode=1. */
-		__comeTrue?: Game;
-	}
-}
-
 type GameModule = typeof import("@/lib/game");
 type Making = "loading" | "ready" | "failed" | "no-picture";
 
@@ -140,7 +133,10 @@ export default function GameShell() {
 			game = opened;
 			game.setVolume(volume());
 			if (handsOff()) game.demonstrate();
-			if (testMode) window.__comeTrue = game;
+			if (testMode) {
+				const { createTestHandle } = await import("@/lib/game/testing/handle");
+				window.__comeTrue = createTestHandle(opened);
+			}
 			setMaking("ready");
 		} catch (error) {
 			if (closed) return;

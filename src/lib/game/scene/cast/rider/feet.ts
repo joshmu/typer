@@ -118,7 +118,7 @@ const [bodyMatrix, upperMatrix, lowerMatrix] = Array.from(
  * the body, which is turned a little to the reader. In the air it is eased from where it left to where it will land.
  */
 export class Feet {
-	private readonly legs: Leg[];
+	readonly legs: readonly Leg[];
 
 	constructor(
 		private readonly baked: Baked,

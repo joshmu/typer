@@ -1,4 +1,10 @@
-import { inspect, openRide, PATIENCE, typeUntil } from "./fixtures/come-true";
+import {
+	info,
+	inspect,
+	openRide,
+	PATIENCE,
+	typeUntil,
+} from "./fixtures/come-true";
 import { expect, test } from "./fixtures/se-stub";
 
 /** Letters looked at closely, once the ride has got going. */
@@ -37,7 +43,7 @@ test("a key does a small, steady amount of work", async ({ page }) => {
 	await openRide(page);
 	await typeUntil(page, (now) => now.view.ground > 20);
 	await page.evaluate(() => {
-		const road = window.__comeTrue?.world.stage.road;
+		const road = window.__comeTrue?.game.world.stage.road;
 		if (!road) throw new Error("no road");
 		for (const change of ["add", "set", "remove"] as const) {
 			const does = road[change].bind(road) as (...args: unknown[]) => unknown;
@@ -49,7 +55,7 @@ test("a key does a small, steady amount of work", async ({ page }) => {
 			});
 		}
 	});
-	const start = await inspect(page);
+	const start = await info(page);
 	const shaders = () => page.evaluate(() => window.__work?.shaders ?? 0);
 	const built = await shaders();
 	expect(built).toBeGreaterThan(0);
@@ -59,7 +65,7 @@ test("a key does a small, steady amount of work", async ({ page }) => {
 		const { wants } = await inspect(page);
 		const work = await page.evaluate((letter) => {
 			const count = window.__work;
-			const game = window.__comeTrue;
+			const game = window.__comeTrue?.game;
 			if (!count || !game) throw new Error("nothing to count with");
 			count.letters = 0;
 			const from = performance.now();
@@ -71,7 +77,7 @@ test("a key does a small, steady amount of work", async ({ page }) => {
 		expect(work.ms).toBeLessThan(SLOWEST_KEY_MS);
 	}
 
-	const end = await inspect(page);
+	const end = await info(page);
 	expect(end.drawCalls).toBeLessThanOrEqual(MOST_DRAW_CALLS);
 	expect(end.programs).toBe(start.programs);
 	expect(await shaders()).toBe(built);

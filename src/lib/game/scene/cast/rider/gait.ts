@@ -78,10 +78,12 @@ export class Gait implements Layer {
 	private lagSpeed = 0;
 	private lastY = 0;
 
-	private feet: Feet | null = null;
-	private grip = 0;
+	/** Null until it has first taken a step. */
+	feet: Feet | null = null;
+	/** 0: the clips have the feet. 1: the road has them. */
+	grip = 0;
 
-	constructor(private readonly actor: Actor) {
+	constructor(readonly actor: Actor) {
 		this.splitClips();
 	}
 

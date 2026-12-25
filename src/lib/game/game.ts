@@ -67,15 +67,18 @@ interface Later {
 
 /** One visit to the page: rides, one after another, in the same world. */
 export class Game {
-	private brain: RideBrain;
+	/** To read, not to change. */
+	brain: RideBrain;
+	/** To read, not to change. */
+	phase: Phase = "waiting";
 	private setup: Setup;
-	private phase: Phase = "waiting";
 	private later: Later[] = [];
 	private next: Setup | null = null;
 	private frame = 0;
 	private last = 0;
 	private paused = false;
 	private lost = false;
+	private held = false;
 	private place = "";
 	private captionNow: Caption | null = null;
 	private readonly sound = new RideSound();
@@ -159,32 +162,10 @@ export class Game {
 		this.redraw();
 	}
 
-	/** Moves the ride on without drawing it, for tests. */
-	skip(seconds: number) {
-		for (let left = seconds; left > 0; left -= LONGEST_STEP) {
-			this.move(Math.min(left, LONGEST_STEP));
-		}
-		this.redraw();
-	}
-
-	/** What is there now, for tests and for looking into a slow frame. */
-	inspect() {
-		const { info } = this.world.renderer;
-		const { stage } = this.world;
-		return {
-			phase: this.phase,
-			wants: this.brain.wants(),
-			view: this.brain.ride.view(),
-			sentence: this.brain.ride.sentence(),
-			letters: stage.road.size,
-			bodies: stage.things.length,
-			quality: this.world.quality.level,
-			drawCalls: info.render.calls,
-			triangles: info.render.triangles,
-			geometries: info.memory.geometries,
-			textures: info.memory.textures,
-			programs: info.programs?.length ?? 0,
-		};
+	/** Gives the clock to whoever calls `move`, for good: for tests. */
+	hold() {
+		this.held = true;
+		cancelAnimationFrame(this.frame);
 	}
 
 	/** Leaves the page. The world is kept, so coming back is immediate. */
@@ -243,7 +224,7 @@ export class Game {
 	}
 
 	/** Every letter goes through here, a person's or the demonstration's. */
-	private type(letter: string) {
+	type(letter: string) {
 		if (this.phase === "waiting") this.enter("riding");
 		this.recorder.key(letter, () => this.world.stage.key(letter));
 		if (this.phase === "ended") this.showLastLine();
@@ -292,7 +273,7 @@ export class Game {
 	}
 
 	private run() {
-		if (this.paused || this.lost) return;
+		if (this.paused || this.lost || this.held) return;
 		this.last = performance.now();
 		const tick = (now: number) => {
 			this.frame = requestAnimationFrame(tick);
@@ -308,7 +289,8 @@ export class Game {
 		this.frame = requestAnimationFrame(tick);
 	}
 
-	private move(seconds: number) {
+	/** Time goes by. Nothing is drawn. */
+	move(seconds: number) {
 		// The camera works out speeds, so a step must take some time.
 		if (seconds < SHORTEST_STEP) return;
 		const { stage } = this.world;

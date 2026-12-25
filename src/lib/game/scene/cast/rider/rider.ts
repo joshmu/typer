@@ -5,7 +5,7 @@ import type { Mode } from "./strides";
 
 /** Whoever is reading. The body is one of the cast (`makeBody("me")`), and this makes it go along the road. */
 export class Rider implements Body {
-	private readonly gait: Gait;
+	readonly gait: Gait;
 
 	constructor(readonly actor: Actor) {
 		this.gait = actor.layer instanceof Gait ? actor.layer : new Gait(actor);
