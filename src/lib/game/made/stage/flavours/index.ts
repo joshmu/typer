@@ -187,6 +187,12 @@ export class Flavours {
 			f.reset?.();
 		}
 	}
+	/** The new place's, at once. */
+	snap() {
+		const next = FLAVOURS[this.id] ?? field;
+		this.was = this.now = next;
+		this.k = 1;
+	}
 	/** The same word, said here. */
 	fuel(f: Fuel, axis: string, dir: number): Fuel {
 		const n = FLAVOURS[this.id]?.fuel?.(f, axis, dir);

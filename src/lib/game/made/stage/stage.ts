@@ -104,7 +104,8 @@ import { Finale } from "./finale";
 import { Fly } from "./fly";
 import { fuelOf, Lamp } from "./lamp";
 import { LOOK } from "./look";
-import { placeOf } from "./places";
+import { Passage, uncovered } from "./passage";
+import { PLACES, placeOf } from "./places";
 import { Shots } from "./shots";
 import { type Bay, LEAP, RAMP, Strip, WORTH } from "./strip";
 import { setTear } from "./tear";
@@ -442,6 +443,9 @@ export class Stage {
 		this.end.letterAt = (s) => this.nearest(s);
 		this.wear();
 		this.paint(1, o.first ?? "field");
+		uncovered(this.rider.root);
+		uncovered(this.loose);
+		this.scene.add(this.passage.mesh);
 	}
 	/** What a rider with a weight of his own asks of the road, and does to it. */
 	/**
@@ -513,10 +517,15 @@ export class Stage {
 		this.scene.add(this.loose);
 		this.hero.add(r.root);
 		this.wear();
+		uncovered(r.root);
+		uncovered(this.loose);
 	}
 	/** Begin a ride, in the same memory as the last. */
 	start(brain: Brain) {
 		this.lead_(0, true);
+		this.passage.reset();
+		this.under = "";
+		this.country.inside = true;
 		this.notes = [];
 		for (const t of [...this.things]) {
 			this.forget(t);
@@ -4028,7 +4037,7 @@ export class Stage {
 					break;
 				}
 				case "place":
-					this.country.arrive(h.id);
+					this.comes(h.id, this.country.lit);
 					this.sinceS = this.pos;
 					this.hereAt = this.clock;
 					break;
@@ -4099,6 +4108,63 @@ export class Stage {
 	 */
 	private marks: { id: string; line: number; at: number }[] = [];
 	private loop: THREE.Mesh | null = null;
+	/**
+	 * From one place into the next, through something (`passage.ts`). A place
+	 * with doors is come to by its doors, so there it waits until he is under
+	 * them.
+	 */
+	readonly passage = new Passage();
+	private under = "";
+	private comes(id: string, from: string) {
+		if (id === from) {
+			this.country.arrive(id);
+			return;
+		}
+		this.country.inside = false;
+		if (this.country.gate && PLACES[id]?.hall) {
+			this.country.arrive(id);
+			this.under = id;
+			return;
+		}
+		this.through(id);
+	}
+	private through(id: string) {
+		this.under = "";
+		this.country.rush = 40;
+		this.passage.go(id, !!this.o.calm, () => {
+			this.country.settle(id);
+			this.lamp.flavours.snap();
+			this.paint(1, id);
+			this.country.rush = 160;
+		});
+	}
+	/**
+	 * Room in the picture for the name of a place: he is through, and nobody
+	 * large is there.
+	 */
+	get quiet() {
+		return (
+			!this.passage.on &&
+			!this.under &&
+			this.lamp.staging.k < 0.15 &&
+			!this.gap &&
+			!this.lanesNow() &&
+			!this.guides.length
+		);
+	}
+	private passes(dt: number) {
+		if (this.under) {
+			const g = this.country.gate;
+			if (!g || Math.abs(g.x - this.at.x) < 7) {
+				this.through(this.under);
+			}
+		}
+		if (!this.passage.on) {
+			this.country.rush = 16;
+			return;
+		}
+		this.passage.update(dt, this.camera.aspect);
+	}
 	idea(id: string, line: number) {
 		if (
 			!id.startsWith("place:") &&
@@ -5397,6 +5463,7 @@ export class Stage {
 		this.country.cull(this.camera);
 		this.unseen();
 		this.finale?.update(dt, this.camera);
+		this.passes(dt);
 		this.country.eye(this.camera.position);
 	}
 	private relie(now = false) {
@@ -5424,7 +5491,7 @@ export class Stage {
 	}
 	private laidX = 0;
 	/** The colours of the road come from the place it runs through. */
-	private paint(k: number, id = this.view?.place) {
+	private paint(k: number, id = this.country.lit) {
 		const c = placeOf(id).road;
 		const { block, ink } = this.skin;
 		C1.setHex(c.block);

@@ -299,7 +299,10 @@ export class Country {
 	private standing = "";
 	private rises: Record<string, number> = {};
 	private height = 0;
-	private surf = { uBorder: { value: new THREE.Vector4(-1e9, 1, 0, 0) } };
+	private surf = {
+		uBorder: { value: new THREE.Vector4(-1e9, 1, 0, 0) },
+		uVeil: { value: new THREE.Vector4() },
+	};
 	private land: THREE.Mesh;
 	private lo = Number.NaN;
 	private time = 0;
@@ -840,10 +843,43 @@ export class Country {
 		};
 	}
 	arrive(id: string) {
-		if (id !== this.air.id) {
-			this.leaving = { from: this.air.id, to: id, t: 0 };
-		}
 		this.air = PLACES[id];
+	}
+	/**
+	 * The same, all at once, while nobody can see it (`passage.ts`): the sky, the
+	 * light, what stands about, what stands far off.
+	 */
+	settle(id: string) {
+		if (this.air.id !== id) {
+			this.arrive(id);
+		}
+		this.inside = true;
+		this.paint(1);
+		for (const g of this.giants) {
+			this.rises[g.place.id] = g.place.id === id ? 1 : 0;
+		}
+		this.todo.length = 0;
+		for (const row of this.rows) {
+			if (row.place === this.here || row.place === this.was) {
+				for (let i = 0; i < row.slots.length; i++) {
+					if (Number.isFinite(row.slots[i].n)) {
+						this.todo.push({
+							row,
+							i,
+							at: Math.abs(row.slots[i].n * row.kind.step - this.own(this.meX)),
+						});
+					}
+				}
+			}
+		}
+		this.todo.sort((a, b) => b.at - a.at);
+	}
+	/** How many of what stands about may be set up in a frame. */
+	rush = 16;
+	/** He is through its doors, if it has any. */
+	inside = false;
+	private get seen() {
+		return this.air.hall && !this.inside ? this.was.id : this.air.id;
 	}
 	/**
 	 * Leaving one place for the next is something that happens. Two are sketched:
@@ -1215,6 +1251,10 @@ export class Country {
 					/* glsl */ `
 						vec3 tinted = vTint.rgb;
 						vec4 mk = vMarks;
+						if ( veiled( vAt ) > 0.5 ) {
+							tinted = uVeil.yzw * ( 0.85 + 0.3 * grain( vAt.xz * 0.11 ) );
+							mk = vec4( 0.0 );
+						}
 						if ( uCut.w > 0.0 ) {
 							vec2 d = vAt.xz - uCut.xy;
 							float c = cos( uCut.z );
@@ -1424,8 +1464,10 @@ export class Country {
 		if (
 			!p.here ||
 			!within(k.along, s.n * k.step) ||
-			this.placeAt(p.x) !== row.place
+			this.placeAt(p.x) !== row.place ||
+			(row.place.id !== this.seen && !row.place.hall)
 		) {
+			/* what belongs to a place is seen in it, and from nowhere else */
 			this.drop(row, i);
 			return;
 		}
@@ -1587,7 +1629,7 @@ export class Country {
 	private black = 1;
 	private paint(k: number) {
 		const g = this.gate;
-		const out = !!this.air.before && !!g && (g.x - this.meX) * this.now.sg > 15;
+		const out = !!this.air.before && !!g && !this.inside;
 		const s: Sky = out ? (this.air.before as Sky) : (this.air.sky as Sky);
 		const l = out ? [] : (this.air.later ?? []);
 		if (g && this.air.hall && !out && k < 1) {
@@ -1796,7 +1838,11 @@ export class Country {
 		this.water.uHall.value = this.here.hall ? 1 : 0;
 		this.meX = this.meAt.x = x;
 		this.meAt.z = z;
-		if (this.hall && (this.hall.root.visible = this.hasHall)) {
+		if (
+			this.hall &&
+			(this.hall.root.visible =
+				this.hasHall && (!!this.here.hall || !!this.air.hall))
+		) {
 			this.hall.update(
 				dt,
 				this.meAt,
@@ -1866,6 +1912,21 @@ export class Country {
 			if (this.edge < -1e8) {
 				b.set(-1e9, 1, this.here.surf, this.here.surf);
 			}
+			const v = this.surf.uVeil.value;
+			const f = FLOOR[this.air.id];
+			v.set(
+				this.edge < -1e8 ||
+					this.here === this.was ||
+					this.here.hall ||
+					this.was.hall
+					? 0
+					: this.air.id === this.here.id
+						? -1
+						: 1,
+				((f >> 16) & 255) / 255,
+				((f >> 8) & 255) / 255,
+				(f & 255) / 255,
+			);
 		}
 		const lo = Math.floor((x + BACK) / COL);
 		if (lo !== this.lo) {
@@ -1908,7 +1969,7 @@ export class Country {
 		for (let k = 0; k < 5 && this.cols.length; k++) {
 			this.column(this.cols.pop() as number);
 		}
-		for (let k = 0; k < 16 && this.todo.length; k++) {
+		for (let k = 0; k < this.rush && this.todo.length; k++) {
 			const t = this.todo.pop() as { row: Row; i: number };
 			this.dress(t.row, t.i, this.time);
 		}

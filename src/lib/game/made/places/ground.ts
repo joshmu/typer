@@ -10,7 +10,13 @@ export const GROUND_PARS = /* glsl */ `
 	uniform vec4 uBorder;
 	/* where one place ends and the next begins: x, which way, what the ground is before it and after it */
 	vec3 gGlow = vec3( 0.0 );
+	uniform vec4 uVeil;
+	/* which side of that line is not to be seen for what it is, and what it is shown as */
+	float veiled( vec3 at ) {
+		return uVeil.x == 0.0 ? 0.0 : step( 0.0, ( at.x - uBorder.x ) * uBorder.y * uVeil.x );
+	}
 	float surfAt( vec3 at ) {
+		if ( veiled( at ) > 0.5 ) return uVeil.x > 0.0 ? uBorder.z : uBorder.w;
 		return ( at.x - uBorder.x ) * uBorder.y < 0.0 ? uBorder.z : uBorder.w;
 	}
 	void ground( inout vec3 c, inout vec4 mk, vec3 at, float steep, float s, float t ) {
@@ -18,20 +24,23 @@ export const GROUND_PARS = /* glsl */ `
 		float px = length( fwidth( q ) );
 		float fine = 1.0 - smoothstep( 0.05, 0.22, px );
 		float mid = 1.0 - smoothstep( 0.2, 1.1, px );
+		/* what repeats is for the far land, above the line of the eye: behind the words and the rider the ground is plain */ float open = 1.0;
+#ifdef USE_FOG
+		open = smoothstep( -0.04, 0.12, vFogRay.y / length( vFogRay ) );
+#endif
 		if ( s < 0.5 ) return;
 		if ( s < 1.5 ) {
 			/* the sea bed: ripples the last tide left, worm casts, weed, a skin of water */
 			float w = k3( vec3( q * 0.16, 1.0 ) );
-			float rp = sin( q.y * 5.2 + sin( q.x * 0.7 + w * 5.0 ) * 1.6 + w * 9.0 );
-			float a = 1.0 - smoothstep( 0.3, 1.6, fwidth( q.y * 5.2 ) );
+			float rp = sin( q.y * 1.7 + sin( q.x * 0.23 + w * 5.0 ) * 1.6 + w * 7.0 );
+			float a = open * 0.5 * ( 1.0 - smoothstep( 0.3, 1.6, fwidth( q.y * 1.7 ) ) );
 			c *= 0.74 + 0.5 * w;
 			c *= 1.0 + 0.26 * rp * a;
 			c = mix( c, vec3( 0.34, 0.52, 0.50 ), smoothstep( 0.55, 0.95, -rp ) * a * 0.35 );
 			float weed = smoothstep( 0.60, 0.78, k3( vec3( q * vec2( 0.5, 1.4 ), 7.0 ) ) * 0.7 + k3( vec3( q * vec2( 3.0, 7.0 ), 2.0 ) ) * 0.35 );
-			c = mix( c, vec3( 0.07, 0.13, 0.08 ), weed * 0.8 );
+			c = mix( c, vec3( 0.07, 0.13, 0.08 ), weed * mix( 0.22, 0.6, open ) );
 			vec2 g = fract( q * 1.6 ) - 0.5;
 			float r = k31( vec3( floor( q * 1.6 ), 2.0 ) );
-			c *= 1.0 - 0.5 * smoothstep( 0.13, 0.07, length( g + ( r - 0.5 ) * 0.5 ) ) * step( 0.72, r ) * fine;
 			gEdge += rp * 0.35 * a;
 		}
 		else if ( s < 2.5 ) {
@@ -52,8 +61,8 @@ export const GROUND_PARS = /* glsl */ `
 		else if ( s < 3.5 ) {
 			/* a blanket: woven of rope, quilted, and mended by somebody with a needle as long as a tree */
 			float cr = k3( vec3( q * vec2( 0.22, 0.5 ), 1.0 ) );
-			float wx = sin( q.x * 21.0 ), wy = sin( q.y * 21.0 + step( 0.0, wx ) * 3.14 );
-			float a = 1.0 - smoothstep( 0.5, 1.8, px * 21.0 );
+			float wx = sin( q.x * 5.0 ), wy = sin( q.y * 5.0 + step( 0.0, wx ) * 3.14 );
+			float a = 0.4 * open * ( 1.0 - smoothstep( 0.4, 1.4, px * 5.0 ) );
 			c *= 0.62 + 0.72 * cr;
 			c *= 1.0 + 0.16 * wy * a;
 			vec2 u = mat2( 0.96, 0.28, -0.28, 0.96 ) * q;
@@ -119,8 +128,8 @@ export const GROUND_PARS = /* glsl */ `
 			float a = 1.0 - smoothstep( 0.15, 0.6, px );
 			float rim = smoothstep( 0.13, 0.03, e ) * a;
 			c *= 0.94 + 0.10 * k3( vec3( q * 1.7, 3.0 ) );
-			c = mix( c, vec3( 1.0, 0.95, 0.93 ), rim * 0.9 );
-			c *= 1.0 - 0.22 * smoothstep( 0.24, 0.13, e ) * ( 1.0 - rim ) * a;
+			c = mix( c, vec3( 1.0, 0.95, 0.93 ), rim * mix( 0.30, 0.7, open ) );
+			c *= 1.0 - 0.14 * smoothstep( 0.24, 0.13, e ) * ( 1.0 - rim ) * a;
 			gEdge += rim * 0.3;
 		}
 		else {

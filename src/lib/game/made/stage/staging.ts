@@ -234,9 +234,9 @@ export class Staging {
 			(w.z - eye.z) * nz +
 			behind +
 			1.5 +
-			(/winter/.test(this.s.view.place)
+			(/winter/.test(this.s.country.lit)
 				? 110
-				: /mirror|circus|library/.test(this.s.view.place)
+				: /mirror|circus|library/.test(this.s.country.lit)
 					? 40
 					: 0);
 		return (p: THREE.Vector3) => {

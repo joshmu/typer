@@ -279,7 +279,7 @@ export class Shots {
 	next(): Shot {
 		const s = this.s.lamp.flavours.camera(this.shot());
 		this.vary(s);
-		s.elev += placeOf(this.s.view.place).look;
+		s.elev += placeOf(this.s.country.lit).look;
 		const t = this.s.now;
 		const own = t && s.id === t.move;
 		if (t && !own) {
@@ -332,7 +332,7 @@ export class Shots {
 		s.elev +=
 			v[0] *
 			k *
-			(/circus|library|field|mirror/.test(this.s.view.place) || v[0] < 0
+			(/circus|library|field|mirror/.test(this.s.country.lit) || v[0] < 0
 				? 1
 				: 0.1);
 		/* where the ground is dark there is nothing to see from high up */

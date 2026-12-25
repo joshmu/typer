@@ -329,6 +329,9 @@ export const AIR_GLSL = /* glsl */ `
 		}
 		if ( uAir[ 15 ].y > 0.001 ) {
 			/* a lamp thrown on it: one round, one edge */ float d1 = 1.0 - smoothstep( 1.0 - 0.012, 1.0 + 0.012, r0 );
+			g1 = mix( g1, 1.0 - smoothstep( 0.80, 0.815, r0 ), uAir[ 15 ].y );
+			g2 = mix( g2, d1, uAir[ 15 ].y );
+			g3 = mix( g3, d1, uAir[ 15 ].y );
 			k = mix( k, C.rgb * ( 1.0 - 0.10 * r0 * r0 ), uAir[ 15 ].y );
 			a = mix( a, d1 * 0.97 + ( 1.0 - d1 ) * 0.10 * g3, uAir[ 15 ].y );
 		}

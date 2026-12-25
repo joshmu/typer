@@ -415,6 +415,10 @@ export class BlockRoad implements Road {
 		};
 		const mat = new THREE.MeshLambertMaterial();
 		mat.customProgramCacheKey = () => "road-block";
+		/* nothing that goes over the picture goes over the words */
+		mat.stencilWrite = true;
+		mat.stencilRef = 1;
+		mat.stencilZPass = THREE.ReplaceStencilOp;
 		mat.onBeforeCompile = (s) => {
 			Object.assign(s.uniforms, this.uniforms);
 			s.vertexShader = s.vertexShader
@@ -512,6 +516,10 @@ export class BlockRoad implements Road {
 						if ( prof.w > 0.5 && st < 1.5 && iPose.w == 0.0 ) {
 							vec4 near = projectionMatrix * vec4( mvPosition.xyz * ( 1.0 - min( 0.4, ( 1.1 + 5.0 * smoothstep( 0.6, 0.0, uTime - iWhen.x ) ) / max( length( mvPosition.xyz ), 1.0 ) ) ), 1.0 );
 							gl_Position.z = near.z / near.w * gl_Position.w;
+						}
+						/* what has come loose never tumbles in front of what is still to be read */ if ( dot( iSpin, iSpin ) > 0.5 ) {
+							vec4 far = projectionMatrix * vec4( mvPosition.xyz * ( 1.0 + 5.0 / max( length( mvPosition.xyz ), 1.0 ) ), 1.0 );
+							gl_Position.z = far.z / far.w * gl_Position.w;
 						}
 						vAcross = normalMatrix * ax;
 						vUpward = normalMatrix * up;
