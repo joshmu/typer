@@ -138,6 +138,7 @@ export class Game {
 		world.canvas.addEventListener("webglcontextlost", this.onLost);
 		world.canvas.addEventListener("webglcontextrestored", this.onRestored);
 		world.stage.hear = (happening) => this.hear(happening);
+		world.stage.acted = (blow) => this.sound.hear(blow);
 		this.notices = new NoticeBoard((notice) => listener.notice(notice));
 		this.take(brain);
 		this.run();
@@ -157,6 +158,7 @@ export class Game {
 		this.choose = this.world.ask(names, (title, text) =>
 			this.listener.asking(title, text),
 		);
+		names.hear.add(() => this.hearName(names));
 		this.sound.choosing();
 		this.enter("choosing");
 		this.choose.update(1 / 60);
@@ -197,12 +199,13 @@ export class Game {
 		this.sound.wake();
 	}
 
-	/** `sounding`: the music goes on without it. */
-	pause(sounding = false) {
-		if (this.paused) return;
-		this.paused = true;
-		this.standStill();
-		this.sound.wait(!sounding);
+	/** `isAway`: he is looking at something else. */
+	pause(isAway = false) {
+		if (!this.paused) {
+			this.paused = true;
+			this.standStill();
+		}
+		this.sound.wait(true, isAway);
 	}
 
 	resume() {
@@ -216,7 +219,7 @@ export class Game {
 	 * ride waits. `isAloud` is the site's own switch. */
 	setOptions(options: Options, isAloud: boolean) {
 		this.hasHints = options.words.hints;
-		this.sound.set(isAloud, options.sound);
+		this.sound.set(isAloud, options.sound, options.picture.calm === "on");
 		this.world.setOptions(options);
 		this.redraw();
 	}
@@ -274,6 +277,7 @@ export class Game {
 		canvas.removeEventListener("webglcontextlost", this.onLost);
 		canvas.removeEventListener("webglcontextrestored", this.onRestored);
 		stage.hear = () => {};
+		stage.acted = () => {};
 		canvas.remove();
 		this.sound.close();
 	}
@@ -361,6 +365,12 @@ export class Game {
 		void this.begin({ ...this.brain.setup, hero });
 	}
 
+	private hearName(names: Names) {
+		if (names === this.names && names.who) {
+			this.sound.named(names.who.id, names.typed);
+		}
+	}
+
 	private stopAsking() {
 		this.chosenAt = null;
 		this.choose?.leave();
@@ -438,7 +448,11 @@ export class Game {
 		if (lastWord) {
 			this.sky = lastWord.text;
 			finale.said(lastWord.text, lastWord.typed);
-		} else if (this.sky) finale.said(this.sky, this.sky.length);
+			this.sound.wrote(lastWord.text, lastWord.typed);
+		} else if (this.sky) {
+			finale.said(this.sky, this.sky.length);
+			this.sound.wrote(this.sky, this.sky.length);
+		}
 	}
 
 	private showLastLine() {
@@ -528,17 +542,27 @@ export class Game {
 			this.world.paced(elapsed);
 			this.move(seconds);
 			this.world.drawInTime();
-			this.sound.advance(seconds, this.brain.danger, this.brain.ride.view());
+			this.playOn(seconds);
 		};
 		cancelAnimationFrame(this.frame);
 		this.frame = requestAnimationFrame(tick);
 	}
 
+	private playOn(seconds: number) {
+		const { ride, danger, rogue } = this.brain;
+		const { ears } = this.world.stage;
+		this.sound.advance(seconds, danger, { ...ride.view(), ears }, rogue);
+	}
+
 	/** Nothing moves, and the picture stays. */
 	private standStill() {
-		const look = () => {
+		this.last = performance.now();
+		const look = (now: number) => {
 			this.frame = requestAnimationFrame(look);
 			if (!this.lost) this.world.mend();
+			const elapsed = Math.max(0, now - this.last);
+			this.last = Math.max(this.last, now);
+			this.playOn(Math.min(LONGEST_STEP, elapsed / 1000));
 		};
 		cancelAnimationFrame(this.frame);
 		this.frame = requestAnimationFrame(look);
@@ -553,7 +577,7 @@ export class Game {
 		event.preventDefault();
 		this.lost = true;
 		cancelAnimationFrame(this.frame);
-		this.sound.wait(true);
+		this.sound.wait(true, true);
 		this.listener.picture("lost");
 	};
 

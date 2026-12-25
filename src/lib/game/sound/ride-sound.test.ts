@@ -12,6 +12,13 @@ const score = vi.hoisted(() => ({
 	hear: vi.fn(),
 	begin: vi.fn(),
 	choose: vi.fn(),
+	options: vi.fn(),
+	pause: vi.fn(),
+	sample: vi.fn(),
+	ui: vi.fn(),
+	danger: vi.fn(),
+	look: vi.fn(),
+	advance: vi.fn(),
 }));
 const openScore = vi.hoisted(() => vi.fn());
 vi.mock("./open", () => ({ openScore }));
@@ -70,8 +77,8 @@ describe("RideSound", () => {
 		await settled();
 		expect(Context.made).toHaveLength(1);
 		expect(openScore).toHaveBeenCalledOnce();
-		// half as loud, which is about a third
-		expect(score.volume.mock.lastCall?.[0]).toBeCloseTo(0.32, 2);
+		expect(score.options).toHaveBeenLastCalledWith(MIX);
+		expect(score.volume).toHaveBeenLastCalledWith(1);
 		expect(score.who).toHaveBeenLastCalledWith("wizard");
 		expect(score.hear).toHaveBeenLastCalledWith({
 			kind: "place",
@@ -79,35 +86,67 @@ describe("RideSound", () => {
 		});
 	});
 
-	it("is quiet while the ride waits or the switch is off", async () => {
+	/** One that has been playing for a second. */
+	async function playing(options = MIX) {
 		const sound = new RideSound();
-		sound.set(true, MIX);
+		sound.set(true, options);
 		sound.wake();
 		await settled();
-		const [context] = Context.made;
+		return { sound, context: Context.made[0] };
+	}
+
+	it("waits with the ride, and an example can still be heard", async () => {
+		const { sound, context } = await playing();
 		sound.wait(true);
 		await settled();
-		expect(context.state).toBe("suspended");
-		sound.wait(false);
+		expect(score.pause).toHaveBeenLastCalledWith(true);
 		expect(context.state).toBe("running");
+		sound.sample("music");
+		expect(score.sample).toHaveBeenLastCalledWith("music");
+		sound.wait(false);
+		expect(score.pause).toHaveBeenLastCalledWith(false);
+	});
+
+	it("is silent while the switch is off", async () => {
+		const { sound, context } = await playing();
 		sound.set(false, MIX);
 		await settled();
 		expect(context.state).toBe("suspended");
+		sound.set(true, MIX);
+		expect(context.state).toBe("running");
 	});
 
-	it("plays an example though the ride waits, and is quiet again", async () => {
-		const sound = new RideSound();
-		sound.set(true, MIX);
-		sound.wake();
+	it("is silent for whoever looks at something else, unless he wants it", async () => {
+		const { sound, context } = await playing();
+		sound.wait(true, true);
 		await settled();
+		expect(context.state).toBe("suspended");
 		sound.wait(true);
-		await settled();
-		const [context] = Context.made;
-		sound.sample("music");
+		expect(context.state).toBe("running");
+
+		sound.set(true, { ...MIX, away: true });
+		sound.wait(true, true);
 		await settled();
 		expect(context.state).toBe("running");
-		await vi.advanceTimersByTimeAsync(5000);
-		expect(context.state).toBe("suspended");
+	});
+
+	it("plays the example that was asked for before there was a score", async () => {
+		const sound = new RideSound();
+		sound.set(true, MIX);
+		sound.sample("air");
+		expect(score.sample).not.toHaveBeenCalled();
+		await settled();
+		expect(score.sample).toHaveBeenLastCalledWith("air");
+	});
+
+	it("says when a comma is earned", async () => {
+		const { sound } = await playing();
+		const build = { purse: true, commas: 0, finds: [] };
+		sound.advance(0.016, 0, {}, { run: { build } });
+		expect(score.ui).not.toHaveBeenCalled();
+		build.commas = 1;
+		sound.advance(0.016, 0, {}, { run: { build } });
+		expect(score.ui).toHaveBeenLastCalledWith("comma", undefined);
 	});
 
 	it("leaves nothing behind when the page is left while it is fetched", async () => {

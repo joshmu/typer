@@ -22,7 +22,7 @@ The player is the drummer: each key strikes something, and the music goes with t
 
 | Who                                   | What it does                                                                                                                                          | Changed by |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| `src/lib/game/sound/ride-sound.ts`    | When there is sound at all: after a key, with the switch on, and not while the ride waits. Hands the options over                                     | hand       |
+| `src/lib/game/sound/ride-sound.ts`    | When there is sound at all: after a key, with the switch on, and not while another tab is in front. Hands the options over                                | hand       |
 | `src/lib/game/game.ts`                | Passes events on. Those the music needs at once go straight there (`ONLY_HEARD`); the rest come from the picture, in the frame in which they are seen | hand       |
 | `src/lib/game/made/sound/score.ts`    | What each event sounds like, and when                                                                                                                 | the draft  |
 | `src/lib/game/made/sound/engine.ts`   | Voices, rooms and the mix                                                                                                                             | the draft  |

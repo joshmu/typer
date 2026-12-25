@@ -249,7 +249,7 @@ export default function GameShell() {
 			if (closed) return opened.close();
 			game = opened;
 			if (handsOff()) game.demonstrate();
-			if (document.hidden) game.pause();
+			if (document.hidden) game.pause(true);
 			if (testMode) {
 				const { createTestHandle } = await import("@/lib/game/testing/handle");
 				window.__comeTrue = createTestHandle(opened);
@@ -339,12 +339,12 @@ export default function GameShell() {
 	}
 
 	/** A ride stops for this; a road nobody has started on needs no pause. */
-	function pause(sounding = false) {
+	function pause(isAway = false) {
 		if (underWay()) {
 			setPockets(game?.pockets() ?? null);
 			setPaused(true);
 		}
-		game?.pause(sounding);
+		game?.pause(isAway);
 	}
 
 	function resume() {
@@ -381,13 +381,13 @@ export default function GameShell() {
 
 	/** Something else is in front. */
 	function onAway() {
-		const { sound, play } = prefs.gameOptions;
-		if (play.pauseAway) pause(sound.away);
+		if (prefs.gameOptions.play.pauseAway) pause(true);
 	}
 
 	function onVisibility() {
 		if (document.hidden) onAway();
-		else if (!waits()) game?.resume();
+		else if (waits()) game?.pause();
+		else game?.resume();
 	}
 
 	// ---- keys

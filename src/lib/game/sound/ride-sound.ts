@@ -1,4 +1,5 @@
 import type { Options } from "@/lib/game-options";
+import { Pockets } from "../made/sound/pockets";
 import type { Heard, Look } from "../made/sound/score";
 import type { Score } from "./open";
 
@@ -9,17 +10,9 @@ const QUIET_MS = 100;
 const ENDED_MS = 300;
 
 type Scene = "choosing" | "riding";
+type Carried = Parameters<Pockets["look"]>[0];
 
 export type Bus = "music" | "keys" | "world" | "air";
-/** What a score may understand of the options. Not every one does. */
-interface Tunable {
-	options?(sound: Options["sound"]): void;
-	sample?(bus: Bus): void;
-}
-/** Half on the control is half as loud to the ear: a third of the swing. */
-const BY_EAR = 1.66;
-/** Seconds that an example sounds while the ride waits. */
-const SAMPLE_MS = 2500;
 
 /**
  * The score and the audio it plays through. Browsers only allow sound after a
@@ -31,9 +24,15 @@ export class RideSound {
 	private context: AudioContext | null = null;
 	private isOn = false;
 	private options: Options["sound"] | null = null;
+	/** Softer blows, and nothing that shakes the floor. The score looks at this
+	 * whenever it plays, so it can change. */
+	private readonly manner = { calm: false };
 	private waiting = false;
-	/** Until when an example may sound though the ride waits. */
-	private sampling = 0;
+	/** Somebody is looking at something else, and wants to hear nothing. */
+	private isAlone = false;
+	private readonly pockets = new Pockets((what, gain) =>
+		this.score?.ui(what, gain),
+	);
 	/** An example that was asked for before there was a score. */
 	private asked: Bus | null = null;
 	private rider = "";
@@ -43,9 +42,10 @@ export class RideSound {
 	private suspending: ReturnType<typeof setTimeout> | undefined;
 
 	/** Whether there is any sound, and how it is mixed. */
-	set(isOn: boolean, options: Options["sound"]) {
+	set(isOn: boolean, options: Options["sound"], isCalm = false) {
 		this.isOn = isOn;
 		this.options = options;
+		this.manner.calm = isCalm;
 		this.tune();
 		this.settle();
 	}
@@ -53,24 +53,15 @@ export class RideSound {
 	/** Plays a little of one part, also while the ride waits. */
 	sample(bus: Bus) {
 		this.wake();
-		this.sampling = performance.now() + SAMPLE_MS;
-		this.settle();
-		if (this.score) this.play(bus);
+		if (this.score) this.score.sample(bus);
 		else this.asked = bus;
-	}
-
-	private play(bus: Bus) {
-		(this.score as (Score & Tunable) | null)?.sample?.(bus);
 	}
 
 	private tune() {
 		const { score, options } = this;
 		if (!score || !options) return;
-		const tunable = score as Score & Tunable;
-		tunable.options?.(options);
-		// a score that knows the options takes the loudness from them
-		const loudness = "options" in score ? 1 : options.all ** BY_EAR;
-		score.volume(this.isOn ? loudness : 0);
+		score.options(options);
+		score.volume(this.isOn ? 1 : 0);
 	}
 
 	/** Call on a key. What it makes is made after the key has been answered. */
@@ -87,6 +78,16 @@ export class RideSound {
 	choosing() {
 		this.scene = "choosing";
 		this.score?.choose();
+	}
+
+	/** A name is being typed: whose, and how many letters of it. */
+	named(who: string, typed: number) {
+		this.score?.hear({ kind: "choose", who, n: typed });
+	}
+
+	/** The last word, as it is written on the sky, letter by letter. */
+	wrote(text: string, typed: number) {
+		this.score?.hear({ kind: "last", text, n: typed });
 	}
 
 	/** Somebody goes: `rider` is what the rules call them. */
@@ -111,11 +112,13 @@ export class RideSound {
 		this.score?.hear(heard);
 	}
 
-	/** `danger` is 0 (safe) to 1 (caught). */
-	advance(seconds: number, danger: number, look: Look) {
+	/** Once a frame, also while the ride waits. `danger` is 0 (safe) to 1
+	 * (caught), and `run` has what he carries. */
+	advance(seconds: number, danger: number, look: Look, run: Carried) {
 		if (!this.score) return;
 		this.score.danger(danger);
 		this.score.look(look);
+		this.pockets.look(run);
 		this.score.advance(seconds);
 	}
 
@@ -124,9 +127,12 @@ export class RideSound {
 		this.score?.read(text, won);
 	}
 
-	/** The ride waits, and so does its music. */
-	wait(on: boolean) {
+	/** The ride waits, and so does its music. The place goes on breathing a long
+	 * way off, unless he is looking at something else and wants quiet then. */
+	wait(on: boolean, isAway = false) {
 		this.waiting = on;
+		this.isAlone = on && isAway && !this.options?.away;
+		this.score?.pause(on);
 		this.settle();
 	}
 
@@ -147,10 +153,11 @@ export class RideSound {
 			const { openScore } = await import("./open");
 			// the page may have been left meanwhile
 			if (this.context !== context) return;
-			this.score = openScore();
+			this.score = openScore(this.manner);
 			this.start();
 			this.settle();
-			if (this.asked) this.play(this.asked);
+			if (this.waiting) this.score.pause(true);
+			if (this.asked) this.score.sample(this.asked);
 			this.asked = null;
 		} catch (error) {
 			console.warn("Come True has no sound here:", error);
@@ -174,13 +181,9 @@ export class RideSound {
 		const { context } = this;
 		clearTimeout(this.suspending);
 		if (!context) return;
-		const left = this.sampling - performance.now();
-		const isHeard = this.isOn && (!this.waiting || left > 0);
-		if (isHeard) void context.resume();
-		if (this.isOn && !this.waiting) return;
-		this.suspending = setTimeout(
-			() => void context.suspend(),
-			isHeard ? left : QUIET_MS,
-		);
+		if (this.isOn && !this.isAlone) void context.resume();
+		else {
+			this.suspending = setTimeout(() => void context.suspend(), QUIET_MS);
+		}
 	}
 }
