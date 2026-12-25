@@ -133,6 +133,8 @@ Prove behaviour in the real app with the project skills in `.claude/skills/`. Ea
 - `verify-typer-game` — the game at `/game`, from this checkout. Also measures and films a ride, and packs it for an independent review.
 - `verify-typer-release` — the live site after a merge.
 
+`typer-audio` is for making and reviewing the game's sound.
+
 When a feature changes, change its steps in the map in the same pull request.
 
 ## v1 Reference (branch `v1`)
