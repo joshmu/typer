@@ -100,7 +100,7 @@ export async function playRide({
 				typedWpm: Math.round(view.wpm),
 				seconds: Math.round(view.time),
 				letters: view.ground,
-				places: view.places ?? view.place,
+				place: view.place,
 				phase: now.phase,
 				outcome: view.over || "still riding",
 				hat: view.hat,

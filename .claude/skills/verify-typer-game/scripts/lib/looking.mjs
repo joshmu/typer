@@ -141,14 +141,16 @@ export function largestTurn(flips) {
 	return most;
 }
 
-/** One line of the table. `bad` are the seconds it went wrong. */
-const line = (id, what, limit, value, bad, note = "") => ({
+/** One line of the table. `bad` are the seconds it went wrong, `worst` the one
+ * to take a still of. */
+const line = (id, what, limit, value, bad, note = "", worst = bad[0]) => ({
 	id,
 	what,
 	limit,
 	value,
 	verdict: value === null ? "nothing to see" : bad.length ? "fails" : "holds",
 	at: bad,
+	worst,
 	note,
 });
 
@@ -173,7 +175,9 @@ export function judgeLetters(looks) {
 	const looksOf = (bad) => `${bad.length} of ${rows.length} looks`;
 	/** Which letters, and how many places before them in the seven. */
 	const faintest = rows
-		.flatMap(({ next }) => next.map((letter, i) => ({ ...letter, i })))
+		.flatMap(({ next, frame }) =>
+			next.map((letter, i) => ({ ...letter, i, frame })),
+		)
 		.filter((letter) => letter.contrast !== null)
 		.sort((a, b) => a.contrast - b.contrast)[0];
 	return [
@@ -192,6 +196,7 @@ export function judgeLetters(looks) {
 			least((letter) => letter.contrast),
 			faint,
 			`${looksOf(faint)}; the faintest was "${faintest?.letter}", ${faintest?.i} after the next key`,
+			faintest && seconds(faintest.frame),
 		),
 		line(
 			"letter-covered",
@@ -223,6 +228,9 @@ export function judgeOutlines(looks) {
 		const lost = seen.filter(
 			({ outlines }) => outlines[who].share < LIMITS.stands.outline,
 		);
+		const faintest = lost.toSorted(
+			(a, b) => a.outlines[who].share - b.outlines[who].share,
+		)[0];
 		const share = seen.length ? 1 - lost.length / seen.length : null;
 		const holds = share === null || share >= LIMITS.stands.looks;
 		return line(
@@ -232,6 +240,7 @@ export function judgeOutlines(looks) {
 			share === null ? null : `${round(share * 100, 0)}%`,
 			holds ? [] : lost.map(({ frame }) => seconds(frame)),
 			`in ${seen.length} of ${looks.length} looks`,
+			faintest && seconds(faintest.frame),
 		);
 	});
 }
@@ -245,11 +254,13 @@ function worst(limit) {
 	const over = [];
 	let most = null;
 	let who = "";
+	let when = 0;
 	return {
 		see(value, frame, name) {
 			if (most === null || value > most) {
 				most = value;
 				who = name;
+				when = seconds(frame);
 			}
 			if (value > limit) over.push(seconds(frame));
 		},
@@ -260,7 +271,10 @@ function worst(limit) {
 			return [...new Set(over)];
 		},
 		get who() {
-			return who;
+			return who && `${who} at ${when} s`;
+		},
+		get when() {
+			return when;
 		},
 	};
 }
@@ -315,6 +329,7 @@ export function judgeBodies(rows) {
 			slid.value,
 			slid.at,
 			`${slid.who}; ${share}% of limbs were planted`,
+			slid.when,
 		),
 		line(
 			"through-road",
@@ -323,6 +338,7 @@ export function judgeBodies(rows) {
 			sunk.value,
 			sunk.at,
 			sunk.who,
+			sunk.when,
 		),
 		line(
 			"jumps",
@@ -331,6 +347,7 @@ export function judgeBodies(rows) {
 			jumped.value,
 			jumped.at,
 			jumped.who,
+			jumped.when,
 		),
 	];
 }

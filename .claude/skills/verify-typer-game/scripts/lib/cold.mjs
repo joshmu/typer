@@ -128,7 +128,7 @@ export async function judgeCold({ server, beside, doubt }) {
 			at: [],
 			note: [
 				hung,
-				`each: ${told(own)}`,
+				own.ready.length > 0 && `each: ${told(own)}`,
 				other && `${beside.name}: ${told(other)}`,
 				...doubts,
 			]

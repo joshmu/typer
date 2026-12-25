@@ -71,9 +71,9 @@ Give them the branch and these questions, and no explanation. If they need one, 
 
 1. Collect all answers before reading any.
 2. Put findings about the same place together, and keep who said it and how many could have. Two parts that found the same thing without knowing of each other weigh more than either.
-3. Look at every place yourself, on the recording in the key: `film.mjs --stills <second>` or `measure.mjs --parts`. Mark each finding _seen_ or _not found_. Don't drop one that you can't find; say so.
+3. Look at every place yourself, on the ride beside the key: `film.mjs A-ride.json --stills <second>` or `measure.mjs A-ride.json --parts`, with `--url` for a build that is not this checkout's. Mark each finding _seen_ or _not found_. Don't drop one that you can't find; say so.
 4. Where they disagree, write down both. Don't average them. A stranger who is lost is not outvoted by an art director who isn't.
-5. Only now open the key and say which was A.
+5. Only now open `key.json` and say which was A.
 6. Write the summary: who the judges were and which were AI, what blocks, what can wait, what nobody could tell, and what was not looked at.
 
 ## Going round again

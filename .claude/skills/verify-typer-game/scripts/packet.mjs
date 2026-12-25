@@ -15,8 +15,8 @@
  *   --out DIR   where the folder goes, instead of the proof folder
  *   --url URL   a server other than this checkout's
  *
- * Prints the folder to hand over, and the key: which build is which, and what
- * each was made from. The key is outside the folder. Don't give it to a
+ * Prints the folder to hand over, and the key: which build is which, and the
+ * ride each was made from. The key is outside the folder. Don't give it to a
  * reviewer, and don't tell them where it is. Needs ffmpeg, and takes some
  * minutes.
  */
@@ -68,6 +68,7 @@ function inGrey(folder) {
 /** Everything that a reviewer sees of one build. */
 async function fill(folder, { server, beside, recording, moments }) {
 	const { url } = server;
+	console.error(`pictures and films for ${folder} ...`);
 	const stills = join(folder, "stills");
 	const films = join(folder, "films");
 	for (const place of [stills, films]) mkdirSync(place, { recursive: true });
@@ -139,7 +140,7 @@ async function main() {
 	const base = values.out ?? proof("packet");
 	const id = `packet-${randomBytes(3).toString("hex")}`;
 	const folder = join(base, id);
-	const keys = join(base, "keys-not-for-reviewers");
+	const keys = join(base, "keys-not-for-reviewers", id);
 	for (const place of [folder, keys]) mkdirSync(place, { recursive: true });
 	const shortest = Math.min(
 		...builds.map(({ recording }) => framesOf(recording) / FRAMES_A_SECOND),
@@ -170,13 +171,16 @@ async function main() {
 	);
 	const which = letters.map((letter, i) => {
 		const { server, recording } = builds[i];
+		writeFileSync(join(keys, `${letter}-ride.json`), JSON.stringify(recording));
 		const { name, url, commit } = server;
-		return [letter, { name, url, commit, moments, recording }];
+		return [letter, { name, url, commit, moments }];
 	});
-	const key = join(keys, `${id}.json`);
-	writeFileSync(key, JSON.stringify(Object.fromEntries(which)));
+	writeFileSync(
+		join(keys, "key.json"),
+		JSON.stringify(Object.fromEntries(which), null, 2),
+	);
 	console.log(`give away: ${folder}`);
-	console.log(`keep:      ${key}`);
+	console.log(`keep:      ${keys}`);
 }
 
 main().catch((error) => {

@@ -14,8 +14,10 @@
  *   --out DIR   where the evidence goes, instead of the proof folder
  *   --url URL   a server other than this checkout's
  *
- * Writes measured.json, measured.md and a still of every failed line. Exits 1
- * if a line fails, and 2 if none does but something could not be settled.
+ * Writes measured.json, measured.md and a still of the worst moment of every
+ * line that fails. Exits 1 if a line fails, and 2 if none does but something
+ * could not be settled. All of it takes about five minutes, and twice that with
+ * another build beside it.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { loadavg } from "node:os";
@@ -77,20 +79,27 @@ export async function measure({ server, beside, recording, parts, only }) {
 	const wants = (...kinds) => kinds.some((kind) => only.includes(kind));
 	const lines = [];
 	const errors = [];
+	const say = (what) => console.error(`${what} ...`);
 	if (wants("letters", "outlines", "flashes", "bodies")) {
+		say("looking at every frame");
 		const seen = await lookAt({ url, recording, parts });
 		errors.push(...seen.errors);
 		if (wants("letters")) lines.push(...judgeLetters(seen.looks));
 		if (wants("outlines")) lines.push(...judgeOutlines(seen.looks));
 		if (wants("flashes")) {
+			say("looking again, with less motion");
 			const how = { url, recording, parts, calm: true, whole: false };
 			const calm = await lookAt(how);
 			lines.push(...judgeFlashes(seen.flips, calm.flips));
 		}
 		if (wants("bodies")) lines.push(...judgeBodies(seen.bodies));
 	}
-	if (wants("same")) lines.push(await judgeSame(url, recording));
+	if (wants("same")) {
+		say("playing it twice");
+		lines.push(await judgeSame(url, recording));
+	}
 	if (wants("speed")) {
+		say("timing frames and keys");
 		const length = framesOf(recording) / FRAMES_A_SECOND;
 		const seconds = Math.min(FIRST, Math.floor(length));
 		const { seed = 7 } = recording.made ?? {};
@@ -99,6 +108,7 @@ export async function measure({ server, beside, recording, parts, only }) {
 		);
 	}
 	if (wants("cold")) {
+		say("visiting for the first time, five times");
 		const before = loadavg()[0];
 		const doubt = () =>
 			doubtsAbout({ server, beside, loads: [before, loadavg()[0]] });
@@ -158,8 +168,8 @@ async function main() {
 		url: server.url,
 		recording,
 		folder,
-		times: failed.flatMap(({ id, at }) =>
-			at.length ? [{ name: `fails-${id}`, second: at[0] }] : [],
+		times: failed.flatMap(({ id, at, worst }) =>
+			at.length ? [{ name: `fails-${id}`, second: worst }] : [],
 		),
 	});
 	const { commit, uncommitted, mode } = server;
