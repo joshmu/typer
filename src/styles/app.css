@@ -300,6 +300,24 @@ html:is(:not([data-theme]), [data-theme="lamplight"])
 		#ff6a1a 0.15em
 	);
 }
+/* What the road can be made of, where it can be chosen. */
+.made-of-stone .stones i {
+	color: #23211e;
+	background: linear-gradient(
+		#ece6d8 0 0.11em,
+		#8d877a 0.11em 0.15em,
+		#c9c2b2 0.15em
+	);
+}
+.made-of-iron .stones i {
+	color: #f3ede2;
+	background: linear-gradient(
+		#8f9aa3 0 0.11em,
+		#2c3236 0.11em 0.15em,
+		#474f56 0.15em
+	);
+	box-shadow: 0 0.1em 0 #1c2124;
+}
 /* One of the blocks that a level is built of. */
 .peg {
 	width: 13px;

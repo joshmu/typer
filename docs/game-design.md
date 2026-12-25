@@ -64,7 +64,7 @@ It answers before there is a picture: the question who rides is plain text in th
 - **Less motion**: the camera stops swinging and looking round.
 - **Screen readers** hear who can be chosen, what the road says from one choice to the next with the words on offer, and how a ride ended. The book is plain text.
 - **Sound** follows the site's own sound switch, which is off until somebody turns it on; the key 0 is that switch too. Nothing is made for it, and none of its code is fetched, before a key that is to be heard.
-- **Settings** for sound, picture, words and play open from the question, from a ride that waits and from the site's settings. They are one object, `Options` in `src/lib/game-options.ts`, kept with the site's preferences and handed whole to the picture and the sound whenever it changes. A line of the menu is shown when the part of the game it is for understands it (`READY` in `options/lines.ts`). Only `pressure` may change who wins.
+- **Settings** for sound, picture, words and play open from the question, from a ride that waits and from the site's settings. They are one object, `Options` in `src/lib/game-options.ts`, kept with the site's preferences and handed whole to the picture and the sound whenever it changes. The menu is a table of lines (`options/lines.ts`), and what the draft doesn't understand yet is left out there (`WAITING`). Only `pressure` may change who wins.
 
 ## What is kept
 

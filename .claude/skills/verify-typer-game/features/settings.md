@@ -79,5 +79,5 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
 
 ## Gotchas
 
-- A line is only there when the part of the game that it is for knows it. `READY` in `src/components/game/options/lines.ts` says which do, and its test says when that is no longer true.
+- A line is only there when the part of the game that it is for knows it. `WAITING` in `src/components/game/options/lines.ts` has those that are not, and its test says when that is no longer true.
 - Letters go to the menu while it is open, and a letter that begins nothing there does nothing.

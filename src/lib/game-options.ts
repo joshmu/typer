@@ -13,6 +13,8 @@ export interface Options {
 		world: number;
 		/** The place itself. */
 		air: number;
+		/** What a typed letter sounds like. */
+		hand: "road" | "iron" | "soft";
 		/** Less between quiet and loud. */
 		night: boolean;
 		/** Both ears the same. */
@@ -30,6 +32,10 @@ export interface Options {
 	};
 	words: {
 		size: 1 | 1.15 | 1.3;
+		/** What the letters are made of. */
+		blocks: "road" | "stone" | "iron";
+		/** Their shape: "clear" is wide and open, and keeps i, l and 1 apart. */
+		face: "game" | "clear";
 		/** The next letter, and the rider's own cloth. */
 		mark: "orange" | "blue" | "white";
 		/** Letters without wear. */
@@ -56,6 +62,7 @@ export const DEFAULT_OPTIONS: Options = {
 		keys: 0.8,
 		world: 1,
 		air: 0.8,
+		hand: "road",
 		night: false,
 		mono: false,
 		away: false,
@@ -67,7 +74,14 @@ export const DEFAULT_OPTIONS: Options = {
 		calm: "system",
 		speedLines: true,
 	},
-	words: { size: 1, mark: "orange", plain: false, hints: true },
+	words: {
+		size: 1,
+		blocks: "road",
+		face: "game",
+		mark: "orange",
+		plain: false,
+		hints: true,
+	},
 	play: { pressure: "even", lanes: "all", wpm: false, pauseAway: true },
 };
 
@@ -78,6 +92,9 @@ export const CHOICES = {
 	flashes: ["full", "soft"],
 	calm: ["system", "on", "off"],
 	size: [1, 1.15, 1.3],
+	hand: ["road", "iron", "soft"],
+	blocks: ["road", "stone", "iron"],
+	face: ["game", "clear"],
 	mark: ["orange", "blue", "white"],
 	pressure: ["gentle", "even", "fierce"],
 	lanes: ["all", "fewer"],

@@ -71,7 +71,10 @@ export default function Control(props: ControlProps) {
 			</Match>
 			<Match when={props.line.kind === "choice" && props.line}>
 				{(line) => {
-					const { key, called } = line() as Extract<Line, { kind: "choice" }>;
+					const { key, called, isMaterial } = line() as Extract<
+						Line,
+						{ kind: "choice" }
+					>;
 					return (
 						<fieldset
 							class="flex flex-wrap justify-end gap-2"
@@ -92,6 +95,7 @@ export default function Control(props: ControlProps) {
 										<Word
 											text={called[i()]}
 											isChosen={props.value === choice}
+											material={isMaterial ? called[i()] : undefined}
 										/>
 									</label>
 								)}
@@ -104,8 +108,26 @@ export default function Control(props: ControlProps) {
 	);
 }
 
-const Word = (props: { text: string; isChosen: boolean }) => (
-	<span classList={{ "opacity-45": !props.isChosen }}>
-		<Stones text={props.text} size={17} isGold={props.isChosen} isSaid />
+interface WordProps {
+	text: string;
+	isChosen: boolean;
+	/** Set in this instead, and underlined when it is chosen. */
+	material?: string;
+}
+
+const Word = (props: WordProps) => (
+	<span
+		class={props.material ? `made-of-${props.material}` : undefined}
+		classList={{
+			"opacity-45": !props.isChosen,
+			"border-b-2 border-[#ffcf73] pb-1": !!props.material && props.isChosen,
+		}}
+	>
+		<Stones
+			text={props.text}
+			size={17}
+			isGold={props.isChosen && !props.material}
+			isSaid
+		/>
 	</span>
 );

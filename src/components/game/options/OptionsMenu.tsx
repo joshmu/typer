@@ -23,7 +23,6 @@ const ALOUD_LINE: Line = {
 	says: "the game is heard, and so are the site's keys. 0 does this anywhere",
 	kind: "switch",
 	key: ALOUD,
-	part: "page",
 };
 const CONTROLS = "input:checked, input:not([type=radio])";
 
@@ -69,7 +68,7 @@ export default function OptionsMenu(props: OptionsMenuProps) {
 		if (key === ALOUD) return props.onAloud(value === true);
 		const now = { ...props.options[page()], [key]: value };
 		props.onChange({ ...props.options, [page()]: now });
-		if (line.kind === "level" && line.sample) props.onSample(line.sample);
+		if (line.kind !== "switch" && line.sample) props.onSample(line.sample);
 	}
 
 	const reset = () =>
