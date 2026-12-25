@@ -15,6 +15,7 @@ This directory is the maintained source for verifying what a user of the Typer s
 - Prefer roles, labels and test ids to classes and positions. The classes that mark a letter's state are the exception: they are what the user sees.
 - Read the text from the page before typing it.
 - Wait for something the user would see, not for a time.
+- Compare a number or a text with something that the app didn't make. `type` gives the time it took, `wpm` the speeds that fit it, `cursorAt` checks the caret against your own count, and `source` reads a file of the checkout.
 
 ## Proof and skip reporting
 
@@ -34,8 +35,8 @@ Each feature file starts with an H1 title and one paragraph on what the user see
 
 ## Features
 
-- [Type a test](./typing-test.md) covers the five modes, skipped, extra and corrected letters, restarting and leaving.
-- [Read a book by typing it](./books.md) covers the library, the kept place, closing and finishing.
-- [Results and history](./results.md) covers the numbers, the saved rows, bests and the list.
+- [Type a test](./typing-test.md) covers the five modes, the caret and the line in view, live speed, skipped, extra and corrected letters, restarting and leaving.
+- [Read a book by typing it](./books.md) covers the library, the text itself, the percent, the kept place, closing and finishing.
+- [Results and history](./results.md) covers the numbers and the chart, the saved rows, bests and the list.
 - [Settings and themes](./settings.md) covers every setting and that each is kept.
 - [Focus and keyboard](./keyboard.md) covers typing after a stray click, the cue, and use without a mouse.

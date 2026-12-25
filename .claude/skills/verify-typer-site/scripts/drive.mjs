@@ -14,8 +14,16 @@
  *
  *   page, context, expect   Playwright's own; page.goto("/") knows the address
  *   text()                  the text in the typing view, as shown
- *   type(keys)              presses the keys one by one, as a fast typist
+ *   choose(option)          clicks a mode or an option of it, such as "words" or
+ *                           "25", and waits for the new text, ready to type
+ *   type(keys, pause = 25)  presses the keys one by one, that many ms apart;
+ *                           gives the time from the first to the last, measured
+ *                           here: { least, most } in ms
+ *   wpm(letters, time)      the speeds that fit such a time: { least, most }
+ *   cursorAt(n)             waits until the n-th letter of the text, from 0, is
+ *                           in view with the caret on it. Count n yourself
  *   rows(store)             the rows of a store in the browser's database
+ *   source(path)            a file of this checkout, as text
  *   shot(name)              a screenshot and the page as a screen reader has it
  *   note(name, value)       puts a value in the report
  *
@@ -89,6 +97,51 @@ function readRows([database, store]) {
 	});
 }
 
+/**
+ * What is wrong with the caret, or with the letter it should stand on, as
+ * painted. The app's own idea of where the cursor is plays no part.
+ */
+function cursorFaults(index) {
+	const view = document.querySelector('[data-testid="text-display"]');
+	const caret = document.querySelector('[data-testid="caret"]');
+	const letter = view?.querySelectorAll(":scope > div > span > span")[index];
+	if (!letter || !caret) return ["there is no such letter, or no caret"];
+	const faults = [];
+	const l = letter.getBoundingClientRect();
+	const c = caret.getBoundingClientRect();
+	const v = view.getBoundingClientRect();
+	const middle = [l.x + l.width / 2, l.y + l.height / 2];
+	if (
+		l.top < v.top - 1 ||
+		l.bottom > v.bottom + 1 ||
+		!document.elementsFromPoint(...middle).includes(letter)
+	) {
+		faults.push(`letter ${index}, "${letter.textContent}", is out of view`);
+	}
+	const right = Math.round(c.x - l.x);
+	const below = Math.round(c.y + c.height / 2 - middle[1]);
+	if (Math.abs(right) > 2 || Math.abs(below) > l.height) {
+		faults.push(`the caret is off by ${right}px across and ${below}px down`);
+	}
+	const paint = getComputedStyle(caret);
+	if (
+		c.width < 1 ||
+		c.height < 1 ||
+		paint.visibility !== "visible" ||
+		Number(paint.opacity) === 0 ||
+		/[,/] ?0\)$/.test(paint.backgroundColor)
+	) {
+		faults.push("the caret can't be seen");
+	}
+	return faults;
+}
+
+/** The whole speeds that `letters` typed in some time can come to. */
+function wpm(letters, { least, most }) {
+	const speed = (ms) => letters / 5 / (ms / 60_000);
+	return { least: Math.floor(speed(most)), most: Math.ceil(speed(least)) };
+}
+
 const slug = (name) =>
 	name
 		.toLowerCase()
@@ -112,12 +165,41 @@ async function runStep(browser, step, { url, live, folder }) {
 	});
 	page.on("pageerror", (error) => report.consoleErrors.push(String(error)));
 
+	const expect = baseExpect.configure({ timeout: 20_000 });
 	const scope = {
 		page,
 		context,
-		expect: baseExpect.configure({ timeout: 20_000 }),
+		expect,
 		text: () => page.getByTestId("text-display").textContent(),
-		type: (keys) => page.keyboard.type(keys, { delay: 25 }),
+		type: async (keys, delay = 25) => {
+			const letters = [...keys];
+			const last = letters.length > 1 ? letters.pop() : "";
+			const [first = "", ...middle] = letters;
+			// The app sees a key at some moment between a call and its return
+			const called = performance.now();
+			await page.keyboard.type(first);
+			const returned = performance.now();
+			await page.waitForTimeout(delay);
+			await page.keyboard.type(middle.join(""), { delay });
+			const calledLast = performance.now();
+			await page.keyboard.type(last);
+			return {
+				least: calledLast - returned,
+				most: performance.now() - called,
+			};
+		},
+		choose: async (option) => {
+			const old = await page.getByTestId("text-display").elementHandle();
+			await page.getByRole("button", { name: option, exact: true }).click();
+			await page.waitForFunction((view) => !view.isConnected, old);
+			await expect(page.getByTestId("typing-test")).toBeFocused();
+		},
+		wpm,
+		cursorAt: (index) =>
+			expect
+				.poll(() => page.evaluate(cursorFaults, index), { timeout: 10_000 })
+				.toEqual([]),
+		source: async (path) => readFileSync(join(ROOT, path), "utf8"),
 		rows: (store) => page.evaluate(readRows, [DATABASE, store]),
 		note: (name, value) => {
 			report.notes[name] = value;

@@ -30,8 +30,8 @@ Run with `.claude/skills/verify-typer-site/scripts/drive.mjs .claude/skills/veri
     await expect(page.getByLabel("Recent results")).toBeVisible();
   };
   await page.goto("/");
-  await page.getByRole("button", { name: "words", exact: true }).click();
-  await page.getByRole("button", { name: "10", exact: true }).click();
+  await choose("words");
+  await choose("10");
   await finish();
   await shot("before-reload");
   const before = await rows("results");

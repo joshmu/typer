@@ -61,15 +61,15 @@ JS
 
 Handles that hold everywhere:
 
-| What              | Handle                                                                                                                     |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Typing view       | `getByTestId("typing-test")`, focused when it is ready                                                                     |
-| Its text          | `getByTestId("text-display")`; a word is `> div > span`, the active one has `data-word-active="true"`                      |
-| A letter's state  | `.text-text-pending`, `.text-correct`, `.char-corrected`, `.char-wrong`, `.char-missed`, `.char-extra`                     |
-| Caret             | `getByTestId("caret")`; it glides for 100 ms, so wait before measuring where it is                                         |
-| Modes and options | `getByRole("button", { name: "words", exact: true })`, with `aria-pressed`                                                 |
-| Result            | `getByTestId("results")`, `result-wpm`, `stat-accuracy`, `stat-time`, `pb-chip`; `getByLabel("Recent results")` comes last |
-| Pages             | links `type`, `library`, `Settings` in the header, `about` in the footer                                                   |
+| What              | Handle                                                                                                                      |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Typing view       | `getByTestId("typing-test")`, focused when it is ready                                                                      |
+| Its text          | `getByTestId("text-display")`; a word is `> div > span`, the active one has `data-word-active="true"`                       |
+| A letter's state  | `.text-text-pending`, `.text-correct`, `.char-corrected`, `.char-wrong`, `.char-missed`, `.char-extra`                      |
+| Caret             | `await cursorAt(n)` waits until letter `n` of the text is in view with the caret on it. Count `n` from the keys you pressed |
+| Modes and options | `await choose("words")`, then `await choose("25")`: buttons by their name, with `aria-pressed`                              |
+| Result            | `getByTestId("results")`, `result-wpm`, `stat-accuracy`, `stat-time`, `pb-chip`; `getByLabel("Recent results")` comes last  |
+| Pages             | links `type`, `library`, `Settings` in the header, `about` in the footer                                                    |
 
 ## Measure
 
@@ -109,6 +109,7 @@ A proof counts when it:
 
 - goes the user's way, with real keys and clicks, and never calls the app's own code;
 - shows the action and what came of it, not only the last screen;
+- compares what is shown with something the app didn't make: the keys pressed, the time measured here, the source of the text. The screen and the database agree with each other even when both are wrong;
 - checks the side effect too: the rows in the database, and what a reload shows;
 - replaces nothing of ours. Only standardebooks.org is answered from fixtures, because it isn't ours;
 - was looked at. Open the pictures: a step can pass on a page that looks wrong.
