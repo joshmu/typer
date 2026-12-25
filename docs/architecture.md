@@ -12,7 +12,7 @@ typer/
       layout/               # Header, Footer
       game/                 # Come True's page
     lib/
-      game/                 # Come True: rules, scene, sound (see game-design.md)
+      game/                 # Come True (see game-design.md); most of it is written by a tool
       core/                 # Pure TypeScript — zero framework deps
         engine/             # Typing engine (state machine)
         calc/               # WPM, accuracy, consistency calculations

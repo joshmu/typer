@@ -46,19 +46,17 @@ src/
     results/          # ResultsScreen, StatsCard, WPMChart
     settings/         # ThemePicker, TestConfig
     layout/           # Header, Footer
-    game/             # Come True's page: GameShell, TitleScreen, LastPage, BookPanel
+    game/             # Come True's page: GameShell, Question, PausePanel, LastPage, BookPanel
   lib/core/           # Pure TypeScript — zero framework deps
     engine/           # Typing engine state machine
     calc/             # WPM, accuracy, consistency
     text/             # Text processing, word lists
     types/            # Shared types
   lib/game/           # Come True (see docs/game-design.md); index.ts is the one lazy way in
-    ride/             # The whole game with no pictures: pure, seeded, plain data
-    scene/            # three.js: stage/ joins, road/ letters and light, cast/ bodies
-    sound/            # Synthesised music and effects
+    made/             # Rules, picture, bodies, sound. Written by scripts/game/port, never by hand (docs/game-move.md)
+    scene/            # Where the made parts meet: renderer, who can be a creature or a rider, workers that shape bodies
+    sound/            # When there is sound
     testing/          # The handle of ?testMode=1, never loaded by players
-  lib/game/      # The game that takes its place, still being put together (see docs/game-move.md)
-    made/             # Written by scripts/game/port. Never edit: change the draft or take the file by hand
   routes/             # @solidjs/router pages
   styles/             # Tailwind config, themes
 e2e/                  # Playwright tests
@@ -72,10 +70,11 @@ e2e/                  # Playwright tests
 - **Caret positions pre-computed at render time** — never read `offsetLeft`/`offsetTop` during keystroke handling.
 - **WPM/accuracy computed inline** on the main thread — it's nanosecond math, never offload to Web Workers.
 - **No `requestIdleCallback`** for deferred work during typing — it won't fire during sustained input. Use throttled `rAF` or `setTimeout`.
-- **The ride (`src/lib/game/ride/`) is pure and seeded.** `key` and `tick` are the only ways in. No DOM, three.js, clock or `Math.random`; `determinism.test.ts` enforces it and replays recorded rides. A change that shifts those recordings must be meant: record them again in the same commit and say what changed for the player.
+- **`src/lib/game/made/` is written by a tool.** Never edit a file in it: the next run writes over it, and a test fails. Change the draft, or take the file by hand (`docs/game-move.md`). Everything else in `src/lib/game/` is ordinary code.
+- **A ride is pure and seeded** (`made/rules/`, `made/rogue/`). `key` and `tick` are the only ways in. No DOM, three.js, clock or `Math.random`; `scripts/game/port/rides.test.mjs` enforces it and rides recorded rides again. The same setup, keys and times must always give the same events.
 - **Pictures and sound decide nothing.** They listen to `Happening` events and show the state they are given.
 - **`window.__comeTrue` is a contract** (`src/lib/game/testing/contract.ts`), only there with `?testMode=1` and never loaded by players. The `verify-typer-game` skill checks the game through it, so a name in it changes together with its scripts.
-- **Nothing outside `src/lib/game/` and `src/lib/game/` imports three.js**, and nothing on other pages loads the game. `pnpm check:budgets` holds this and the download sizes after a build.
+- **Nothing outside `src/lib/game/` imports three.js**, and nothing on other pages loads the game. `pnpm check:budgets` holds this and the download sizes after a build.
 
 ### Performance Constraint
 
@@ -113,7 +112,7 @@ Pure engine functions (`src/lib/core/`) are the primary TDD targets. UI componen
 ```
 type(scope): description
 ```
-Allowed scopes: `scaffold`, `engine`, `calc`, `text`, `types`, `typing`, `results`, `settings`, `layout`, `theme`, `db`, `prefs`, `ci`, `deploy`, `e2e`, `deps`, `book`, `game` (Come True: rules, scene, sound, page, models)
+Allowed scopes: `scaffold`, `engine`, `calc`, `text`, `types`, `typing`, `results`, `settings`, `layout`, `theme`, `db`, `prefs`, `ci`, `deploy`, `e2e`, `deps`, `book`, `game` (Come True: rules, scene, sound, page, the port tool)
 
 ### Git Hooks (husky)
 
@@ -149,6 +148,5 @@ See `docs/` for full specifications:
 - `docs/roadmap.md` — phased delivery plan (Phase 0–3)
 - `docs/performance-guide.md` — keystroke hot path, rendering rules, bundle budgets
 - `docs/game-design.md`: Come True, its rules, parts, storage and limits
-- `docs/game-models.md`: how its bodies are made and changed
-- `docs/game-move.md`: the new version of it, how it is brought in and what is left
+- `docs/game-move.md`: which of its code a tool writes, how to bring a change in, and what is missing
 - `docs/competitive-analysis.md` — Monkeytype, Keybr, TypeRacer comparison

@@ -63,11 +63,11 @@
 
 ## Come True (the game at `/game`)
 
-Replaces the first game, Horde.
-
-- [x] Rules, scenes and voice as a pure, seeded module, with recorded rides that must replay exactly
-- [x] Scene, cast and sound behind one lazy entry
-- [x] The page: title in the world, last page, pause, the book, spines, quiet mode
-- [x] Progress and the last 30 rides saved in the browser, versioned
+- [x] Rules, map, finds and voice as pure, seeded code, with recorded rides that must give the same events
+- [x] Ten riders, nine places, and a body for all but four of the things on the road
+- [x] The page: who rides, the map, pause, the last page, the book, other ways to ride, today's page, quiet mode
+- [x] Progress, finds and the last 30 rides saved in the browser
 - [x] Awkward cases: no graphics card, picture lost, hidden tab, no keyboard, blocked storage, other layouts, less motion
 - [x] Budgets for its download, and a count of the work each key does
+- [ ] The river, the bridge, the hill and the editor have no body yet
+- [ ] The draft stops changing, and the made code becomes ordinary code ([game-move.md](game-move.md))

@@ -112,11 +112,13 @@ This is the implementation of the "pre-compute caret positions at render time" r
 
 Come True is outside that total: only `/game` loads it. `pnpm check:budgets`, after a build, fails when another page would load any of it, or when it outgrows its own limits:
 
-| Part of the game                        | Budget    |
-| --------------------------------------- | --------- |
-| Code (three.js included)                | <330KB gz |
-| Bodies before the first key, first ride | <700KB    |
-| All bodies                              | <4.8MB    |
+| Part of the game                                                                    | Budget    |
+| ----------------------------------------------------------------------------------- | --------- |
+| The page and the question, before any picture                                       | <20KB gz  |
+| A first ride: three.js, the rules, the stage, one rider and what stands on page one | <750KB gz |
+| Everything: all riders, creatures, places and the sound                             | <1.6MB gz |
+
+It has no files for bodies, textures or sounds: all of them are made from code when they are needed.
 
 ## Measuring Performance
 

@@ -268,7 +268,9 @@ const [theme, setTheme] = makePersisted(createSignal("dark"), {
 
 ---
 
-## 13. Game models: built from scripts
+## 13. Game models: built from scripts (replaced by 14)
+
+**Status:** no longer so. These bodies, their scripts and their files went with the game they were made for. Record 14 says how bodies are made now, and why not as files.
 
 **Context:** Twenty-nine bodies, each with four skins that share one skeleton and twelve states that must read at 120 pixels. They were tried three ways: sculpted at run time in three.js, in a text-based modelling tool, and by Python scripts in Blender.
 
@@ -284,19 +286,19 @@ const [theme, setTheme] = makePersisted(createSignal("dark"), {
 
 ---
 
-## 14. The new game: what is made by a tool, and what by hand
+## 14. The game: what is made by a tool, and what by hand
 
-**Context:** The game is being drafted again elsewhere: new rules, a new look, ten riders, twenty-four creatures sculpted from numbers. The draft is about 2.5 MB of source in lines hundreds of letters long, and several people change it every day. This repo wants code that a person can read, held by tests. Retyping it takes weeks, and would have to start over with every change.
+**Context:** The game is drafted elsewhere: its rules, its look, ten riders, two dozen creatures sculpted from numbers. The draft is about 2.5 MB of source in lines hundreds of letters long, and several people change it every day. This repo wants code that a person can read, held by tests. Retyping it takes weeks, and would have to start over with every change.
 
 **Decision:** Every file of the draft is one of three things, and `scripts/game/port/plan.mjs` says which.
 
 | Kind                                                                                                                                                            | Who writes it here                         | What it is held to                                                                              |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------- |
 | **Made**: bodies, their kit, physics, shaders, the shapes of places, the sound's tables. Closer to assets: nobody reads them to understand the game             | `scripts/game/port/port.mjs`, into `made/` | Laid out by our formatter, typed strictly, says at its top what it is, tested only from outside |
-| **By hand**: rules, text, what a run is made of, the stage's joints, the page, the test handle and its contract. People will change these, and argue about them | A person, once, with the draft beside them | All of this repo's standards                                                                    |
+| **By hand**: the page, what it needs of a ride, the renderer, what is kept, when there is sound, the test handle and its contract. In time also rules and text, which people will argue about | A person, once, with the draft beside them | All of this repo's standards                                                                    |
 | **Left out**: earlier bodies and roads, viewers, benches, riders nobody can be                                                                                  | Nobody. The plan gives the reason for each | Asking for one stops the tool                                                                   |
 
-**A part begins as made, and is taken by hand when its turn comes.** So the whole game runs from the first day, on the real rules and the real stage, and each part is replaced while the game around it can be ridden and measured.
+**A part begins as made, and may be taken by hand later.** So the whole game runs from the first day, on the real rules and the real stage. **It ships like that**, made code included: rules, rogue layer, stage, bodies and sound are all made today. What holds them are tests from outside, above all rides recorded in the draft that must give the same events here. `docs/game-move.md` says plainly which code nobody here wrote.
 
 How the tool works:
 
@@ -312,7 +314,7 @@ How the tool works:
 | ------------------------------------------------ | ------------------------------------------------- | --------------------------------------------------------------------------- |
 | The demon, with its skins of ice, iron and paper | 17 KB: 7.6 for the page, 9.5 for the worker       | 665 KB, packed as tightly as could fairly be done                           |
 | Vellum, who is played first                      | 26 KB for the worker, about as much for the page  | 474 KB                                                                      |
-| All 34 creatures and riders, reckoned from these | About 0.7 MB, fetched one by one                  | About 20 MB, over the limit of 12                                           |
+| All 34 creatures and riders, reckoned from these | About 0.7 MB, fetched one by one                  | About 20 MB, over the limit there was, 12                                           |
 | Until the shapes are there                       | 0.4 to 1.4 s for each, side by side, off the page | The download, then a few milliseconds                                       |
 | Upkeep                                           | None: a changed number is a changed body          | A build step, 20 MB of files in git that change with every run, and a check |
 

@@ -4,11 +4,14 @@ A touch-typing web app for practicing with custom text. Track your WPM, accuracy
 
 **Live:** [typer.joshmu.dev](https://typer.joshmu.dev)
 
+There is a game in it too: [Come True](https://typer.joshmu.dev/game). The road is a sentence, you ride along it by typing, and the words you choose come true. How it works is in [docs/game-design.md](docs/game-design.md).
+
 ## Tech Stack
 
 - **Framework:** SolidJS + Vite
 - **Language:** TypeScript (strict)
 - **Styling:** Tailwind CSS v4
+- **The game:** three.js
 - **Testing:** Vitest + Playwright
 - **Linting:** Biome
 
@@ -25,6 +28,8 @@ pnpm typecheck  # TypeScript type checking
 pnpm lint       # Biome linting
 pnpm format     # Biome formatting
 ```
+
+Most of the game's code, `src/lib/game/made/`, is written by a tool from a draft that is kept elsewhere. Don't edit it: [docs/game-move.md](docs/game-move.md) says how a change gets in.
 
 ## Version History
 
