@@ -124,11 +124,11 @@ It has no files for bodies or textures: all of them are made from code when they
 
 Recorded sounds are counted apart. They are fetched beside a ride, only by whoever plays with sound, and nothing waits for them:
 
-| Recorded sounds                                 | Budget |
-| ----------------------------------------------- | ------ |
+| Recorded sounds                                  | Budget |
+| ------------------------------------------------ | ------ |
 | What every place needs, the first place, a rider | <500KB |
-| The most that any other place adds              | <700KB |
-| All of them                                     | <6MB   |
+| The most that any other place adds               | <700KB |
+| All of them                                      | <6MB   |
 
 ## Measuring Performance
 
