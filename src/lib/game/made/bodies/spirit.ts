@@ -258,6 +258,7 @@ export abstract class Spirit extends Giant {
 	}
 	protected ready() {
 		super.ready();
+		this.wear.whole = true;
 		const m = this.p.mesh;
 		const far = this.model(0.45);
 		const from = far.userData.gel as number | undefined;

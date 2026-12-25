@@ -922,6 +922,17 @@ export class Kite extends Spirit {
 				0.7 * iron -
 				0.35 * over,
 		);
+		{
+			const w = 1.42 - 0.25 * limp;
+			p.b("sail").scale.set(1.2, w, w);
+			for (const [n] of SIDES) {
+				for (const h of ["f", "h"]) {
+					p.b(`${h}${n}0`).scale.setScalar(
+						0.78,
+					); /* a kite first, and only then a beast */
+				}
+			}
+		}
 		const flap = (0.1 + 0.2 * loud + 0.08 * hungry) * air;
 		for (const [i, n] of ["U", "D", "R", "L"].entries()) {
 			const f = flap * Math.sin(t * (3.1 + 4 * loud) + i * 1.7);
@@ -1094,7 +1105,11 @@ export class Kite extends Spirit {
 		const sail = p.b("core");
 		const a = p.b("apex");
 		sail.updateMatrix();
-		T.set(TIP.U[0] - S[0], TIP.U[1] - S[1] + 0.2, 0).applyMatrix4(sail.matrix);
+		T.set(
+			TIP.U[0] - S[0],
+			(TIP.U[1] - S[1] + 0.2) * p.b("sail").scale.y,
+			0,
+		).applyMatrix4(sail.matrix);
 		a.position.set(
 			mix(sail.position.x, T.x, 0.6),
 			T.y + 0.72,

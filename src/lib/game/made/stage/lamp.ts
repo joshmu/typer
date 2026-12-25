@@ -16,6 +16,7 @@ import { WORDS } from "../rules/content";
 import { Flavours } from "./flavours/index";
 import { LOOK } from "./look";
 import type { Stage, Thing } from "./stage";
+import { Staging } from "./staging";
 
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -102,12 +103,14 @@ export class Lamp {
 	private coolK = 0.55;
 	readonly sheets: Sheets;
 	readonly flavours: Flavours;
+	readonly staging: Staging;
 	private said_ = { axis: "", dir: 0 };
 	constructor(
 		private s: Stage,
 		sheets: Sheets,
 	) {
 		this.sheets = sheets;
+		this.staging = new Staging(s);
 		this.flavours = new Flavours(s, s.country.lit);
 	}
 	reset() {
@@ -123,6 +126,7 @@ export class Lamp {
 		this.down = 1;
 		this.endOn = 0;
 		this.flavours?.reset();
+		this.staging?.reset();
 	}
 	/** A letter has gone off. */
 	key(good = true) {
@@ -157,6 +161,37 @@ export class Lamp {
 	/** One chord, one ring through the dust. */
 	ring() {
 		this.ringAt[this.ringN++ % 3] = this.s.clock;
+	}
+	/**
+	 * Whoever stands across the lanes, and which word he is burning in: the
+	 * strongest thing that is true of him.
+	 */
+	private across: { P: THREE.Vector3; loom: number; deep: number } | null =
+		null;
+	private lane = false;
+	private stands() {
+		const s = this.s;
+		const st = s.lanesNow()?.st;
+		const g = st?.giant;
+		this.across = null;
+		if (!g || g.until > 0) {
+			return null;
+		}
+		g.g.getWorldPosition(P);
+		this.across = { P: P.clone(), loom: g.loom, deep: 2 + g.loom * 0.35 };
+		const w = g.state;
+		const best = (
+			[
+				["heat", w.heat],
+				["noise", w.noise],
+				["heart", w.heart],
+				["body", w.body],
+				["water", w.water],
+			] as [string, number][]
+		).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0];
+		return best[1]
+			? ([best[0], Math.sign(best[1])] as const)
+			: (["size", 1] as const);
 	}
 	/** Whatever matters now, and so has the light behind it. */
 	private matter(): Thing | "end" | null {
@@ -204,10 +239,29 @@ export class Lamp {
 		this.burn +=
 			((this.since < 0.6 ? 1 : 0.35) - this.burn) *
 			slow(this.since < 0.6 ? 2.2 : 0.7);
-		const who = this.matter();
-		const t = c - this.saidAt;
+		const lane = c < this.until ? (this.across = null) : this.stands();
+		if (lane) {
+			if (!this.lane || this.f === LOOK.fuel.idle) {
+				this.f = this.flavours.fuel(
+					LOOK.fuel[`${lane[0]}${lane[1]}`] ?? LOOK.fuel.idle,
+					lane[0],
+					lane[1],
+				);
+				this.said_ = { axis: lane[0], dir: lane[1] };
+				this.of = null;
+			}
+			this.lane = true;
+		} else if (this.lane) {
+			this.lane = false;
+			if (c >= this.until) {
+				this.f = LOOK.fuel.idle;
+			}
+		}
+		const who = lane ? null : this.matter();
+		const t = lane ? 9 : c - this.saidAt;
 		const fresh = c < this.until;
 		if (
+			!lane &&
 			!fresh &&
 			this.f !== LOOK.fuel.idle &&
 			(s.gap || c > this.until + 5) &&
@@ -275,6 +329,11 @@ export class Lamp {
 			back = 1.7 * k;
 			size = 2.2 * k;
 			P.set(r.x, r.y + 1.5 * k, r.z);
+		} else if (this.across) {
+			const { P: p, loom, deep } = this.across;
+			back = deep;
+			size = loom * 0.62;
+			P.set(p.x, p.y + loom * 0.55, p.z);
 		} else {
 			back = 6;
 			size = 11;
@@ -510,6 +569,12 @@ export class Lamp {
 		u.uFar.value = deep + 14;
 		u.uMid.value = Math.log(deep / 7) / Math.log((deep + 14) / 7);
 		// and now it is made the place's own
+		this.staging.update(
+			dt,
+			live ? this.of : null,
+			calm,
+			this.across?.P ?? null,
+		);
 		this.flavours.apply(dt, {
 			...this.said_,
 			t,

@@ -933,6 +933,7 @@ const KEEP = -8;
  * Many of one prop: one mesh with room for `max`. Only the ones that stand are
  * drawn: they are kept packed at the front.
  */
+const box3 = new THREE.Box3();
 export class Crowd {
 	readonly mesh: THREE.InstancedMesh;
 	readonly kind: THREE.InstancedBufferAttribute;
@@ -975,9 +976,64 @@ export class Crowd {
 		this.share = k;
 		this.fit();
 	}
-	private fit() {
+	fit() {
 		this.mesh.count = Math.ceil(this.standing * this.share);
 		this.mesh.visible = this.standing > 0;
+	}
+	/**
+	 * The costly ones, of which a few stand far apart: only those that can be
+	 * seen are drawn. They are put first in the row, and the row is drawn that
+	 * far.
+	 */
+	cull(f: THREE.Frustum, away: ((p: THREE.Vector3) => boolean) | null = null) {
+		if (this.standing < 1) {
+			return;
+		}
+		const g = this.geometry;
+		if (!g.boundingBox) {
+			g.computeBoundingBox();
+		}
+		const b = g.boundingBox as THREE.Box3;
+		const M = this.mesh.instanceMatrix.array as Float32Array;
+		let n = 0;
+		for (let i = 0; i < this.standing; i++) {
+			this.m.fromArray(M, i * 16);
+			box3.copy(b).applyMatrix4(this.m).expandByScalar(3);
+			if (
+				!f.intersectsBox(box3) ||
+				(away && away(tmp.setFromMatrixPosition(this.m)))
+			) {
+				continue;
+			}
+			if (i !== n) {
+				const K = this.kind.array as Float32Array;
+				const G = this.gone.array as Float32Array;
+				for (let q = 0; q < 16; q++) {
+					const t = M[i * 16 + q];
+					M[i * 16 + q] = M[n * 16 + q];
+					M[n * 16 + q] = t;
+				}
+				for (let q = 0; q < 4; q++) {
+					const t = K[i * 4 + q];
+					K[i * 4 + q] = K[n * 4 + q];
+					K[n * 4 + q] = t;
+				}
+				const t = G[i];
+				G[i] = G[n];
+				G[n] = t;
+				const a = this.owner[i];
+				const c = this.owner[n];
+				this.owner[i] = c;
+				this.owner[n] = a;
+				this.seat[a] = n;
+				this.seat[c] = i;
+				this.mark(i);
+				this.mark(n);
+			}
+			n++;
+		}
+		this.mesh.count = n;
+		this.mesh.visible = n > 0;
 	}
 	hide(slot: number) {
 		const i = this.seat[slot];

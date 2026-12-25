@@ -75,6 +75,7 @@ export function dots(src: Posed, gap: number) {
 export function gathered(
 	src: Posed,
 	least: number,
+	bare: readonly string[] = [],
 ): { P: Float64Array; T: Int32Array } {
 	const ix = src.few;
 	const S = src.pos;
@@ -107,8 +108,12 @@ export function gathered(
 		id[v] = i;
 		return i;
 	};
+	const not = new Set(bare.map((n) => src.bone(n)));
 	for (let t = 0; t < ix.length; t += 3) {
-		if (src.kind[ix[t]] % 10 === K.hair) {
+		if (
+			src.kind[ix[t]] % 10 === K.hair ||
+			(not.size && not.has(src.main(ix[t])))
+		) {
 			continue;
 		}
 		const a = of(ix[t]);

@@ -10,6 +10,11 @@ import { thinned } from "./thin";
 export type P3 = readonly [number, number, number];
 /** What a surface is made of, told to `heavy.ts`. */
 export const M = {
+	/**
+	 * Water that stands up. `grow` y is how white it breaks, z how much light
+	 * lies behind it.
+	 */
+	flood: 60,
 	concrete: 0,
 	iron: 1,
 	lacquer: 2,

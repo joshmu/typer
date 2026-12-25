@@ -85,6 +85,12 @@ class Pool implements Lamps {
 		return top;
 	}
 }
+/**
+ * What the lamp itself writes: where the light behind somebody stands, its
+ * colour and its shape.
+ */
+const OWN = [0, 3, 6, 9, 10, 11, 13, 15];
+const SAVED = new Float32Array(OWN.length * 4);
 const V = new THREE.Vector3();
 const C = new THREE.Color();
 export class Flavours {
@@ -202,6 +208,9 @@ export class Flavours {
 	}
 	camera(shot: Shot): Shot {
 		const f = this.now;
+		if (this.s.lamp.staging.on) {
+			return shot;
+		}
 		return f.camera && shot.id !== this.s.now?.move
 			? f.camera(shot, this.w, this.view[f.id] ?? 0)
 			: shot;
@@ -286,8 +295,43 @@ export class Flavours {
 				f.said?.(w);
 			}
 		}
+		const { staging } = s.lamp;
+		OWN.forEach((i, j) => {
+			for (let q = 0; q < 4; q++) {
+				SAVED[j * 4 + q] = AIR_DATA[i * 4 + q];
+			}
+		});
 		Object.assign(this.a, REST);
 		f.frame(w, this.a, dt);
+		{
+			const b = w.bankAt as World["bankAt"];
+			if (b) {
+				AIR[0].set(b.at.x, b.at.y, b.at.z, b.size);
+				AIR_DATA[14] = b.behind;
+				AIR_DATA[15] = 2.2 + 0.35 * b.size;
+				w.bankAt = null;
+			}
+			/*
+			 * whoever has the picture has the light behind him, whatever the place
+			 * would do with it
+			 */
+			const { k } = staging;
+			if (k) {
+				OWN.forEach((i, j) => {
+					for (let q = 0; q < 4; q++) {
+						const o = i * 4 + q;
+						AIR_DATA[o] = lerp(AIR_DATA[o], SAVED[j * 4 + q], k);
+					}
+				});
+			}
+			staging.mood(this.a, f.id);
+			if (k > 0.5) {
+				w.shade = null;
+				w.shadeLamp = false;
+			}
+			const big = staging.write(`${o.axis}${o.dir}`, o.live, f.id, w.floor, dt);
+			AIR_DATA[3] *= big;
+		}
 		const m = this.a;
 		const dip = this.k < 1 ? Math.abs(this.k * 2 - 1) : 1;
 		if (this.k < 1) {
@@ -335,15 +379,6 @@ export class Flavours {
 		const fog = this.s.scene.fog as THREE.Fog;
 		fog.near *= m.near;
 		fog.far = Math.max(fog.near + 4, fog.far * m.far);
-		if (w.bankAt) {
-			const b = w.bankAt;
-			D[0] = b.at.x;
-			D[1] = b.at.y;
-			D[2] = b.at.z;
-			D[3] = b.size;
-			D[14] = b.behind;
-			D[15] = 2.2 + 0.35 * b.size;
-		}
 		at(0, 3, m.big);
 		at(6, 3, m.bank);
 		at(18, 1, m.took);

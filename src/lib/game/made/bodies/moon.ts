@@ -64,6 +64,20 @@ export const MOON: Nature = {
 	kg: 210000,
 	plates: 420,
 	folds: 420,
+	/*
+	 * it has only just stopped: what it broke through on the way has frozen
+	 * behind it, like the tail of a comet
+	 */
+	ice: {
+		bare: true,
+		wind: [1.0, 0.42, -0.12],
+		gap: 0.082,
+		long: [0.1, 0.86],
+		from: (x, y, _z, nx, ny) =>
+			nx * 0.9 + ny * 0.42 > 0.62 && x > -0.4 && y > 1.2,
+		mound: 0.45,
+		drops: 0.7,
+	},
 	grain: 44,
 	chains: [
 		{ name: "halves", joints: ["top", "bot"], stiff: 46, damp: 0.42 },

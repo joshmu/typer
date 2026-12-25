@@ -61,6 +61,13 @@ function nextSeven(s: Stage): THREE.Vector3[] {
 	}
 	return out;
 }
+/** Height, side and lens, one after the other. */
+const VARY: readonly [number, number, number][] = [
+	[0, 0, 0],
+	[0.24, 0.1, 4],
+	[-0.05, -0.3, 12],
+	[0.1, 0.3, 8],
+];
 export class Shots {
 	/** The size of the window, and whether to hold back from big turns. */
 	constructor(private s: Stage) {}
@@ -242,6 +249,7 @@ export class Shots {
 	/** Held back, the lens never changes, so nothing rushes. */
 	next(): Shot {
 		const s = this.s.lamp.flavours.camera(this.shot());
+		this.vary(s);
 		s.elev += placeOf(this.s.view.place).look;
 		const t = this.s.now;
 		const own = t && s.id === t.move;
@@ -270,6 +278,40 @@ export class Shots {
 		return this.calm && s.fov < 60
 			? { ...s, fov: 34, lenses: [34], blend: s.blend * 1.5 }
 			: s;
+	}
+	/**
+	 * No place is looked at from one spot for long: how near, how high and from
+	 * which side changes every dozen seconds, and he is never against the edge of
+	 * the picture.
+	 */
+	private vary(s: Shot) {
+		if (this.s.over) {
+			return;
+		}
+		s.safe = [Math.max(s.safe[0], -0.78), s.safe[1], s.safe[2], s.safe[3]];
+		if (
+			this.calm ||
+			this.s.now ||
+			this.s.lamp.staging.on ||
+			/fork|reveal|mount|round|arrive|enter/.test(s.id)
+		) {
+			return;
+		}
+		const n = Math.floor((this.s.sinceHere + 3) / 13) % 4;
+		const k = s.id === "lanes" ? 0.55 : 1;
+		const v = VARY[n];
+		s.elev +=
+			v[0] *
+			k *
+			(/circus|library|field|mirror/.test(this.s.view.place) || v[0] < 0
+				? 1
+				: 0.1);
+		/* where the ground is dark there is nothing to see from high up */
+		s.yaw += v[1] * k;
+		s.fov += v[2] * k;
+		if (s.lenses) {
+			s.lenses = s.lenses.map((x) => x + v[2] * k);
+		}
 	}
 	private shot(): Shot {
 		const s = this.s;
@@ -382,13 +424,13 @@ export class Shots {
 				elev: 0.02,
 				fov: 50,
 				lenses: [50],
-				points: [me, s.roadAt(at + 5), s.roadAt(at - 16)],
-				safe: [-0.8, 0.7, -0.92, -0.18],
+				points: [me, s.roadAt(at + 3), s.roadAt(at - 9)],
+				safe: [-0.8, 0.7, -0.96, -0.1],
 				read: [],
 				px: 10,
-				near: 14,
-				lead: -0.2,
-				low: -0.66,
+				near: 12,
+				lead: -0.1,
+				low: -0.36,
 				keep: 1,
 				blend: 2.2,
 			};
@@ -460,26 +502,48 @@ export class Shots {
 			const flat = ln.st.flatly;
 			const top = Math.max(...ln.st.lanes.lanes.map((_, i) => ln.st.up(i)));
 			const hunted = lead < 16 && ln.near !== true ? this.end() : [];
+			const g0 = ln.st.giant;
+			const big: THREE.Vector3[] = [];
+			if (g0 && g0.until === 0) {
+				const p = g0.g.getWorldPosition(new THREE.Vector3());
+				if (Math.abs(p.x - me.x) < 34) {
+					for (const [a, b] of [
+						[-0.4, 0.98],
+						[0.4, 0.98],
+					]) {
+						big.push(
+							p
+								.clone()
+								.addScaledVector(
+									new THREE.Vector3(Math.cos(ahead), 0, -Math.sin(ahead)),
+									a * g0.loom,
+								)
+								.setY(p.y + b * g0.loom),
+						);
+					}
+				}
+			}
 			return {
 				...base,
 				id: "lanes",
 				yaw: ahead + (hunted.length ? 0.16 : -0.12),
-				elev: flat ? 0.22 : 0.06,
-				fov: 38,
-				lenses: [38],
+				elev: big.length ? (flat ? 0.12 : 0.03) : flat ? 0.22 : 0.06,
+				fov: big.length ? 48 : 38,
+				lenses: [big.length ? 48 : 38],
 				points: [
 					...pts,
 					...w,
+					...big,
 					s.roadAt(at + 9, s.laneUp + 0.3),
-					s.roadAt(at + 1.5, top + 2.0),
+					...(big.length ? [] : [s.roadAt(at + 1.5, top + 2.0)]),
 					...hunted,
 				],
 				read: ln.near ? [...next, ...w] : next,
 				keep: pts.length + (ln.near ? w.length + 2 : 0),
-				px: px(24),
-				lead: hunted.length ? -0.1 : -0.55,
-				low: -0.2,
-				safe: [-0.92, 0.93, -0.84, 0.86],
+				px: px(big.length ? 22 : 24),
+				lead: hunted.length ? -0.1 : -0.58,
+				low: -0.5,
+				safe: [-0.92, 0.93, -0.84, 0.9],
 				blend: hunted.length ? 0.9 : 0.6,
 			};
 		}

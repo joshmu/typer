@@ -43,6 +43,10 @@ interface Net {
 	open?: number | ((u: number, v: number, p: THREE.Vector3) => number);
 	/** Which way hair, grain and scratches run: along `u` unless it says `v`. */
 	grain?: "u" | "v";
+	/** Or always the same way. */
+	flow?: THREE.Vector3;
+	/** What the paint is told besides, `grow` y and z. */
+	grow?: (u: number, v: number) => [number, number];
 	/** Leave this face out. */
 	skip?: (u: number, v: number) => boolean;
 	/** Turned the other way: an inside. */
@@ -93,8 +97,10 @@ export function net(
 			const c = typeof o.hue === "number" ? hex(o.hue) : o.hue(u, v, p, n);
 			const w =
 				typeof o.hold === "string" ? ([[o.hold, 1]] as Held) : o.hold(u, v, p);
-			const f =
-				o.grain === "v"
+			const g = o.grow?.(u, v) ?? [0, 0];
+			const f = o.flow
+				? o.flow.clone()
+				: o.grain === "v"
 					? V().subVectors(r, l).normalize()
 					: a.clone().normalize();
 			row.push(
@@ -106,6 +112,8 @@ export function net(
 					typeof o.open === "function" ? o.open(u, v, p) : (o.open ?? 1),
 					f,
 					w.map(([k, x]) => [s.bone(k), x] as [number, number]),
+					g[0],
+					g[1],
 				),
 			);
 		}

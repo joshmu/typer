@@ -642,7 +642,7 @@ export class Slime extends Giant {
 		// ---- it wobbles: one spring for how flat it is, fed by everything that
 		// happens to it
 		const to =
-			0.86 * (1 - wake) +
+			0.46 * (1 - wake) +
 			0.55 * wet +
 			0.35 * hungry +
 			0.1 * kind +

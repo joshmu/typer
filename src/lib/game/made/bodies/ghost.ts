@@ -67,7 +67,7 @@ const J: Joint[] = [
 		[0, 1, 2].map(
 			(j): Joint => ({
 				name: `rag${i}${j}`,
-				at: [0.02 + 0.02 * i, 0.5 - j * 0.3, -0.4 + i * 0.4],
+				at: [0.02 + 0.02 * i, 0.5 - j * 0.55, -0.4 + i * 0.4],
 				up: j ? `rag${i}${j - 1}` : "door",
 			}),
 		),
@@ -411,16 +411,14 @@ function model(q: number): THREE.BufferGeometry {
 				for (let j = 0; j < 2; j++) {
 					const u = (L / 3) * (i + 0.5);
 					const y = b + 1.16 + j * 0.64;
-					const hole =
-						(i === 2 && j === 1) ||
-						(i === 0 && j === 0) ||
-						(i === 1 && j === 1);
+					const hole = j === 1 || i === 0;
+					/* put out for good: the evening shows through them */
 					const S = fine ? 4 : 2;
 					const sz = 0.165;
 					const sy = 0.285;
 					for (let a = 0; a < S; a++) {
 						for (let c = 0; c < S; c++) {
-							if (hole && (a + c * 2) % 7 < 5) {
+							if (hole) {
 								continue;
 							}
 							const p = (A: number, C: number) =>
@@ -452,7 +450,7 @@ function model(q: number): THREE.BufferGeometry {
 						}
 					}
 					if (hole) {
-						for (let e = 0; e < (fine ? 5 : 2); e++) {
+						for (let e = 0; e < (fine ? 2 : 1); e++) {
 							s.as(K.body)
 								.of(M.paper, PAGE)
 								.face(
@@ -785,7 +783,7 @@ function model(q: number): THREE.BufferGeometry {
 		for (let i = 0; i < 3; i++) {
 			for (const e of fine ? [0, 1] : [0]) {
 				const z = -0.4 + i * 0.4 + e * 0.14;
-				const L = 0.62 + 0.42 * ((i * 0.7 + e * 0.4) % 1) + 0.15;
+				const L = 1.25 + 0.85 * ((i * 0.7 + e * 0.4) % 1);
 				strip(
 					s,
 					chain(s, [`rag${i}0`, `rag${i}1`, `rag${i}2`], 0.9),
@@ -794,7 +792,7 @@ function model(q: number): THREE.BufferGeometry {
 						V(0.06 + e * 0.05, 0.5 - L * 0.5, z + 0.03),
 						V(0.08, 0.5 - L, z - 0.02),
 					],
-					(t) => 0.3 * (1 - 0.72 * t ** 1.2),
+					(t) => 0.34 * (1 - 0.88 * t ** 1.1),
 					V(0.15, 0, 1),
 					n(7, 3),
 					{
@@ -855,11 +853,14 @@ export class Ghost extends Spirit {
 		if (pass > 0.01 && this.him.y < 9) {
 			this.step = this.him.y - 1.05 / this.k - Y0;
 		}
+		const air =
+			live * (1 - Math.max(hungry, iron, wet, this.passing ? 0.6 : 0));
 		const lift = mix(
 			0.34 +
+				0.72 * air +
 				bob +
-				0.34 * huge +
-				0.24 * loud +
+				0.1 * huge +
+				0.1 * loud +
 				0.12 * cry -
 				0.5 * deep -
 				0.42 * hungry -
@@ -958,20 +959,20 @@ export class Ghost extends Spirit {
 		// ---- the hands. One is on the ground and one is out for something
 		const S = {
 			R: [
-				-1.75 - 0.15 * hungry + 0.15 * huge + 0.2 * loud,
-				0.16 + 1.6 * loud + 0.5 * kind + 0.4 * cry + 1.0 * burn,
-				0.95 + 0.35 * loud - 0.3 * hungry,
+				-1.85 - 0.15 * hungry + 0.35 * huge - 0.1 * loud,
+				2.25 - 2.09 * hungry - 0.2 * loud - 1.4 * kind + 0.3 * cry - 2.0 * huge,
+				1.05 + 0.35 * loud - 0.3 * hungry,
 			],
 			L: [
-				-0.92 - 1.05 * hungry - 0.75 * kind - 0.45 * loud,
-				2.62 -
-					2.3 * hungry -
-					1.35 * kind +
-					0.75 * loud +
+				-1.55 - 0.45 * hungry - 0.12 * kind + 0.25 * loud,
+				3.35 -
+					3.03 * hungry -
+					2.08 * kind +
+					0.95 * loud +
 					0.2 * cry -
-					2.3 * huge +
-					0.4 * burn,
-				-0.86 + 0.35 * hungry + 0.55 * kind - 0.25 * loud - 0.5 * huge,
+					3.0 * huge +
+					0.3 * burn,
+				-1.15 + 0.35 * hungry + 0.55 * kind - 0.25 * loud - 0.5 * huge,
 			],
 		};
 		for (const [n, k] of SIDES) {
@@ -1008,13 +1009,18 @@ export class Ghost extends Spirit {
 			this.hand[n].go(x, y, z, dt * slow);
 			this.flip[n] = clamp(Math.max(n === "L" ? 0.9 * kind : 0, 0));
 			const claw =
-				0.3 + 0.3 * hungry - 0.2 * loud + 0.25 * deep + 0.3 * cry - 0.12 * kind;
+				0.16 +
+				0.44 * hungry -
+				0.2 * loud +
+				0.25 * deep +
+				0.3 * cry -
+				0.12 * kind;
 			FI.forEach((_, i) => {
 				const wave = 0.1 * Math.sin(t * 1.9 + i * 0.8 + k) * live;
 				this.turn(
 					`f${n}${i}`,
 					0,
-					0.16 * loud * (1.5 - i) * k,
+					(0.2 + 0.1 * loud) * (1.5 - i) * k,
 					claw * (i === 4 ? 0.5 : 1) - 0.25 + wave,
 				);
 				p.r(`g${n}${i}`, 0, 0, claw * 1.5 + wave);
@@ -1029,7 +1035,8 @@ export class Ghost extends Spirit {
 					0.1 * Math.sin(t * 1.7 + i * 1.3 - j * 0.9) -
 						0.12 * hungry -
 						0.16 * loud +
-						0.4 * huge * 0.2,
+						0.4 * huge * 0.2 +
+						[0.3, 0.42, 0.55][j] * (0.75 + 0.25 * i) * air,
 				);
 			}
 		}
@@ -1054,11 +1061,20 @@ export class Ghost extends Spirit {
 			POLE.set(-0.3, 1, (k > 0 ? 1.5 : 0.55) * k).normalize();
 			p.b(`wr${n}`).scale.setScalar(1.28);
 			p.reach(`sh${n}`, `el${n}`, `wr${n}`, T.set(h.x, h.y, h.z), POLE, 1.12);
+			const up = smooth(2.8, 3.7, h.y);
+			/* held up, it is held open: you should be able to count the fingers */
 			p.r(
 				`wr${n}`,
-				(n === "L" ? 1 : 0) * Math.PI * this.flip[n],
+				(n === "L" ? 1 : 0) * Math.PI * this.flip[n] + 1.25 * up * k,
 				0,
-				h.y < 0.4 ? 0.25 : 0.1,
+				(h.y < 0.4 ? 0.25 : 0.1) - 0.75 * up,
+			);
+			/* and hangs from the wrist when it only floats there */
+			p.r(
+				`wr${n}`,
+				0,
+				0,
+				0.75 * smooth(1.4, 2.0, h.y) * (1 - smooth(2.6, 3.2, h.y)),
 			);
 		}
 	}

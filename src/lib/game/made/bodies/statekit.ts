@@ -444,6 +444,7 @@ const done = (s: Sculpt): Kit => ({
 	parts: s.parts,
 	tris: s.tris,
 });
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const side = (d: THREE.Vector3) => {
 	const a = V(Math.abs(d.y) > 0.9 ? 1 : 0, Math.abs(d.y) > 0.9 ? 0 : 1, 0)
 		.cross(d)
@@ -459,6 +460,7 @@ const side = (d: THREE.Vector3) => {
  */
 export function iceKit(src: Posed): Kit {
 	const { H, rnd, box, nature } = src;
+	const way = nature.ice ?? {};
 	const s = src.sculpt();
 	const h = H / (src.small ? 13 : 17);
 	const pad = 3;
@@ -469,7 +471,7 @@ export function iceKit(src: Posed): Kit {
 	const f = new Float32Array(nx * ny * nz).fill(9);
 	const at = (i: number, j: number, k: number) => i + nx * (j + ny * k);
 	const thick = h * 0.8;
-	const D = dots(src, h * 0.8);
+	const D = way.bare ? [] : dots(src, h * 0.8);
 	for (let v = 0; v < D.length; v += 3) {
 		const x = (D[v] - lo.x) / h;
 		const y = (D[v + 1] - lo.y) / h;
@@ -501,11 +503,16 @@ export function iceKit(src: Posed): Kit {
 	const mounds = feet.map((p) => ({
 		x: p.x + 0.02 * H,
 		z: p.z,
-		r: H * (0.17 + rnd() * 0.05),
-		y: H * (0.26 + rnd() * 0.12),
+		r: H * (0.17 + rnd() * 0.05) * (way.mound ?? 1),
+		y: H * (0.26 + rnd() * 0.12) * (way.mound ?? 1),
 	}));
 	const cx = feet.reduce((a, p) => a + p.x, 0) / feet.length;
-	mounds.push({ x: cx, z: 0, r: src.L * 0.36, y: H * 0.13 });
+	mounds.push({
+		x: cx,
+		z: 0,
+		r: src.L * 0.36 * (way.mound ?? 1),
+		y: H * 0.13 * (way.mound ?? 1),
+	});
 	const peak = Math.max(...mounds.map((m) => m.y)) + h * 6;
 	for (let k = 0; k < nz; k++) {
 		for (let j = 0; j < ny; j++) {
@@ -719,17 +726,21 @@ export function iceKit(src: Posed): Kit {
 			pen.face([B[i], B[j], tip], o, { t: [tb, tb, 1] });
 		}
 	};
-	const wind = V(0.95, 0.3, -0.1);
+	const wind = way.wind ? V(...way.wind) : V(0.95, 0.3, -0.1);
+	const [short, far] = way.long ?? [0.1, 0.44];
+	const from = way.from;
 	const top = src.spread(
-		H * 0.105,
-		(p, n) => n.y > 0.15 && p.y > H * 0.3,
-		(p) => -p.y - 0.1 * p.x,
+		H * (way.gap ?? 0.105),
+		(p, n) =>
+			from ? from(p.x, p.y, p.z, n.x, n.y, n.z) : n.y > 0.15 && p.y > H * 0.3,
+		from ? (p) => -p.dot(wind) : (p) => -p.y - 0.1 * p.x,
 	);
 	top.forEach((i, k) => {
 		const p = src.at(i);
 		const n = src.out(i);
 		const big = k % 3 === 0;
-		const long = H * (big ? 0.24 + rnd() * 0.2 : 0.1 + rnd() * 0.1);
+		const long =
+			H * (big ? mix(short, far, 0.42 + rnd() * 0.58) : short * (1 + rnd()));
 		s.part("spike", src.name(src.main(i)), 300, () =>
 			spike(
 				p.clone().addScaledVector(n, thick * 0.5),
@@ -745,7 +756,7 @@ export function iceKit(src: Posed): Kit {
 		);
 	});
 	for (const i of src.spread(
-		H * 0.085,
+		(H * 0.085) / (way.drops ?? 1),
 		(p, n) => n.y < -0.35 && p.y > H * 0.3,
 	)) {
 		const p = src.at(i);
@@ -786,10 +797,10 @@ export function iceKit(src: Posed): Kit {
 
 // ---- iron and paper: both from the same body in few flat faces
 const known = new WeakMap<Posed, ReturnType<typeof gathered>>();
-const skinOf = (src: Posed, least: number) => {
+const skinOf = (src: Posed, least: number, bare?: readonly string[]) => {
 	let m = known.get(src);
 	if (!m) {
-		known.set(src, (m = gathered(src, least)));
+		known.set(src, (m = gathered(src, least, bare)));
 	}
 	return m;
 };
@@ -809,7 +820,7 @@ export function ironKit(src: Posed): Kit {
 	const { H, rnd, nature } = src;
 	const s = src.sculpt();
 	const m = fewer(
-		skinOf(src, Math.max(H, src.L * 0.5) * 0.17),
+		skinOf(src, Math.max(H, src.L * 0.5) * 0.17, nature.bare),
 		nature.plates ?? 340,
 	);
 	{

@@ -48,10 +48,10 @@ const harbour: Flavour = {
 				(calm ? 0 : 0.55 * flash(t, AGAIN, 0.22, calm))
 			: 0;
 		const strike = f + far;
-		m.sun = lerp(0.42, 0.1, out) + 3.2 * strike;
-		m.fill = lerp(0.62, 0.3, out) + 2.4 * strike;
-		m.mist = lerp(0.72, 0.34, out) + 1.35 * strike;
-		m.sky = lerp(0.74, 0.22, out) + 1.7 * strike;
+		m.sun = lerp(0.85, 0.45, out) + 3.2 * strike;
+		m.fill = lerp(1.05, 0.62, out) + 2.4 * strike;
+		m.mist = lerp(1.0, 0.7, out) + 1.35 * strike;
+		m.sky = lerp(1.0, 0.6, out) + 1.7 * strike;
 		m.body = 0.5;
 		m.took = 0;
 		m.low = lerp(0.35, 0, out);

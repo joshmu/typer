@@ -1293,7 +1293,9 @@ export class Mech extends Giant {
 		const grab = hungry * (0.5 + 0.5 * Math.sin(t * 1.3));
 		this.hail = kind;
 		const arm =
-			-0.3 * (1 - Math.max(up, sleep)) -
+			-1.4 *
+				(1 - Math.max(up, sleep, hungry, kind, burn, iron, wet * 0.6)) *
+				(1 - 0.6 * loud) -
 			0.06 * sway -
 			2.6 * up -
 			0.45 * grab -
@@ -1352,7 +1354,8 @@ export class Mech extends Giant {
 		const kn = this.kneel;
 		const w = this.wear ? this.wear.w : null;
 		const wide = w
-			? 0.34 * clamp(w.hungry) +
+			? 0.16 +
+				0.3 * clamp(w.hungry) +
 				0.14 * clamp(w.loud) +
 				0.24 * clamp(w.huge) +
 				0.28 * clamp(w.iron)

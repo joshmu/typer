@@ -8,10 +8,14 @@
  */
 import * as THREE from "three";
 import { AIR_DATA } from "../../road/light";
+import type { Thing } from "../stage";
 import { clamp, ease, type Flavour, lerp } from "./types";
 
 /** Lime burning in gas: pale, and a little green against so much red. */
-const alone = { k: 0, r: 4.4, at: new THREE.Vector3() };
+
+/** Fire on smoke. */
+const EMBER = [0.6, 0.23, 0.09];
+const lime = { at: -99, big: false };
 const LIME = [0.93, 0.91, 0.74] as const;
 
 const V = new THREE.Vector3();
@@ -96,62 +100,88 @@ const circus: Flavour = {
 		void V;
 		void clamp;
 		/*
-		 * the limelight: one hard round of it from the high seats, laid on the
-		 * smoke behind whoever this is about. It is the brightest thing there is
-		 * here and the only pale one, so whoever stands before it is a clean black
-		 * shape. A word gives it its colour at the rim, never in the middle
+		 * what is behind whoever this is about is only the smoke of the pit, lit
+		 * from under: low, torn and warm, so that they stand dark against it, and a
+		 * pale edge of light picks them out
 		 */
 		const D = AIR_DATA;
-		const tint = on ? 0.34 * catches : 0;
+		const big = w.stage.strips.find(
+			(x) => x.giant && x.giant.until === 0,
+		)?.giant;
+		const c0 = on ? [q.hue.r, q.hue.g, q.hue.b] : EMBER;
+		const kk = on ? catches : 1;
 		for (let i = 0; i < 3; i++) {
-			const pale = LIME[i];
-			const own = i === 0 ? q.hue.r : i === 1 ? q.hue.g : q.hue.b;
-			D[24 + i] = lerp(pale, own, tint);
-			D[36 + i] = lerp(1, pale, 0.62);
+			const v = lerp(EMBER[i], c0[i] * 0.8, kk);
+			D[24 + i] = v;
+			D[36 + i] = Math.min(1, v * 1.22 + 0.04);
+			D[52 + i] = LIME[i];
 		}
-		D[27] = 0.96 * (on && !calm ? (t < 0.2 ? 0.2 : ease(0.2, 0.26, t)) : 1);
-		D[40] = 1;
-		D[41] = 0.02;
+		D[55] = 1.7;
+		D[1] -= D[3] * 0.42;
+		D[3] = Math.max(D[3], 5) * 1.1;
+		D[27] = 0.8 * (on ? 0.4 + 0.6 * catches : 0.85);
+		D[40] = 2.5;
+		D[41] = 0.62;
 		D[42] = 0;
 		D[43] = 0;
-		D[60] = 0;
+		D[60] = 0.25;
+		D[61] = 0;
 		m.bank = 1;
-		D[3] = Math.max(D[3] * 1.15, 6.5);
-		{
-			/* and when there is nobody to show, it finds him */
-			const big = w.stage.strips.find(
-				(x) => x.giant && x.giant.until === 0,
-			)?.giant;
-			const none =
-				!!big || !(w.stage.lamp as unknown as { matter(): unknown }).matter();
-			if (big) {
-				big.g.getWorldPosition(V);
-			}
-			alone.k += ((none ? 1 : 0) - alone.k) * (1 - Math.exp(-dt * 1.6));
-			const k = ease(0, 1, alone.k);
-			if (k > 0.002) {
-				const p = (w.stage as unknown as { hero: THREE.Object3D }).hero
-					.position;
-				const h = big ? big.loom : 0;
-				if (!big) {
-					V.set(p.x + w.n.x * 2.2, p.y + 1.5, p.z + w.n.z * 2.2);
-				} else {
-					V.y += h * 0.55;
-				}
-				if (alone.at.distanceToSquared(V) > 900 || alone.k < 0.05) {
-					alone.at.copy(V);
-					alone.r = big ? h * 0.7 : 4.4;
-				}
-				const e = 1 - Math.exp(-dt * 3);
-				alone.at.lerp(V, e);
-				alone.r += ((big ? Math.min(11, h * 0.7) : 4.4) - alone.r) * e;
-				D[0] = lerp(D[0], alone.at.x, k);
-				D[1] = lerp(D[1], alone.at.y, k);
-				D[2] = lerp(D[2], alone.at.z, k);
-				D[3] = lerp(D[3], alone.r, k);
-				D[14] = lerp(D[14], big ? 4 : 1.4, k);
-			}
+		/*
+		 * the limelight. Hardly ever: when a word has just made somebody huge into
+		 * something else, or when somebody huge stands across the lanes, and then
+		 * not again for a long while. One hard round from the high seats, and it
+		 * goes out
+		 */
+		const who = w.word.of as Thing | "end" | null;
+		const now_ =
+			!!big ||
+			(on &&
+				q.fresh &&
+				t > 0.2 &&
+				t < 0.6 &&
+				!!who &&
+				who !== "end" &&
+				who.h > 4);
+		if (now_ && c - lime.at > 34) {
+			lime.at = c;
+			lime.big = !!big;
 		}
+		if (c < lime.at) {
+			lime.at = -99;
+		}
+		const since = c - lime.at;
+		const l = calm
+			? ease(0, 1.2, since) * (1 - ease(3.4, 5.2, since))
+			: ease(0, 0.1, since) * (1 - ease(4.2, 5.0, since));
+		if (l > 0.002) {
+			if (big && lime.big) {
+				big.g.getWorldPosition(V);
+				D[0] = V.x;
+				D[1] = V.y + big.loom * 0.62;
+				D[2] = V.z;
+				D[3] = Math.min(11, big.loom * 0.62);
+				D[14] = 5;
+			} else if (who && who !== "end") {
+				D[1] = who.y + who.h * 0.58;
+				D[3] = Math.min(10.5, Math.max(4.5, who.h * 0.72));
+			}
+			for (let i = 0; i < 3; i++) {
+				D[24 + i] = lerp(D[24 + i], LIME[i], l);
+			}
+			D[27] = lerp(D[27], 0.98, l);
+			D[40] = lerp(D[40], 1, l);
+			D[41] = lerp(D[41], 0, l);
+			D[61] = l;
+			D[60] *= 1 - l;
+		}
+		/*
+		 * and the place itself is hauled about behind him like the flats of a
+		 * stage: the mouth; the pit, open to a cold night; the stands, close
+		 */
+		w.stage.country.set(
+			calm ? 0 : Math.floor(Math.max(0, w.stage.sinceHere - 9) / 13.5) % 3,
+		);
 	},
 	camera(s, _w, view) {
 		if (s.id === "lost" || s.id === "won") {

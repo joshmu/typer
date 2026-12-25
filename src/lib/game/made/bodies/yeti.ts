@@ -668,12 +668,26 @@ function model(): THREE.BufferGeometry {
 type Arm = readonly number[];
 const A: Record<string, Arm> = {
 	rest: [
-		-1.62, 0.17, 0.98, 0, 0.12, 0.04, 0.24, 0.12, -1.1, 0.17, 1.62, 0, 0.05,
-		0.02, 0.2, 0.1,
+		-2.2, 0.98, 1.75, 0.35, 0.15, -0.1, 0.34, 0.8, -1.15, 0.17, 2.05, 0, 0.05,
+		0.02, 0.1, 0.22,
 	],
 	sleep: [
-		-0.62, 0.17, 0.62, 0, 0.7, 0.05, 0.4, 0, -0.8, 0.3, 0.42, 0, 0.8, 0.05, 0.4,
+		-2.1,
+		0.17,
+		1.15,
+		Math.PI,
+		0.15,
 		0,
+		0.3,
+		0.2,
+		-1.75,
+		0.17,
+		1.75,
+		0,
+		-0.1,
+		0.02,
+		0.12,
+		0.25,
 	],
 	loud: [
 		-0.2, 3.05, 2.05, 0.6, 0.1, -1.0, -0.1, 0.35, -0.35, 3.25, 1.7, 0.6, 0.1,
@@ -684,9 +698,9 @@ const A: Record<string, Arm> = {
 		0.03, 0.3, 0.15,
 	],
 	kind: [
-		-1.55,
-		0.7,
-		0.84,
+		-1.7,
+		1.02,
+		0.9,
 		Math.PI,
 		0.05,
 		-0.04,
@@ -714,8 +728,8 @@ const A: Record<string, Arm> = {
 		0.4, 0.2,
 	],
 	wet: [
-		-0.86, 0.17, 1.1, 0, 0.3, 0.05, 0.1, 0.12, -0.76, 0.17, 1.14, 0, 0.35, 0.05,
-		0.1, 0.12,
+		-1.15, 3.4, 1.0, 0, 0.3, -0.1, 0.1, 0.3, -1.45, 0.17, 1.8, 0, 0.05, 0.02,
+		0.1, 0.25,
 	],
 };
 const T = V();
@@ -749,10 +763,10 @@ export class Yeti extends Giant {
 			? {
 					z: 1.42,
 					up: [
-						[-3.3, 0],
-						[-2.25, 0.62],
-						[-1.35, 0.66],
-						[0.5, 0],
+						[-3.5, 0],
+						[-2.4, 0.94],
+						[-1.5, 0.98],
+						[0.6, 0],
 					],
 					done: 0.4,
 				}
@@ -816,9 +830,17 @@ export class Yeti extends Giant {
 		to.forEach((v, i) => {
 			this.a[i] += (v - this.a[i]) * e;
 		});
-		const up = Math.max(loud, 0.6 * burn, 0.35 * ice, 0.22 * huge) * (1 - kind);
+		const up =
+			Math.max(
+				loud,
+				0.6 * burn,
+				0.35 * ice,
+				0.4 * huge,
+				0.45 * (1 - deep) * (1 - hungry) * (1 - wet),
+			) *
+			(1 - kind);
 		this.stand += (up - this.stand) * e;
-		this.sit += (Math.max(deep, 0.35 * kind, 0.45 * wet) - this.sit) * e;
+		this.sit += (Math.max(1.35 * deep, 0.35 * kind, 0.1 * wet) - this.sit) * e;
 		p.r("root", 0, 0.5 - 0.18 * huge - 0.12 * hungry, 0);
 		p.m(
 			"hips",
@@ -845,9 +867,18 @@ export class Yeti extends Giant {
 		);
 		const big = 1 + 0.012 * breath;
 		p.b("chest").scale.set(big, big, big);
+		/*
+		 * a mountain, but an animal first: with the summit any higher it is a
+		 * castle on a hill, and its flag flies on that
+		 */
+		p.b("peak").scale.set(1.05, 0.62, 1);
+		p.b("flag").scale.set(0.55, 0.9, 0.55);
+		p.b("serac").scale.set(1, 0.8, 1);
+		p.b("head").scale.setScalar(1.22);
 		if (tiny) {
-			p.b("head").scale.setScalar(1 + 0.22 * tiny);
+			p.b("head").scale.setScalar(1.22 + 0.22 * tiny);
 		}
+		p.m("head", -0.34 * (1 - deep), 0.16 * (1 - deep), 0);
 		const y = this.look.x * (1 - deep);
 		const v = -this.look.y;
 		this.turn(
@@ -884,11 +915,16 @@ export class Yeti extends Giant {
 		);
 		const shake =
 			(loud * Math.sin(t * 21) + 0.4 * cry * Math.sin(t * 27)) * 0.012;
-		this.turn("peak", shake, 0, 0.05 * burn + shake).turn(
-			"serac",
-			-shake * 1.5 - 0.06 * burn - 0.05 * wet,
+		this.turn(
+			"peak",
+			shake + 0.1 * wet,
 			0,
-			0.1 * burn,
+			0.05 * burn + shake - 0.3 * wet,
+		).turn(
+			"serac",
+			-shake * 1.5 - 0.06 * burn - 0.22 * wet,
+			0,
+			0.1 * burn - 0.35 * wet,
 		);
 		this.turn(
 			"flag",

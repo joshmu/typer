@@ -11,16 +11,33 @@ import { clamp, damp, lerp } from "../../util";
 import { type Hover, wash } from "../physics/hover";
 
 /** Over its back, and not through it. In its own measure. */
-const BACK_OF_WHALE: [number, number][] = [
-	[-6.6, 0],
-	[-4.6, 1.6],
-	[-3.0, 2.85],
-	[-1.0, 3.35],
-	[1.6, 3.3],
-	[3.4, 2.8],
-	[5.0, 1.5],
-	[6.6, 0],
-];
+const BACKS: Record<string, { z: number; up: [number, number][] }> = {
+	whale: {
+		z: 0.55,
+		up: [
+			[-6.6, 0],
+			[-4.6, 1.6],
+			[-3.0, 2.85],
+			[-1.0, 3.35],
+			[1.6, 3.3],
+			[3.4, 2.8],
+			[5.0, 1.5],
+			[6.6, 0],
+		],
+	},
+	boar: {
+		z: 0.8,
+		up: [
+			[-4.3, 0],
+			[-3.0, 1.6],
+			[-1.6, 2.75],
+			[0, 3.2],
+			[1.2, 3.05],
+			[2.4, 2.2],
+			[4.2, 0],
+		],
+	},
+};
 /** The rider, against life size. */
 export const BIG = 1.36;
 const ease3 = (x: number) => {
@@ -108,6 +125,16 @@ export const X_HEIGHT = 0.525;
 const FACE_OUT = RIDGE.z + RIDGE.depth / 2 + Math.cos(TILT) * 0.58;
 const FACE_DOWN = Math.sin(TILT) * 0.58;
 interface Let {
+	/**
+	 * Another lane's, and not to be read now: there is road there and nothing on
+	 * it.
+	 */
+	mute?: boolean;
+	/**
+	 * A space inside the clause he is on: the road goes on under it, so that the
+	 * line is one dark band.
+	 */
+	solid?: boolean;
 	id: number;
 	ch: string;
 	s: number;
@@ -425,12 +452,23 @@ export class Stage {
 		if (!("land" in m) && !m.stamp) {
 			return;
 		}
-		m.land = (d) =>
-			this.at.y +
-			(this.lead.y +
-				this.track.at(this.shownS + d * BIG, S3).pos.y -
-				this.track.at(this.shownS, S4).pos.y) /
-				BIG;
+		m.land = (d) => {
+			/*
+			 * told in his own measure, and as high as the way he is going lifts him:
+			 * or he would go down again to the road
+			 */
+			const y = this.hero.position.y;
+			return (
+				y +
+				(this.at.y +
+					this.aloft +
+					this.lead.y +
+					this.track.at(this.shownS + d * BIG, S3).pos.y -
+					this.track.at(this.shownS, S4).pos.y -
+					y) /
+					BIG
+			);
+		};
 		m.spark = (at, v, n, hue) => this.bits.spray(at, v, hue, n, at.y - 0.05);
 		m.stamp = (at, n) => {
 			this.quake(at.x, at.z, 0.3 * n);
@@ -491,7 +529,7 @@ export class Stage {
 		this.crossed.clear();
 		this.pos = this.sinceS = 0;
 		this.laidS = this.laidU = 0;
-		this.clock = 0;
+		this.clock = this.hereAt = 0;
 		this.live = false;
 		this.later = [];
 		this.shownS = 0;
@@ -887,6 +925,10 @@ export class Stage {
 		const mid = a.clone().add(b).multiplyScalar(0.5).lerp(top, 0.42);
 		this.relie();
 		const t = this.bring(who.noun, who.state, at);
+		if (who.noun === "end") {
+			mid.y += 5.0;
+		}
+		/* he goes under it: it hangs over the bend, and not before the words */
 		t.fixed = mid;
 		t.offT = t.off = 0;
 		t.x = mid.x;
@@ -1075,7 +1117,7 @@ export class Stage {
 		const put = (ch: string, w: number, i: number) => {
 			const noun = p.nouns?.some(([x, y]) => i >= x && i < y);
 			const tone: Letter["tone"] = own ? (noun ? "noun" : "road") : "far";
-			const none = ch === " " && air > 0;
+			const none = ch === " " && air > 0 && !own;
 			const l: Let = {
 				id: 0,
 				ch,
@@ -1110,6 +1152,8 @@ export class Stage {
 				bent: true,
 				slide: null,
 				post: 1.15,
+				solid: own && ch === " " && i < cs.length - 1,
+				mute: !own,
 			};
 			l.id = none ? -1 : this.road.add(this.letter(l));
 			b.lets.push(l);
@@ -1160,6 +1204,7 @@ export class Stage {
 			missed: [],
 		};
 		for (const l of now.lets) {
+			this.hushed(l, false);
 			l.piece = p;
 			const noun = p.nouns?.some(([x, y]) => l.i >= x && l.i < y);
 			this.show(l, "ahead", noun ? "noun" : "road");
@@ -1172,6 +1217,15 @@ export class Stage {
 	/**
 	 * The first word of each lane that may be taken where the next clause begins.
 	 */
+	private hushed(l: Let, on: boolean) {
+		if (!!l.mute === on) {
+			return;
+		}
+		l.mute = on;
+		if (l.id >= 0) {
+			this.road.set(l.id, { blank: on || !!l.solid });
+		}
+	}
 	private offer(n: Let | undefined) {
 		for (const st of this.strips) {
 			let c = -1;
@@ -1187,6 +1241,16 @@ export class Stage {
 				if (st.mine[b.col] !== b.lane && !b.gone) {
 					const on = b.col === st.next && !shut.includes(b.lane);
 					const word = b.cell.text.indexOf(" ");
+					/*
+					 * what can still be taken shows its first words, and what cannot
+					 * shows none
+					 */
+					const second = b.cell.text.indexOf(" ", word + 1);
+					const third = second < 0 ? -1 : b.cell.text.indexOf(" ", second + 1);
+					const upTo = !on ? -1 : third < 0 ? 99 : third > 13 ? second : third;
+					for (const l of b.lets) {
+						this.hushed(l, l.i >= upTo);
+					}
 					for (const l of b.lets) {
 						const t = on && l.i < word ? "near" : "far";
 						if (l.tone !== t) {
@@ -1621,7 +1685,12 @@ export class Stage {
 		const t = this.trips[this.trips.length - 1];
 		return t && t.s1 === Infinity ? t : null;
 	}
-	private props: { o: THREE.InstancedMesh; s: number; kind: string }[] = [];
+	private props: {
+		o: THREE.InstancedMesh;
+		s: number;
+		kind: string;
+		shy?: boolean;
+	}[] = [];
 	/** How far the picture is asked to lean. */
 	leanTo = 0;
 	/**
@@ -1977,8 +2046,14 @@ export class Stage {
 		 * front edge
 		 */
 		if (this.steed) {
-			up = this.steed.h * 0.8;
+			up =
+				this.steed.h *
+				(/hovers|glides/.test(kindOf(this.rider).goes) ? 0.42 : 0.8);
 		}
+		if (this.strips.some((x) => s > x.s0 - 4 && s < x.s1 + 1)) {
+			up = Math.min(up, 0.3);
+		}
+		/* low over his own lane, and never before the words of the one above */
 		if (this.finale && this.finale.whole > 0.4) {
 			up = 4.6 + 0.3 * Math.sin(c * 1.3) * calm;
 		}
@@ -2650,6 +2725,20 @@ export class Stage {
 		this.notes.push({ ids, s: until, from });
 		return s - s0;
 	}
+	/** Something on the road just ahead can be paid for. */
+	get priced() {
+		return this.notes.some(
+			(n) =>
+				n.from.startsWith("cost") &&
+				n.s > this.shownS &&
+				n.s < this.shownS + 26,
+		);
+	}
+	/** Seconds in this place. */
+	get sinceHere() {
+		return this.clock - this.hereAt;
+	}
+	private hereAt = 0;
 	private denote(from?: string) {
 		this.notes = this.notes.filter((n) => {
 			if (from !== undefined ? n.from !== from : n.s > this.shownS - 1) {
@@ -2749,6 +2838,60 @@ export class Stage {
 				x.body.act("notice");
 			} else {
 				this.unguide(x);
+			}
+		}
+	}
+	/**
+	 * Those who wait ahead, and those of the lanes, cost nothing until they are
+	 * in the picture.
+	 */
+	private unseen() {
+		const see = (b: Told, h: number) => {
+			b.root.getWorldPosition(V1);
+			V1.y += h * 0.5;
+			b.root.visible =
+				V1.distanceTo(this.camera.position) < 90 &&
+				this.country.sees(V1, 4 + h * 0.9);
+		};
+		for (const x of this.guides) {
+			see(x.body, foot(x.noun).h * x.body.root.scale.x * 2.6);
+		}
+		/* nor does the wall he climbs stand before somebody large */
+		for (const w of this.props) {
+			if (w.kind === "wall") {
+				const p = w.o.position;
+				if (
+					!/climb|break/.test(this.now?.move ?? "") &&
+					(this.lamp.staging.on || this.lanesNow())
+				) {
+					w.o.visible = false;
+					continue;
+				}
+				const by = this.things.some(
+					(t) =>
+						t.h > 3 &&
+						!t.gone &&
+						!t.far &&
+						Math.hypot(t.x - p.x, t.z - p.z) < 9 + t.front,
+				);
+				if (!by) {
+					if (!w.shy) {
+						w.o.visible = true;
+					}
+				} else if (w.s > this.shownS + 16) {
+					w.shy = true;
+					w.o.visible = false;
+				}
+			}
+		}
+		for (const st of this.strips) {
+			if (st.giant) {
+				see(st.giant.who, st.giant.loom);
+			}
+			for (const b of st.all()) {
+				if (b.who) {
+					see(b.who, 4);
+				}
 			}
 		}
 	}
@@ -3299,8 +3442,9 @@ export class Stage {
 			return;
 		}
 		let lane = heavy(t.body)?.lane?.(how, t.state);
-		if (lane?.up && t.noun === "whale") {
-			lane = { ...lane, z: 0.55, up: BACK_OF_WHALE };
+		const crest = lane?.up && BACKS[t.noun];
+		if (lane && crest) {
+			lane = { ...lane, z: crest.z, up: crest.up };
 		}
 		t.lane = !!lane;
 		if (lane) {
@@ -3818,6 +3962,7 @@ export class Stage {
 				case "place":
 					this.country.arrive(h.id);
 					this.sinceS = this.pos;
+					this.hereAt = this.clock;
 					break;
 				case "hurt":
 					this.director.knock(1);
@@ -5168,6 +5313,18 @@ export class Stage {
 		this.carry();
 		this.country.sun.follow(this.at.x, this.at.y, this.at.z);
 		this.marking();
+		this.camera.matrixWorldInverse.copy(this.camera.matrixWorld).invert();
+		{
+			const y = this.director.yaw;
+			this.country.away = this.lamp.staging.inTheWay(
+				this.camera.position,
+				-Math.sin(y),
+				-Math.cos(y),
+				AIR_DATA[14],
+			);
+		}
+		this.country.cull(this.camera);
+		this.unseen();
 		this.finale?.update(dt, this.camera);
 		this.country.eye(this.camera.position);
 	}
@@ -5239,13 +5396,15 @@ export class Stage {
 						: pier
 							? Math.max(6.5, p.y - ground + 9)
 							: 1.9;
-		if (l.ch === " " && !s.stairs) {
+		if (l.ch === " " && !l.solid && !s.stairs) {
 			p.y -= 0.12;
 		}
 		if ((!over && l.lane < 0) || (l.lane >= 0 && l.piece.text)) {
 		} // high road stands on pillars, so what is under it can be seen
 		return {
-			ch: l.ch,
+			ch: l.solid ? "n" : l.ch,
+			blank: !!(l.solid || l.mute),
+			...(l.tone === "far" || l.tone === "near" ? { scale: 0.86 } : {}),
 			fuel: l.lane >= 0 ? fuelOf(l.piece.options?.[l.lane] ?? "") : 0,
 			x: p.x,
 			y: p.y,

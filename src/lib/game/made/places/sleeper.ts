@@ -142,7 +142,7 @@ const head = () => {
 		]),
 		[-4, -4, -12.6],
 		[42, 18.4, 12.6],
-		0.58,
+		0.7,
 	).rotateX(TURN));
 };
 const co = Math.cos(TURN);
@@ -231,7 +231,7 @@ export const sleeper = (m: Model, tint: number) => {
 				true,
 			);
 		}
-		for (let i = 0; i < 120; i++) {
+		for (let i = 0; i < 84; i++) {
 			const t = r();
 			const z = lerp(1.7, 7.4, t);
 			const w = 0.4 * Math.sin(Math.PI * (0.2 + 0.76 * t)) + 0.1;
@@ -283,6 +283,6 @@ export const sleeper = (m: Model, tint: number) => {
 			[e[0] - 2.4, e[1] - 2.2 + wob, e[2] * 1.08 + wob],
 			[e[0] - 3.6 - r() * 2, e[1] - 6.5, e[2] * 1.25 + wob * 2.5],
 		);
-		hair(m, p, 0.24 + r() * 0.16, mix(D, 0x2c2733, r()), 4);
+		hair(m, p, 0.24 + r() * 0.16, mix(D, 0x2c2733, r()), 3);
 	}
 };

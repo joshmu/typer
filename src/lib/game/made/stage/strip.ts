@@ -10,6 +10,7 @@
  * the core's (`Lanes` in `../paths.ts`).
  */
 import * as THREE from "three";
+import type { State } from "../../contract";
 import {
 	borrow,
 	flat,
@@ -374,6 +375,8 @@ export interface Bay<L> {
 	did: number;
 }
 interface Giant {
+	state: State;
+	hot: boolean;
 	who: Told;
 	noun: string;
 	root: THREE.Group;
@@ -404,6 +407,15 @@ const FLOATS = new Set([
 	"lantern",
 	"moon",
 ]);
+/** Somebody large will stand across these. */
+const parts_ = (s: { all(): Iterable<{ cell: Cell }> }) => {
+	for (const b of s.all()) {
+		if (b.cell.stands === "part") {
+			return true;
+		}
+	}
+	return false;
+};
 export class Strip<L> {
 	readonly bays: Bay<L>[][] = [];
 	readonly mine: number[] = [];
@@ -537,7 +549,7 @@ export class Strip<L> {
 			}
 		}
 		/* what it is worth is seen before it is read */
-		if (b.worth > 0) {
+		if (b.worth > 0 && !this.giant && !parts_(this)) {
 			const n = Math.max(1, Math.round((b.end - b.s0) / 4));
 			const l = (b.end - b.s0 - 0.4) / n;
 			const from =
@@ -578,40 +590,38 @@ export class Strip<L> {
 		const to = Math.max(...parts.map((b) => b.s1));
 		const k = Math.min(
 			Math.max((to - from + 9) / long, 9 / h, 0.5),
-			25 / long,
-			15 / h,
+			22 / long,
+			13 / h,
 		);
 		const jaw = parts.find((b) => b.cell.part === "jaw");
 		const back = parts.find((b) => b.cell.part === "back");
 		const tall = h * k;
+		/* how high it stands */
+
 		/*
-		 * its back is as high as the lane that goes over it, or its mouth as high
-		 * as the one that goes into it; and never more of it in the ground than out
-		 * of it
+		 * it stands well behind them, on its own feet and whole: what a lane says
+		 * of it is done when it lunges
 		 */
-		const y = Math.max(
-			-1.6 - tall * 0.5,
-			Math.min(
-				-1.6,
-				back
-					? this.up(back.lane) - 0.4 - tall * 0.9
-					: jaw
-						? this.up(jaw.lane) + 3.4 - tall
-						: -1.6,
-			),
-		);
+		void back;
+		const y = -1.6;
 		const turned = !!jaw && to - from > 3 && jaw.s1 > (from + to) / 2 + 1;
 		const yaw = to - from > 3 ? 0.16 : 0.42;
 		const deep =
 			Math.max(...this.lanes.lanes.map((_, i) => this.away(i))) +
 			f.z1 * drawn * k * 0.85 +
-			0.9;
+			5.5;
+		const hot = w.state.heat > 0;
+		/*
+		 * whoever burns stands further back and higher: the words and he are before
+		 * it, and not in it
+		 */
+		const lift = hot ? (FLOATS.has(w.noun) ? 4.2 : 1.2) : 0;
 		const root = new THREE.Group();
 		const g = new THREE.Group();
 		body.root.scale.setScalar(k);
 		g.add(body.root);
 		g.rotation.y = turned ? Math.PI - yaw : yaw;
-		g.position.set(0, y, -deep);
+		g.position.set(0, y + lift, -deep - (hot ? 5 : 0));
 		root.add(g);
 		this.root.add(root);
 		const mid =
@@ -619,6 +629,7 @@ export class Strip<L> {
 		at(root, mid, 0, 0);
 		body.act("arrive");
 		this.giant = {
+			state: w.state,
 			who: body,
 			noun: w.noun,
 			root,
@@ -626,8 +637,9 @@ export class Strip<L> {
 			from,
 			to,
 			mid,
-			y,
-			deep,
+			y: y + lift,
+			deep: deep + (hot ? 5 : 0),
+			hot,
 			loom: tall,
 			halo: -1,
 			until: 0,
@@ -682,11 +694,12 @@ export class Strip<L> {
 					 * it comes for whoever goes that way: over the lanes between, and
 					 * back
 					 */
-					to =
-						(Math.max(...this.lanes.lanes.map((_, i) => this.away(i))) -
-							this.away(b.lane)) *
-							0.7 +
-						(b.cell.part === "jaw" ? 0.9 : 0.2);
+					to = q.hot
+						? 1.2
+						: (Math.max(...this.lanes.lanes.map((_, i) => this.away(i))) -
+								this.away(b.lane)) *
+								0.7 +
+							(b.cell.part === "jaw" ? 0.9 : 0.2);
 					x = (b.s1 + LEAP / 2 - q.mid) * 0.35;
 					if (q.did < b.col * 2 + 1) {
 						q.did = b.col * 2 + 1;

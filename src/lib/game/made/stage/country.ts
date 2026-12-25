@@ -445,6 +445,7 @@ export class Country {
 	 * ground, and the old ones go down into it.
 	 */
 	private carry(dt: number, x: number, y: number, z: number, turn: number) {
+		this.hauling(dt);
 		const here = this.air.id;
 		this.height = dt > 0 ? lerp(y, this.height, Math.exp(-dt * 0.9)) : y;
 		const mx = this.own(x);
@@ -498,6 +499,12 @@ export class Country {
 				(far.yaw ?? 0) +
 				(far.ring ? mod(mx / far.ring, (Math.PI * 2) / 12) : 0);
 			mesh.scale.setScalar(far.size ?? 1);
+			if (far.name === "the ring") {
+				const h = this.haul;
+				mesh.position.y -= 62 * h.down * h.down;
+				mesh.scale.multiplyScalar(1 - 0.46 * h.close);
+				mesh.position.y += -9 * h.close;
+			}
 			if (far.name === "the sea, standing") {
 				mesh.scale.y *= this.stretch;
 			}
@@ -536,6 +543,59 @@ export class Country {
 	/** Somebody else has it now (`finale.ts`). */
 	stopGone = false;
 	/** The sky it is on its way to. */
+
+	/** Is any of a ball in the picture, or close to it? */
+	sees(p: THREE.Vector3, r: number) {
+		this.eyeball.center.copy(p);
+		this.eyeball.radius = r;
+		return this.view.intersectsSphere(this.eyeball);
+	}
+	private eyeball = new THREE.Sphere();
+	/**
+	 * Which of its scenes the circus shows, and how far each piece of it has been
+	 * hauled: the ring of seats down, or close; the teeth up into the dark.
+	 */
+	private act_ = 0;
+	private haul = { down: 0, close: 0, up: 0, teeth: 0 };
+	set(n: number) {
+		if (this.air.id !== "circus") {
+			return;
+		}
+		if (n !== this.act_) {
+			this.act_ = n;
+			const o = PLACES.circus;
+			const tint = [
+				null,
+				{ mist: 0x232a40, top: 0x070a14 },
+				{ mist: 0x7a3a16, top: 0x1c0d08 },
+			][n];
+			this.air = tint
+				? { ...o, sky: { ...o.sky, ...(tint as Partial<Sky>) } }
+				: o;
+		}
+	}
+	private hauling(dt: number) {
+		const h = this.haul;
+		if (this.air.id !== "circus") {
+			this.act_ = 0;
+		}
+		const n = this.act_;
+		const go = (a: number, b: number, k: number) =>
+			a + (b - a) * (dt > 0 ? 1 - Math.exp(-dt * k) : 1);
+		h.down = go(h.down, n === 1 ? 1 : 0, 1.1);
+		h.close = go(h.close, n === 2 ? 1 : 0, 1.3);
+		h.up = go(h.up, n > 0 ? 1 : 0, 1.5);
+		h.teeth = go(h.teeth, n === 2 ? 1 : 0, 1.2);
+		for (const r of this.rows) {
+			if (r.place.id === "circus") {
+				if (r.kind.name === "teeth above" || r.kind.name === "the lip") {
+					r.crowd.mesh.position.y = 46 * h.up * h.up;
+				} else if (r.kind.name === "teeth below") {
+					r.crowd.mesh.position.y = -26 * h.teeth;
+				}
+			}
+		}
+	}
 	get skyTo() {
 		return this.air.sky;
 	}
@@ -977,6 +1037,53 @@ export class Country {
 		this.paint(1);
 		this.update(0, x);
 	}
+	private view = new THREE.Frustum();
+	private pv = new THREE.Matrix4();
+	private heavy: Crowd[] | null = null;
+	/** After the camera has moved. */
+	cull(c: THREE.PerspectiveCamera) {
+		if (!this.heavy || this.heavyOf !== this.rows.length) {
+			this.heavyOf = this.rows.length;
+			this.heavy = this.rows
+				.filter((r) => {
+					const g = r.crowd.geometry;
+					return (
+						r.crowd.max <= 12 &&
+						(g.index ? g.index.count : g.getAttribute("position").count) > 9000
+					);
+				})
+				.map((r) => r.crowd);
+		}
+		this.view.setFromProjectionMatrix(
+			this.pv.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse),
+		);
+		for (const k of this.heavy) {
+			k.cull(this.view, this.away);
+		}
+		for (const r of this.rows) {
+			const k = r.crowd;
+			if (this.heavy.includes(k)) {
+				continue;
+			}
+			if (this.away && this.tall(r)) {
+				k.cull(this.view, this.away);
+				this.held.add(k);
+			} else if (this.held.delete(k)) {
+				k.fit();
+			}
+		}
+	}
+	/** Told what may not stand there now (`staging.ts`). */
+	away: ((p: THREE.Vector3) => boolean) | null = null;
+	private held = new Set<Crowd>();
+	private tall(r: Row) {
+		const g = r.crowd.geometry;
+		if (!g.boundingBox) {
+			g.computeBoundingBox();
+		}
+		return (g.boundingBox as THREE.Box3).max.y > 1.6 && !r.place.hall;
+	}
+	private heavyOf = 0;
 	/**
 	 * 1 is everything; lower leaves out the smallest and most numerous things.
 	 */

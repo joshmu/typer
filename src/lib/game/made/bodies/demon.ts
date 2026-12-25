@@ -96,6 +96,11 @@ export const DEMON: Nature = {
 	kg: 3900,
 	plates: 320,
 	folds: 700,
+	/*
+	 * the mask is what it is known by: it turns to iron, and is not covered with
+	 * it
+	 */
+	bare: ["mask"],
 	chains: [
 		{ name: "back", joints: ["neck", "head"], stiff: 80, damp: 0.7 },
 		{ name: "jaw", joints: ["jaw"], stiff: 420, damp: 0.6 },
@@ -215,7 +220,7 @@ function model(): THREE.BufferGeometry {
 			}
 		});
 		s.skin(
-			0.054,
+			0.058,
 			(_p, n) => {
 				const f = V(0.1, -1, 0);
 				f.addScaledVector(n, -f.dot(n));
@@ -287,7 +292,7 @@ function model(): THREE.BufferGeometry {
 				0.03,
 			);
 		});
-		s.skin(0.04, () => V(-1, 0, 0), 0.006, 0.04);
+		s.skin(0.045, () => V(-1, 0, 0), 0.006, 0.04);
 		s.both((k, n) => {
 			s.of(M.horn, CLAW);
 			FZ.forEach((z, i) => {
@@ -593,7 +598,7 @@ function model(): THREE.BufferGeometry {
 				true,
 			)
 			.egg("mask", [-1.12, 1.8, 0], [0.12, 0.12, 0.2], [0, 0, 0], 0.08);
-		s.skin(0.03, () => V(0, 1, 0), 0.004, 0.03);
+		s.skin(0.034, () => V(0, 1, 0), 0.004, 0.03);
 		const ink = hex(0x2a1a16);
 		const rust = hex(0x5a1f14);
 		s.paint((p, _n, c) => {

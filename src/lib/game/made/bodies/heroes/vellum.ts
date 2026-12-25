@@ -93,12 +93,12 @@ const f: Frame = {
 	poke: 0.0,
 };
 /** Soot, bone, and what is still burning. */
-const COAT = 0x4a5570;
+const COAT = 0xff5a1a;
 const EMBER = 0xc2330c;
 const FUR = 0xb9b2a5;
 const SMOKE = 0x2b2726;
 const HORN = 0xff5c0c;
-const PAGE = 0xcfc09d;
+const PAGE = 0x8f8468;
 const IRON = 0x3a3d42;
 const INK = 0x101116;
 const HOOF = 0x14100f;
@@ -272,7 +272,7 @@ function sheet(s: Sculpt) {
 		mark: mark(0),
 		under: 0xa89873,
 	});
-	cloth(s, page, 0xb9a985, M.page, {
+	cloth(s, page, 0x7d7259, M.page, {
 		fine: [3, 4],
 		lift: -0.018,
 		u: [0.018, 0.975],
@@ -280,7 +280,7 @@ function sheet(s: Sculpt) {
 		mark: mark(1),
 		under: 0x9c8c68,
 	});
-	cloth(s, page, 0xa39270, M.page, {
+	cloth(s, page, 0x6e644e, M.page, {
 		fine: [3, 4],
 		lift: -0.034,
 		u: [0.04, 0.955],
@@ -288,7 +288,7 @@ function sheet(s: Sculpt) {
 		mark: mark(2),
 		under: 0x8a7a58,
 	});
-	cloth(s, leaf, 0xc4b48f, M.page, {
+	cloth(s, leaf, 0x857a5f, M.page, {
 		fine: [4, 4],
 		mark: mark(3),
 		under: 0xa89873,
@@ -588,7 +588,7 @@ function body(s: Sculpt) {
 			s.of(M.hair, 0x1a1c22);
 			s.hued(
 				new THREE.Color().setHex(
-					[0x3c4458, 0x566078, 0x2b303d, 0x78829a][Math.floor(r1() * 4)],
+					[0x1b1d22, 0x20232a, 0x17191d, 0x2a2d35][Math.floor(r1() * 4)],
 					THREE.SRGBColorSpace,
 				),
 			);

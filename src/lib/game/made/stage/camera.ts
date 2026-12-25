@@ -598,6 +598,14 @@ export class Director {
 				under = Math.min(under, e + 0.93 * th * d);
 			}
 		}
+		if (over > 0 && shot) {
+			/* not by pushing him out at the other side */
+			P.copy(shot.points[0]);
+			P.x -= x;
+			P.y -= y;
+			P.z -= z;
+			over = Math.min(over, Math.max(0, P.dot(R) + 0.8 * th * P.dot(F)));
+		}
 		const to = over > 0 ? over : under;
 		const s = this.slide;
 		const w = 13;
@@ -631,6 +639,13 @@ export class Director {
 			if (over > 0 && asked) {
 				P.subVectors(asked.points[0], V);
 				over = Math.min(over, Math.max(0, P.dot(R) + P.dot(F) * th * 0.96));
+			}
+			if (asked && read.length) {
+				/*
+				 * and he himself, if it can be had without the words getting too small
+				 */
+				P.subVectors(asked.points[0], V);
+				need = Math.max(need, (over - P.dot(R)) / (th * 0.8) - P.dot(F));
 			}
 			for (const p of read) {
 				P.subVectors(p, V);

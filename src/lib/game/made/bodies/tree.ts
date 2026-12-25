@@ -76,6 +76,19 @@ export const TREE: Nature = {
 	kg: 21000,
 	plates: 460,
 	folds: 800,
+	/*
+	 * a tree in an ice storm: every branch has its own icicles, and you still see
+	 * whose arms they are
+	 */
+	ice: {
+		bare: true,
+		wind: [0.7, 0.5, -0.1],
+		gap: 0.085,
+		long: [0.035, 0.17],
+		from: (_x, y, _z, _a, ny) => ny > 0.35 && y > 2.6,
+		mound: 0.8,
+		drops: 1.7,
+	},
 	grain: 50,
 	chains: [
 		{ name: "trunk", joints: ["trunk", "head"], stiff: 46, damp: 0.8 },

@@ -162,6 +162,60 @@ export const AIR_GLSL = /* glsl */ `
 		f = f * f * ( 3.0 - 2.0 * f );
 		return textureLod( uGrit, ( i + f + 0.5 ) / 64.0, 0.0 ).r;
 	}
+	/** The shape a word burns in: how far out a point lies, 0 in the heart, 0.72 at the edge. 1 a spark, 2 tongues, 3 shards, 4 a low sun behind blinds, 5 a mouth, 6 a cog, 7 torn sheets, 8 paint running, 9 cracked clay, 10 petals. */
+	float aR( float n ) {
+		return fract( sin( n * 127.1 + 3.7 ) * 4375.85 );
+	}
+	float blazeShape( vec2 p, float id, float t ) {
+		float l = length( p );
+		float an = atan( p.x, p.y );
+		if ( id < 1.5 ) return min( l * 1.7, min( abs( p.x ) * 7.0 + abs( p.y ) * 0.50, abs( p.y ) * 7.0 + abs( p.x ) * 0.50 ) + 0.10 );
+		if ( id < 2.5 ) {
+			float y = p.y + 0.5;
+			float g = aN( vec2( p.x * 3.4 + 9.0, y * 1.2 - t * 1.5 ) ) * 0.95 + aN( vec2( p.x * 8.0 + 3.0, y * 2.4 - t * 2.6 ) ) * 0.42 - 0.66;
+			return length( vec2( p.x * 1.05, p.y < 0.0 ? p.y : p.y * 0.60 ) ) + g * smoothstep( -0.5, 1.1, p.y ) * 0.95;
+		}
+		if ( id < 3.5 ) {
+			float q = an / 6.2832 * 13.0 + 0.3;
+			float i = floor( q );
+			float f = 1.0 - abs( fract( q ) - 0.5 ) * 2.0;
+			float e = 0.46 + f * ( 0.25 + 1.05 * aR( i ) );
+			return 0.72 * l / e;
+		}
+		if ( id < 4.5 ) {
+			float b = p.y * 6.5 + t * 0.12;
+			float s = smoothstep( 0.35, -0.75, p.y );
+			return l * 0.92 + step( 1.0 - 0.55 * s, fract( b ) ) * 0.62 * step( 0.02, s );
+		}
+		if ( id < 5.5 ) {
+			float x = p.x / 1.35;
+			float h = sqrt( max( 0.0, 1.0 - x * x ) ) * 0.98 + 0.001;
+			float n = abs( fract( p.x * 2.3 + ( p.y > 0.0 ? 0.0 : 0.5 ) ) - 0.5 ) * 2.0;
+			float b = 0.72 * abs( p.y ) / max( 0.02, h * ( 1.0 - 0.46 * n ) );
+			return mix( length( p * vec2( 2.4, 0.62 ) ), b, smoothstep( 0.16, 0.42, l ) );
+		}
+		if ( id < 6.5 ) {
+			float a = an + floor( t * 1.2 ) * 0.1309 + 0.1309 * smoothstep( 0.0, 0.12, fract( t * 1.2 ) );
+			return l * ( 1.12 - 0.24 * smoothstep( -0.12, 0.12, sin( a * 12.0 ) ) );
+		}
+		if ( id < 7.5 ) {
+			vec2 a = vec2( p.x * 0.985 - p.y * 0.17, p.y * 0.985 + p.x * 0.17 );
+			vec2 b = vec2( p.x * 0.97 + p.y * 0.24, p.y * 0.97 - p.x * 0.24 );
+			float g = ( aN( p * 5.0 ) - 0.5 ) * 0.10 + ( aN( p * 17.0 ) - 0.5 ) * 0.05;
+			return min( max( abs( a.x ) * 0.66, abs( a.y ) * 0.86 ), max( abs( b.x ) * 0.86, abs( b.y ) * 0.70 ) ) + g;
+		}
+		if ( id < 8.5 ) {
+			float c = p.x * 6.0;
+			float i = floor( c );
+			float d = aR( i ) * 1.7 + 0.12 * sin( t * 0.7 + i * 2.0 );
+			return length( vec2( p.x, p.y < 0.0 ? p.y / ( 1.0 + max( 0.0, d ) ) : p.y ) );
+		}
+		if ( id < 9.5 ) {
+			float a = abs( aN( p * 2.3 + 4.0 ) - 0.5 ), b = abs( aN( p * 4.1 + 11.0 ) - 0.5 );
+			return l * 0.95 + 0.55 * ( 1.0 - smoothstep( 0.012, 0.030, min( a, b * 1.4 ) ) ) * smoothstep( 0.12, 0.4, l );
+		}
+		return l / ( 0.80 + 0.34 * abs( cos( an * 3.5 + t * 0.05 ) ) );
+	}
 	/** One bank of lit dust, seen from \`eye\`. */
 	vec3 wordBank( vec3 c, vec3 eye, vec3 ray, float d, float keep, vec4 A, vec4 N, vec4 C ) {
 		if ( C.w < 0.004 ) return c;
@@ -213,6 +267,28 @@ export const AIR_GLSL = /* glsl */ `
 			/* the folds run out from one point, and are not seen to */ heap = bl.x * 0.52 + bl.y * 0.32 + bl.z * 0.16;
 		}
 		r += mix( torn, ( 0.75 - heap * 1.25 ), hp ) * S.y;
+		{
+			float id = uAir[ 61 ].x;
+			vec3 B = uAir[ 62 ].xyz;
+			float t = uAir[ 14 ].w;
+			vec2 p = uv;
+			if ( B.x > 0.01 ) {
+				/* below the water it is a row of slats that will not hold still */ float dn = uAir[ 61 ].w - ( q.y + A.y );
+				if ( dn > 0.0 ) p.x += ( aN( vec2( floor( dn * 1.7 ) * 3.7, t * 0.5 ) ) - 0.5 ) * 1.1 * B.x * min( 1.0, dn * 0.5 + 0.3 );
+			}
+			if ( id > 0.5 ) {
+				r = blazeShape( p, id, t );
+				r0 = length( p );
+			}
+			else if ( B.x > 0.01 ) r += length( vec2( p.x / S.x, p.y ) ) - r0;
+			if ( B.y > 0.01 ) {
+				/* hung from a lamp out of sight: what is outside its cone stays dark */ float w = 0.34 + 0.62 * ( 1.5 - uv.y );
+				r = mix( r, max( r, 0.72 * abs( uv.x ) / max( 0.05, w ) + 1.6 * smoothstep( -1.0, -1.6, uv.y ) ), B.y );
+			}
+			if ( B.z > 0.01 ) {
+				/* fed from below */ r += B.z * ( - 0.34 * smoothstep( 0.5, -0.9, uv.y ) + ( aN( vec2( uv.x * 4.0, uv.y * 1.3 - t * 1.3 ) ) - 0.45 ) * 0.55 * smoothstep( 0.0, 1.0, uv.y ) );
+			}
+		}
 		// layers of heavier dust lie across it, low down, and drift
 		float ly = aN( vec2( q.x * 0.045 + q.z * 0.045 + uAir[ 14 ].w * 0.05, q.y * 0.42 / max( A.w * 0.07, 0.6 ) ) );
 		float lay = smoothstep( 0.55, 0.60, ly ) * smoothstep( 1.0, 0.0, uv.y ) * 0.45 * S.y;
@@ -223,8 +299,9 @@ export const AIR_GLSL = /* glsl */ `
 			vec3 k = ( 1.0 - smoothstep( vec3( 0.6 ), vec3( 1.0 ), o / uAir[ 12 ].w ) ) * step( vec3( 0.02 ), uAir[ 12 ].xyz ) * ( 1.0 - smoothstep( vec3( 0.7 ), vec3( 2.3 ), uAir[ 12 ].xyz ) );
 			ring = max( k.x, max( k.y, k.z ) ) * S.w;
 		}
-		float e = 0.006 + ( 0.020 + 0.13 * ( 1.0 - hp ) * smoothstep( 0.2, 0.6, S.y ) ) * smoothstep( 0.0, 0.5, S.y );
-		/* mist has soft edges, thrown dust hard ones */ float own = ( aN( g * 1.4 + 21.0 ) - 0.5 ) * min( S.y, 0.5 );
+		float shaped = step( 0.5, uAir[ 61 ].x );
+		float e = shaped > 0.5 ? 0.010 : 0.006 + ( 0.020 + 0.13 * ( 1.0 - hp ) * smoothstep( 0.2, 0.6, S.y ) ) * smoothstep( 0.0, 0.5, S.y );
+		/* mist has soft edges, thrown dust hard ones */ float own = ( aN( g * 1.4 + 21.0 ) - 0.5 ) * min( S.y, 0.5 ) * ( 1.0 - shaped );
 		/* no two layers have the same edge */ float g0 = 1.0 - smoothstep( 0.36 - e, 0.36 + e, r + own * 0.9 );
 		float g1 = 1.0 - smoothstep( 0.72 - e, 0.72 + e, r );
 		float g2 = 1.0 - smoothstep( 1.10 - e, 1.10 + e, r - own * 0.5 );
@@ -249,6 +326,11 @@ export const AIR_GLSL = /* glsl */ `
 			bm *= smoothstep( 2.5, 0.7, r0 ) * smoothstep( 0.8, 1.5, length( vec2( uv.x, uv.y + 0.55 ) ) ) * smoothstep( -0.25, 0.1, uv.y ) * S.z;
 			k = mix( k, mix( C.rgb, uAir[ 9 ].rgb, 0.25 * bm ), bm * ( 1.0 - g1 ) * 0.8 );
 			a = max( a, a + ( 1.0 - a ) * bm * 0.52 );
+		}
+		if ( uAir[ 15 ].y > 0.001 ) {
+			/* a lamp thrown on it: one round, one edge */ float d1 = 1.0 - smoothstep( 1.0 - 0.012, 1.0 + 0.012, r0 );
+			k = mix( k, C.rgb * ( 1.0 - 0.10 * r0 * r0 ), uAir[ 15 ].y );
+			a = mix( a, d1 * 0.97 + ( 1.0 - d1 ) * 0.10 * g3, uAir[ 15 ].y );
 		}
 		k *= mix( 1.0, 0.80 + 0.30 * smoothstep( 0.15, 0.7, heap ), hp * ( 1.0 - g0 ) );
 		// each heap is darker where it folds into the next
@@ -845,7 +927,7 @@ export class Dome {
 						c = wordBank( c, eye, r, 400.0, uAir[ 29 ].y, uAir[ 0 ], uAir[ 3 ], T );
 					}
 					else c = airFrom( c, eye, r, 400.0, 1.0 );
-					c = mix( c, c * vec3( 0.93, 0.92, 0.95 ) + shiver * 0.05, under );
+					c = mix( c, c * vec3( 0.93, 0.92, 0.95 ) * ( 1.0 - 0.42 * uAir[ 62 ].x ) + shiver * 0.05, under );
 					float gr = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) - 0.5;
 					c += gr * 0.008;
 					gl_FragColor = vec4( c, 1.0 );

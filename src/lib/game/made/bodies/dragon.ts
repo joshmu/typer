@@ -1453,8 +1453,12 @@ export class Dragon extends Giant {
 					0.42 * ice,
 					0.8 * huge * (1 - kind),
 					0.3 * wake * (1 - kind) * (1 - wet),
-					0.12 * cry,
+					0.3 * cry,
 					kind * (k < 0 ? 0.85 : 0.05),
+					/* asleep, the far one stands up out of the hill like a torn sail: a hill has no such thing */ k <
+						0
+						? 0.62 * (1 - wake)
+						: 0,
 				) *
 				(1 - 0.8 * iron) *
 				(1 - 0.7 * wet);
@@ -1477,7 +1481,7 @@ export class Dragon extends Giant {
 				0.1 * Math.sin(t * 1.5) * loud +
 					0.06 * Math.sin(t * 0.9) * wake +
 					(kind && k < 0 ? 0.35 * kind : 0) +
-					0.1 * (1 - wake),
+					(k < 0 ? 0.42 : 0.1) * (1 - wake),
 			);
 		}
 		// ---- the trees that will not hold: the bigger ones go over as it gets up

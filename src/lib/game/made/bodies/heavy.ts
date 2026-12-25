@@ -258,7 +258,7 @@ export function heavyMaterial(
 				/* glsl */ `
 					diffuseColor.rgb = vHue;
 					float mt = floor( vSurf.x + 0.5 );
-					if ( ( mt == ${M.ice}.0 || mt == ${M.gel}.0 ) && ! gl_FrontFacing ) discard;
+					if ( ( mt == ${M.ice}.0 || mt == ${M.gel}.0 || mt == ${M.flood}.0 || mt == ${M.smoke}.0 ) && ! gl_FrontFacing ) discard;
 					/* the back of what is clear is not drawn, so nothing is worked out for it */ vec3 q = vRest;
 					float far = length( fwidth( q ) );
 					float fine = 1.0 - smoothstep( 0.012, 0.05, far );

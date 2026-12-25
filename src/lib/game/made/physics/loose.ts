@@ -429,7 +429,9 @@ export class Dust {
 		this.mesh.name = "dust";
 		this.mesh.receiveShadow = true;
 		this.big = new Float32Array(max);
+		this.look = new Float32Array(max * 2);
 	}
+	private look = new Float32Array(0);
 	private big: Float32Array;
 	clear() {
 		this.age.fill(9);
@@ -464,7 +466,8 @@ export class Dust {
 		this.life[i] = life;
 		this.rise[i] = rise;
 		this.big[i] = size;
-		this.b.setXYZW(i, 0, this.rnd(), dark, 0);
+		this.look[i * 2] = this.rnd();
+		this.look[i * 2 + 1] = dark;
 	}
 	/** Out from under something. `away` keeps it to the far side of the words. */
 	stamp(
@@ -546,16 +549,26 @@ export class Dust {
 		}
 		const a = this.a.array as Float32Array;
 		const b = this.b.array as Float32Array;
+		let n = 0;
 		for (let i = 0; i < this.max; i++) {
-			const o = i * 4;
-			const k = i * 3;
 			const g = this.age[i];
+			if (g >= 1 || g < 0) {
+				continue;
+			}
+			/* only those there are, packed */
+			const o = n++ * 4;
+			const k = i * 3;
+			b[o + 1] = this.look[i * 2];
+			b[o + 2] = this.look[i * 2 + 1];
 			a[o] = this.p[k] + this.v[k] * ahead;
 			a[o + 1] = this.p[k + 1] + this.v[k + 1] * ahead;
 			a[o + 2] = this.p[k + 2] + this.v[k + 2] * ahead;
 			a[o + 3] = g;
 			b[o] = this.big[i] * (0.25 + 0.95 * (1 - Math.exp(-Math.max(0, g) * 9)));
 		}
+		(this.mesh.geometry as THREE.InstancedBufferGeometry).instanceCount =
+			Math.max(1, n);
+		this.mesh.visible = n > 0;
 		this.a.needsUpdate = this.b.needsUpdate = true;
 	}
 }
