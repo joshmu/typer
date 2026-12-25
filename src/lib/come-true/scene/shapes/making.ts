@@ -3,7 +3,7 @@
  * the way that the scene would, for the shapes it leaves in made/road/shaped.ts.
  * It runs in a worker, or in the page where there are no workers.
  */
-import { bodyOf, CREATURES } from "../creatures";
+import { CREATURES } from "../creatures";
 
 export type Job = "end" | `${"rider" | "body" | "place"} ${string}`;
 
@@ -18,7 +18,7 @@ export async function make(job: Job): Promise<void> {
 		kind.taken();
 		kind.make().dispose();
 	} else if (what === "body") {
-		const create = await CREATURES[bodyOf(who)]();
+		const create = await CREATURES[who]();
 		create().dispose();
 	} else {
 		const { placeShapes } = await import("../../made/stage/places");

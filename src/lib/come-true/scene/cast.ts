@@ -15,7 +15,7 @@ import { FEET, type Foot } from "../made/stage/feet";
 import { dressed } from "../made/stage/look";
 import { send } from "../made/stage/send";
 import type { Chaser, Rider, Told } from "./bodies";
-import { bodyOf, CREATURES } from "./creatures";
+import { CREATURES, NOT_DRAWN } from "./creatures";
 import { type RiderKind, riderBy } from "./riders";
 import { want } from "./shapes/workshop";
 
@@ -59,7 +59,7 @@ export const flat = (_noun: string) => false;
 // ---- room
 
 /** What a body covers of the ground. */
-export const foot = (noun: string): Foot => FEET[bodyOf(noun)];
+export const foot = (noun: string): Foot => FEET[noun];
 
 const SLICES = 8;
 
@@ -120,10 +120,9 @@ export function boneOf(
 const ready = new Map<string, () => Told>();
 
 export async function load(nouns: Iterable<string>): Promise<void> {
-	const names = new Set([...nouns].map(bodyOf));
 	await Promise.all(
-		[...names].map(async (name) => {
-			if (ready.has(name)) return;
+		[...new Set(nouns)].map(async (name) => {
+			if (ready.has(name) || !(name in CREATURES)) return;
 			const [create] = await Promise.all([
 				CREATURES[name](),
 				want(`body ${name}`),
@@ -146,7 +145,8 @@ export function holdBack(until: Promise<unknown>) {
 	});
 }
 
-/** Holds a place in the road for somebody who has not come yet. */
+/** Holds a place in the road for somebody who has not come yet, or who is not
+ * drawn yet and never comes. */
 class Late implements Told {
 	readonly root = new THREE.Group();
 	private real: Told | null = null;
@@ -155,6 +155,7 @@ class Late implements Told {
 
 	constructor(private readonly noun: string) {
 		this.state = natural(noun);
+		if (NOT_DRAWN.includes(noun)) return;
 		void Promise.all([load([noun]), letIn]).then(() => {
 			if (this.left) return;
 			this.real = borrow(noun);
@@ -235,7 +236,7 @@ class Front implements Told {
 
 export function borrow(noun: string): Told {
 	if (noun === "end") return new Front();
-	const create = ready.get(bodyOf(noun));
+	const create = ready.get(noun);
 	return create && isOpen ? dress(create()) : new Late(noun);
 }
 

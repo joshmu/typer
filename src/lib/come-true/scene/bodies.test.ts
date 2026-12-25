@@ -3,10 +3,10 @@ import * as THREE from "three";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Act, State } from "../contract";
 import { End } from "../made/bodies/end";
-import { AXES } from "../made/rules/content";
+import { AXES, NOUNS } from "../made/rules/content";
 import type { Told } from "./bodies";
-import { natural, scaleOf } from "./cast";
-import { CREATURES } from "./creatures";
+import { foot, natural, scaleOf } from "./cast";
+import { CREATURES, NOT_DRAWN } from "./creatures";
 import { RIDERS } from "./riders";
 
 /**
@@ -17,6 +17,10 @@ const TRIANGLES = { creature: 36_000, rider: 45_000, end: 42_000 };
 /** Shaping one takes a second or two of work, and more on a busy machine. */
 const PATIENCE = 60_000;
 const STEP = 1 / 60;
+/** Bodies breathe and sway, so a little more room than they were measured at,
+ * and a few points of a rag, a string or a tail may still be out of it. */
+const LEEWAY = 0.5;
+const STRAYS = 0.04;
 const ACTS: Act[] = ["arrive", "notice", "become", "met", "strain", "cheer"];
 
 const meshOf = (root: THREE.Object3D) => {
@@ -41,6 +45,18 @@ function expectSound(mesh: THREE.SkinnedMesh) {
 	expect(Math.max(...new Set(indices))).toBeLessThan(length);
 }
 
+/** Every point of a body where it is drawn. */
+function pointsOf(root: THREE.Object3D): THREE.Vector3[] {
+	root.updateMatrixWorld(true);
+	const mesh = meshOf(root);
+	const { count } = mesh.geometry.getAttribute("position");
+	return Array.from({ length: count }, (_, i) =>
+		mesh
+			.getVertexPosition(i, new THREE.Vector3())
+			.applyMatrix4(mesh.matrixWorld),
+	);
+}
+
 /** Every bone in the world, as one list of numbers. */
 function pose(root: THREE.Object3D): number[] {
 	root.updateMatrixWorld(true);
@@ -59,6 +75,11 @@ const lookOf = (body: Told): number[] =>
 	).flatMap(({ value }) =>
 		typeof value === "number" ? [value] : (value?.toArray?.() ?? []),
 	);
+
+it("has a body for everybody the story tells of, or says who has none", () => {
+	const told = Object.keys(NOUNS).sort();
+	expect([...Object.keys(CREATURES), ...NOT_DRAWN].sort()).toEqual(told);
+});
 
 describe.each(Object.keys(CREATURES))("the %s", (noun) => {
 	let create: () => Told;
@@ -81,14 +102,16 @@ describe.each(Object.keys(CREATURES))("the %s", (noun) => {
 		expect(trianglesOf(mesh)).toBeLessThan(TRIANGLES.creature);
 	});
 
-	it("stands on the ground, about as large as it says", () => {
-		const { min, max } = new THREE.Box3().setFromObject(
-			inState({ ...natural(noun), size: 0 }).root,
-			true,
-		);
-		expect(min.y).toBeGreaterThan(-0.4);
-		expect(min.y).toBeLessThan(0.3);
-		expect(max.y).toBeLessThan(body.bounds.height * 2.2);
+	it("keeps to the room that the road leaves for it", () => {
+		const { root } = inState({ ...natural(noun), size: 0 });
+		const { x0, x1, z0, z1, h } = foot(noun);
+		const room = new THREE.Box3(
+			new THREE.Vector3(x0, 0, z0),
+			new THREE.Vector3(x1, h, z1),
+		).expandByScalar(LEEWAY);
+		const points = pointsOf(root);
+		const out = points.filter((point) => !room.containsPoint(point));
+		expect(out.length / points.length).toBeLessThan(STRAYS);
 	});
 
 	it.each(AXES)("looks different at the two ends of its %s", (axis) => {
