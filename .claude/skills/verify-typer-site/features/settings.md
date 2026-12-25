@@ -1,6 +1,6 @@
 # Settings and themes
 
-The settings page changes the theme, the caret, the text size, what a mistake does, live speed and key sound. Each change is kept at once, with no save button.
+The settings page changes the theme, the caret, the text size, what a mistake does, live speed and sound. Each change is kept at once, with no save button.
 
 ## Sub-features
 
@@ -8,7 +8,7 @@ The settings page changes the theme, the caret, the text size, what a mistake do
 - `set-caret` changes the caret's shape and whether it glides.
 - `set-text` changes the size of the text to type.
 - `set-typing` changes what a mistake does, and shows or hides live speed.
-- `set-sound` turns the key sound on.
+- `set-sound` turns the sound on, which is the game's as well.
 - `set-words` draws the words from a list of the most common 200, 1,000 or 5,000.
 - `set-mode` remembers the last mode and option of the typing view.
 
@@ -135,7 +135,7 @@ Preconditions:
   }
   ```
 
-- **Key sound.** Turn the key sound on and type. It is off at first, stays on after a reload, and each key makes a sound.
+- **Sound.** Turn the sound on and type. It is off at first, stays on after a reload, and each key makes a sound.
 
   ```js
   await page.addInitScript(() => {
@@ -152,7 +152,7 @@ Preconditions:
     };
   });
   await page.goto("/settings");
-  const toggle = page.getByRole("button", { name: "Key sound" });
+  const toggle = page.getByRole("button", { name: "Sound" });
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
   await toggle.click();
   await page.reload();
@@ -224,6 +224,6 @@ Preconditions:
 - Clicking a theme also hovers it. Move the pointer away before saying that a theme was chosen.
 - Custom mode is not remembered, as its text is not kept: `/` opens a time test instead.
 - Contrast in every theme is measured, not judged by eye: `measure.mjs contrast`.
-- The Key sound step counts sounds started, not sound heard. Nobody has listened to it.
+- The Sound step counts sounds started, not sound heard. Nobody has listened to it.
 - The list called `200` holds 185 words.
 - Lamplight, the default theme, lights the page behind the text. Its worst letter sits where the pool of light is brightest, and should measure 4.6 to 1 or more. The unit test works out that light from `app.css`, so a change to the pool or the grain needs both: `themes.test.ts` and `measure.mjs contrast`.

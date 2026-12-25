@@ -16,7 +16,7 @@ The game has music and effects, some recorded and the rest made in the browser. 
 
 - Read the line under the question, and press 0 or choose it.
 - Choose `sound off` on the shelf at the front door, or while the ride waits.
-- Turn on key sounds in the site's settings.
+- Turn on the sound in the site's settings.
 
 ## Driving it with drive.mjs
 
@@ -109,7 +109,6 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   await sound.click();
   await expect(sound).toHaveText("sound on");
   await shot("switched-on");
-  await sound.blur();
   await press("Enter");
   await phase("waiting");
   await ride(({ view }) => view.ground > 40);
@@ -167,7 +166,6 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
     };
   });
   await page.getByTestId("game-sound").click();
-  await page.getByTestId("game-sound").blur();
   await press("Enter");
   await phase("waiting");
   await ride(({ view }) => view.ground > 60);

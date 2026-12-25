@@ -12,13 +12,10 @@
  *
  * Then somebody who may puts <out> into the store that is named in
  * src/lib/game/sound/store.ts, before the build that asks for them goes out,
- * each file with
- *
- *   content-type: audio/mpeg
- *   cache-control: public, max-age=31536000, immutable
- *
- * The host in front of the store keeps to those. They belong on the files and
- * not in vercel.json, where they would also hold for a file that is missing.
+ * each file with the content type audio/mpeg. A longer time in a cache than the
+ * host's default of four hours would do no harm, since a name never means
+ * anything else, but nothing depends on it. It would belong on the files and not
+ * in vercel.json, where it would also hold for a file that is missing.
  */
 import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";

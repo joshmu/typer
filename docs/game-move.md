@@ -35,7 +35,7 @@ node $P <draft> --settle <file>    # the file here has those changes now
 
 ## What is missing
 
-- **Recorded sounds** are not in git. `sound/packs.json` names every file, `scripts/game/packs.mjs` writes it, and somebody who may has to put the files into the store before the build that asks for them goes out. Until then the game makes its own sounds.
+- **Recorded sounds** are not in git. `sound/packs.json` names every file, `scripts/game/packs.mjs` writes it, and somebody who may has to put the files into the store before the build that asks for them goes out. Until then the game makes its own sounds. The skill `verify-typer-release` asks for every one of them. The store serves them with the host's default of four hours in a cache; nothing depends on more.
 - **Nobody has played it, and nobody has listened to it here.** What is known comes from simulated hands, from measurements and from pictures.
 - **A computer that is busy for a moment** gets a simpler picture, and keeps it until the page is opened again. The quality never goes up by itself.
 - **Who wins, and how often,** was last measured in the draft. This repo has no typists that play thousands of rides.

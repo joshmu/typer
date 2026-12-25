@@ -6,20 +6,23 @@ This page says how the game works, where its parts are, and what must stay true 
 
 ## The parts
 
-| Path                                                          | Holds                                                                                                   | Written by |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ---------- |
-| `src/lib/game/made/rules/`                                    | The ride with no pictures: rules, words, scenes, voice, the ways and lanes of the road. Pure and seeded | the tool   |
-| `src/lib/game/made/rogue/`                                    | What lies over a ride: the map, the finds, commas, tiers. Pure and seeded too                           | the tool   |
-| `src/lib/game/made/stage/`                                    | The picture: road, camera, country, who stands where                                                    | the tool   |
-| `src/lib/game/made/{bodies,physics,places,road,sound}/`       | Bodies, how they move, the shapes of places, letters and light, music and effects                       | the tool   |
-| `src/lib/game/scene/`                                         | Where the picture meets everything else: the renderer, who can be a creature or a rider, the workers    | hand       |
-| `src/lib/game/scene/ride-brain.ts`                            | A ride as the picture wants to see it, and as the page asks about it. It decides nothing                | hand       |
-| `src/lib/game/index.ts`, `game.ts`                            | The one way in, `openGame`, and one visit to the page: rides, one after another                         | hand       |
-| `src/lib/game/{choices,notices,pockets,progress,recorder}.ts` | Which ride is next, what is said over the world, the map and finds, what is kept, a ride key by key     | hand       |
-| `src/lib/game/sound/`                                         | When there is sound, and when there is none                                                             | hand       |
-| `src/lib/game/testing/`                                       | The test handle of `?testMode=1`, and the contract it keeps                                             | hand       |
-| `src/lib/ride-store.ts`                                       | Where progress and rides are saved                                                                      | hand       |
-| `src/components/game/`                                        | The page: the question, the shelf, pause and map, the last page, the book                               | hand       |
+| Path                                                          | Holds                                                                                                         | Written by |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------- |
+| `src/lib/game/made/rules/`                                    | The ride with no pictures: rules, words, scenes, voice, the ways and lanes of the road. Pure and seeded       | the tool   |
+| `src/lib/game/made/rogue/`                                    | What lies over a ride: the map, the finds, commas, tiers. Pure and seeded too                                 | the tool   |
+| `src/lib/game/made/stage/`                                    | The picture: road, camera, country, who stands where                                                          | the tool   |
+| `src/lib/game/made/{bodies,physics,places,road,sound}/`       | Bodies, how they move, the shapes of places, letters and light, music and effects                             | the tool   |
+| `src/lib/game/scene/`                                         | Where the picture meets everything else: the renderer, who can be a creature or a rider, the workers          | hand       |
+| `src/lib/game/scene/ride-brain.ts`                            | A ride as the picture wants to see it, and as the page asks about it. It decides nothing                      | hand       |
+| `src/lib/game/index.ts`, `game.ts`                            | The one way in, `openGame`, and one visit to the page: rides, one after another                               | hand       |
+| `src/lib/game/{choices,notices,pockets,progress,recorder}.ts` | Which ride is next, what is said over the world, the map and finds, what is kept, a ride key by key           | hand       |
+| `src/lib/game/choosing/`                                      | The question who rides: what has been typed of a name, and where its letters stand, with or without a picture | hand       |
+| `src/lib/game/road/`                                          | The letters: their outlines, plain numbers for the page, and the picture that the card draws them from        | hand       |
+| `src/lib/game/friend-link.ts`, `demonstration.ts`             | A page for a friend as the text of an address. The hands that ride where there is no keyboard                 | hand       |
+| `src/lib/game/sound/`                                         | When there is sound, and when there is none                                                                   | hand       |
+| `src/lib/game/testing/`                                       | The test handle of `?testMode=1`, and the contract it keeps                                                   | hand       |
+| `src/lib/ride-store.ts`                                       | Where progress and rides are saved                                                                            | hand       |
+| `src/components/game/`                                        | The page: the question, the shelf, pause and map, the last page, the book                                     | hand       |
 
 The rules emit events (`Happening`), and pictures and sound only listen. Nothing in a picture or a sound may decide anything.
 
@@ -81,7 +84,7 @@ A ride is its setup, its keys and their times. The rules therefore use no clock,
 
 ## Speed
 
-One key is one letter: it may change that letter, the next one and, at a choice, the stretch it lays. The check in `e2e/game-work.spec.ts` counts work and not milliseconds, so it means the same on every machine: letters touched, geometries, textures and shaders made, and draw calls.
+One key is one letter: it may change that letter, the next one and, at a choice, the stretch it lays. The check in `e2e/game-work.spec.ts` counts work and not milliseconds, so it means the same on every machine: letters touched, geometries, textures and shaders made, and draw calls. It fails when it counts nothing. That a key is dealt with in under 16 ms is not held by CI: `measure.mjs` of the skill `verify-typer-game` times it, by hand and on a quiet computer.
 
 - Bodies are code and not files. Workers shape them from numbers when they are needed, one body at a time, beside the page (`scene/shapes/`).
 - Shaders are built and bodies sent to the card before they are seen, a few milliseconds a frame while riding.
