@@ -42,6 +42,12 @@ export interface View {
 	over: "" | "won" | "lost";
 	/** What ended it, in words. */
 	why: string;
+	/** Who rides, as the rules call them. */
+	hero: { id: string } | null;
+	/** Where the road runs in lanes: the one he is in, and of how many. */
+	lane: { mine: number; of: number } | null;
+	/** Times he has changed lane. */
+	hops: number;
 	ahead: { noun: string }[];
 	behind: { noun: string }[];
 }
@@ -70,6 +76,8 @@ export interface Now {
 	view: View;
 	/** What has been said so far, a paragraph for each place. */
 	sentence: string[];
+	/** Names of what he has found and still carries. */
+	finds: string[];
 	quality: Level;
 }
 

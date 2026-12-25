@@ -71,6 +71,7 @@ export function createTestHandle(game: Game): TestHandle<Game> {
 				place: game.brain.view().place,
 			},
 			sentence: game.brain.ride.sentence(),
+			finds: game.pockets()?.finds.map(({ name }) => name) ?? [],
 			quality: world.quality.level,
 		}),
 
