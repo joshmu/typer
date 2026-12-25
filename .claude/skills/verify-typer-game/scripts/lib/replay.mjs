@@ -23,6 +23,7 @@ export async function record(page, made) {
 /** What two plays of one recording have to agree on. */
 export const outcomeOf = ({ view, sentence }) => ({
 	letters: view.ground,
+	chapter: view.chapter,
 	place: view.place,
 	hat: view.hat,
 	over: view.over,

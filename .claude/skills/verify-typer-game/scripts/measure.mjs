@@ -64,14 +64,17 @@ async function judgeSame(url, recording) {
 	const second = await replayRide({ url, recording });
 	const agrees = isSame(first, second);
 	const asRecorded = isSame(first, recording.outcome);
+	// the first page is laid without chance, so that far it proves nothing
+	const isPageOne = first.chapter === 0;
 	return {
 		id: "same-ride",
 		what: "the same seed and keys give the same ride",
 		limit: "the same twice, and as recorded",
 		value: `${agrees ? "same" : "different"} twice, ${asRecorded ? "same" : "different"} as recorded`,
-		verdict: agrees && asRecorded ? "holds" : "fails",
+		verdict:
+			agrees && asRecorded ? (isPageOne ? "not settled" : "holds") : "fails",
 		at: [],
-		note: `${recording.keys.length} keys`,
+		note: `${recording.keys.length} keys${isPageOne ? "; never left page one, where there is no chance; ride for longer" : ""}`,
 	};
 }
 
