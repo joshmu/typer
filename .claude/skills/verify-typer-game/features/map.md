@@ -35,7 +35,8 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   };
   const first = await read("at-the-start");
   const { view } = await now();
-  await ride((later) => later.view.place !== view.place);
+  const there = await ride((later) => later.view.over || later.view.place !== view.place);
+  expect(there.view.over).toBe("");
   const later = await read("after-a-fork");
   expect(first.length).toBeGreaterThan(20);
   expect(later).not.toBe(first);

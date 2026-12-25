@@ -51,6 +51,7 @@ import {
 	run,
 	serverFor,
 	waitForPhase,
+	within,
 } from "./lib/browser.mjs";
 import { Hands, typeUntil } from "./lib/hands.mjs";
 import { install } from "./lib/in-page.mjs";
@@ -58,6 +59,8 @@ import { FLASH, STANDS } from "./lib/limits.mjs";
 
 const PATIENCE = 60_000;
 const WPM = 90;
+/** Seconds. Whoever is caught rides again and again and never gets there. */
+const LONGEST_RIDE = 8 * 60;
 
 /** The steps of a feature file: a bold bullet, then its indented js block. */
 function readSteps(markdown) {
@@ -122,7 +125,7 @@ async function runStep({ name, code }, { url, folder }) {
 		},
 		ride: (until, choose = "any") => {
 			hands.choose = choose;
-			return typeUntil(page(), hands, until);
+			return within(LONGEST_RIDE, typeUntil(page(), hands, until));
 		},
 		press: (key) => page().keyboard.press(key === " " ? "Space" : key),
 		now: () => inspect(page()),

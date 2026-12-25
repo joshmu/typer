@@ -25,7 +25,7 @@ const ANSWERS = 90;
 export function within(seconds, work) {
 	let timer;
 	const late = new Promise((_, fail) => {
-		const why = `the page has not answered for ${seconds} seconds: it hangs`;
+		const why = `it was not done after ${seconds} seconds: it hangs`;
 		timer = setTimeout(() => fail(new Error(why)), seconds * 1000);
 	});
 	return Promise.race([work, late]).finally(() => clearTimeout(timer));

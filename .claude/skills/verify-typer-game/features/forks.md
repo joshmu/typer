@@ -35,7 +35,8 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
     for (const letter of way) await press(letter);
     await page.waitForTimeout(900);
     await shot(`going-${which}`);
-    const { view, sentence } = await ride(({ view }) => view.place !== fork.view.place);
+    const { view, sentence } = await ride(({ view }) => view.over || view.place !== fork.view.place);
+    expect(view.over).toBe("");
     expect(sentence.join(" ")).toContain(way);
     went[which] = { way, place: view.place };
     await expect(page.getByTestId("game-notice")).toBeVisible();
