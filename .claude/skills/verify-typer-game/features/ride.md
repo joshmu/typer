@@ -149,6 +149,12 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
 
 ## Gotchas
 
+- `measure.mjs` fails today on these, and it is the game's fault. Take a line out when it holds:
+  - The letter to type is orange on the cream blocks of a chosen word, about 2 to 1.
+  - Two options at a gap run into each other just after the choice, so letters are covered for a moment.
+  - For a second or two at some gaps the camera looks ahead, and the next letters are left of the picture.
+  - The thing ahead blends in where it has the colour of its place, such as ice on snow.
+  - Planted feet slide, hands and feet go through the road, and the pursuer jumps when it dashes.
 - The game follows the pace of the hands slowly, a stretch of road at a time, so `view.wpm` is far too low in the first half minute. It adds a tenth on purpose. No player is shown it.
 - Every key moves the ride on by 4 ms more than the clock on a fast machine, where a key draws a frame of its own. At 100 words a minute the ride's clock is 3 in 100 ahead.
 - `wants` has one letter for each option at a gap. Pressing the first of them is a choice.
