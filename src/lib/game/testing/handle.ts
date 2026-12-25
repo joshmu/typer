@@ -22,16 +22,17 @@ const DOOR_STEPS = 60;
 /** Along the road: a thing is ahead from just behind the rider to this far. */
 const AHEAD = { from: -2, to: 25 };
 
-/** Whoever the ride is about at this moment, and otherwise the next one. */
+/** Whoever a word has just changed, then whoever the choice is about, and
+ * otherwise the next one along the road. */
 function thingAhead(stage: Stage): Thing | null {
-	const asked = stage.gap?.abouts.find((thing) => !thing.gone);
-	if (asked) return asked;
 	const { shown } = stage;
 	const changed =
 		shown && shown.until > stage.clock
-			? shown.on.find((one): one is Thing => one !== "end")
+			? shown.on.find((one): one is Thing => one !== "end" && !one.gone)
 			: undefined;
 	if (changed) return changed;
+	const asked = stage.gap?.abouts.find((thing) => !thing.gone);
+	if (asked) return asked;
 	const here = stage.track.uAt(stage.shownS);
 	return (
 		stage.things.find(

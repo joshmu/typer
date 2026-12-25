@@ -11,7 +11,9 @@ import type { Game, Phase } from "../game";
 import type { Setup, View } from "../ride/ride";
 import type { Level } from "../scene/road/smooth";
 
-/** The three that must stand out from whatever is behind them. */
+/** The three that must stand out from whatever is behind them. "ahead" is
+ * whoever a word has just changed, then whoever the choice in front is about,
+ * and otherwise the next one along the road. */
 export type Who = "rider" | "pursuer" | "ahead";
 
 /** A ride as it was typed. Each key has the sixtieths of a second before it. */
