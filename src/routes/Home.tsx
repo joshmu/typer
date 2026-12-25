@@ -111,9 +111,10 @@ export default function Home() {
 		return text === null ? null : { text, mode: session.mode() };
 	});
 
-	// Fetch the results chunk while the test runs, so the reveal starts on time.
+	// Fetch the results chunk while the test runs, so the reveal starts on time
+	// and the page is ready to type in sooner.
 	createEffect(() => {
-		if (loadedTest()) void ResultsScreen.preload();
+		if (isTypingActive()) void ResultsScreen.preload();
 	});
 
 	return (
