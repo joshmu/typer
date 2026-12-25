@@ -84,5 +84,5 @@ Run with `.claude/skills/verify-typer-site/scripts/drive.mjs .claude/skills/veri
 
 - `#root > div > header + :not(footer)` is a page's content. A page whose code didn't load has none, and the header is followed by the footer.
 - Every address answers 200 with the same page, even a missing file under `/assets/`. An answer of 200 proves nothing: look at what the page shows.
-- A tab that was open during a deploy asks for files that are gone, gets that page instead, and shows nothing between header and footer until it is reloaded. These steps start fresh and don't meet it.
+- A tab that was open during a deploy asks for files that are gone and gets that page instead. It then reloads once, at the address asked for. These steps start fresh and don't meet it; `e2e/stale-tab.spec.ts` does.
 - The Library step needs standardebooks.org. If it fails, look there before blaming the release.

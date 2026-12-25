@@ -3,7 +3,6 @@ import {
 	createEffect,
 	createMemo,
 	type JSX,
-	lazy,
 	Match,
 	on,
 	onMount,
@@ -22,11 +21,14 @@ import { loadResumableBook, useResumableBook } from "@/lib/book-progress";
 import { loadExpandedQuotes } from "@/lib/core/text/quotes";
 import type { TestMode } from "@/lib/core/types";
 import { DEFAULT_MODE, landingMode } from "@/lib/last-mode";
+import { lazyPage } from "@/lib/lazy-page";
 import { usePreferences } from "@/lib/preferences-context";
 import { isTypingActive } from "@/lib/typing-focus";
 import { useTestSession } from "@/lib/use-test-session";
 
-const ResultsScreen = lazy(() => import("@/components/results/ResultsScreen"));
+const ResultsScreen = lazyPage(
+	() => import("@/components/results/ResultsScreen"),
+);
 
 /**
  * Anchors its content a little above centre: the spacers split the free

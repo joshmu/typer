@@ -129,4 +129,4 @@ It stops the process that `up` started and its children, by the pid in the state
 | `scripts/drive.mjs <feature \| file.md \| -> [--step "name"] [--url address]` | runs the steps of a feature file                 |
 | `scripts/measure.mjs keys \| contrast \| shift \| downloads [--url address]`  | the four measures                                |
 
-The regression tests are elsewhere and don't replace a proof: `pnpm test:run` for units, `pnpm test:e2e` for the browser. The latter uses port 3000 and takes over any server already there, so check with `lsof -nP -iTCP:3000 -sTCP:LISTEN` first.
+The regression tests are elsewhere and don't replace a proof: `pnpm test:run` for units, `pnpm test:e2e` for the browser. The latter takes over any server already on its port, 3000 by default, so give it one of your own with `PORT=4390 pnpm test:e2e`. Run `typer.mjs down` first: Vite refuses a second dev server for the same checkout.
