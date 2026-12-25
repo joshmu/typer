@@ -3,14 +3,15 @@ import type { Notice as Told } from "@/lib/game/notices";
 import Stones from "./Stones";
 
 /** One thing said over the world, set as the road is set: a stone for each
- * letter. */
+ * letter. It stands top left, because whoever is worth seeing has the middle
+ * and the right. */
 export default function Notice(props: { now: Told | null }) {
 	return (
 		<Show when={props.now} keyed>
 			{({ kind, title, text }) => (
 				<p
 					data-testid="game-notice"
-					class="pointer-events-none absolute inset-x-0 top-[7vh] grid justify-items-center gap-3 font-display motion-safe:animate-[notice-in_0.32s_cubic-bezier(0.3,1.5,0.5,1)]"
+					class="pointer-events-none absolute top-[6.5vh] left-[4.5vw] grid justify-items-start gap-3 font-display motion-safe:animate-[notice-in_0.32s_cubic-bezier(0.3,1.5,0.5,1)]"
 				>
 					<Stones
 						text={title}
