@@ -7,9 +7,9 @@
  *   measure.mjs ride.json --beside old=http://127.0.0.1:4000
  *                                              time it beside another build
  *   measure.mjs ride.json --only letters,bodies
- *                                              some of: letters, outlines,
- *                                              flashes, bodies, same, speed,
- *                                              cold
+ *                                              some of: letters, moves,
+ *                                              outlines, flashes, bodies,
+ *                                              same, speed, cold
  *
  *   --out DIR   where the evidence goes, instead of the proof folder
  *   --url URL   a server other than this checkout's
@@ -31,6 +31,7 @@ import {
 	judgeBodies,
 	judgeFlashes,
 	judgeLetters,
+	judgeMoves,
 	judgeOutlines,
 	lookAt,
 } from "./lib/looking.mjs";
@@ -41,6 +42,7 @@ import { isSame, replayRide } from "./ride.mjs";
 
 export const KINDS = [
 	"letters",
+	"moves",
 	"outlines",
 	"flashes",
 	"bodies",
@@ -80,11 +82,12 @@ export async function measure({ server, beside, recording, parts, only }) {
 	const lines = [];
 	const errors = [];
 	const say = (what) => console.error(`${what} ...`);
-	if (wants("letters", "outlines", "flashes", "bodies")) {
+	if (wants("letters", "moves", "outlines", "flashes", "bodies")) {
 		say("looking at every frame");
 		const seen = await lookAt({ url, recording, parts });
 		errors.push(...seen.errors);
 		if (wants("letters")) lines.push(...judgeLetters(seen.looks));
+		if (wants("moves")) lines.push(...judgeMoves(seen, recording));
 		if (wants("outlines")) lines.push(...judgeOutlines(seen.looks));
 		if (wants("flashes")) {
 			say("looking again, with less motion");

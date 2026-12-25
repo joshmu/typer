@@ -8,6 +8,8 @@ The road is one long sentence. Typing its letters takes the rider along it, and 
 - `ride-wrong` marks a wrong key, does not move, and lets the next right one go straight on.
 - `ride-choose` lays the word whose first letter is typed, and changes the thing it is about.
 - `ride-other` gives a different sentence and a different thing for another word.
+- `ride-counts` counts the letters, the time and the speed that were really typed.
+- `ride-moves` takes the rider along the road with the typing, and lights the letter that is wanted.
 - `ride-place` leaves page one for the first new place.
 
 ## How to get to it (user POV)
@@ -34,6 +36,57 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   await shot("wrong-key");
   await press(before.wants[0]);
   expect((await now()).view.ground).toBe(before.view.ground + 1);
+  ```
+
+- **Count and clock.** Type 420 right keys, one every 120 ms, and count and time them here. The game has counted the same letters, its clock keeps up with this one and is not ahead of it, and its idea of the pace has come close to the real one, which is 100 words of five letters in a minute.
+
+  ```js
+  await open("seed=7");
+  const keys = 420;
+  const from = performance.now();
+  for (let i = 0; i < keys; i++) {
+    await press((await now()).wants[0]);
+    const due = from + (i + 1) * 120;
+    await new Promise((done) => setTimeout(done, Math.max(0, due - performance.now())));
+  }
+  const seconds = (performance.now() - from) / 1000;
+  const { view } = await now();
+  const wpm = ((keys / seconds) * 60) / 5;
+  note("counted here", { keys, seconds, wpm });
+  note("the game says", { keys: view.ground, seconds: view.time, wpm: view.wpm });
+  expect(view.ground).toBe(keys);
+  expect(view.time).toBeLessThan(seconds * 1.05);
+  expect(view.time).toBeGreaterThan(seconds * 0.7);
+  expect(Math.abs(view.wpm - wpm) / wpm).toBeLessThan(0.2);
+  ```
+
+- **The picture follows.** Ride 40 letters and compare two pictures of the world. The rider has gone about a letter's width for each key, the first letter in the picture is the one that is wanted, and without a key he stands still. `measure.mjs --only moves` holds a whole ride to the same, from the pixels.
+
+  ```js
+  const page = await open("seed=7");
+  await ride(({ view }) => view.ground >= 10);
+  const rider = () => page.evaluate(() => window.__comeTrue.bodies().find(({ who }) => who === "rider").at);
+  const settled = async () => {
+    await page.waitForTimeout(1500);
+    return rider();
+  };
+  const start = await settled();
+  await shot("before");
+  let keys = 0;
+  for (; keys < 40; keys++) {
+    await press((await now()).wants[0]);
+    await page.waitForTimeout(90);
+  }
+  const end = await settled();
+  await shot("after");
+  const went = Math.hypot(end[0] - start[0], end[2] - start[2]);
+  note("units for each key", went / keys);
+  expect(went / keys).toBeGreaterThan(0.35);
+  expect(went / keys).toBeLessThan(0.9);
+  const { next } = await page.evaluate(() => window.__comeTrue.sample());
+  expect(next[0].letter).toBe((await now()).text.trim()[0]);
+  const later = await settled();
+  expect(Math.hypot(later[0] - end[0], later[2] - end[2])).toBeLessThan(0.05);
   ```
 
 - **Choose a word.** Ride to the first gap and type the whole of its first word. The sentence has the word in it, and the thing has changed.
@@ -84,6 +137,8 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
 
 ## Gotchas
 
+- The game follows the pace of the hands slowly, a stretch of road at a time, so `view.wpm` is far too low in the first half minute. It adds a tenth on purpose. No player is shown it.
+- Every key moves the ride on by 4 ms more than the clock on a fast machine, where a key draws a frame of its own. At 100 words a minute the ride's clock is 3 in 100 ahead.
 - `wants` has one letter for each option at a gap. Pressing the first of them is a choice.
 - A letter passed over wrong is not ridden, so `view.ground` can be less than the number of right keys.
 - After a word there may be more to say (`not wet`, `wet wet`). `options` is then not empty, and typing the road's next letter rides on.

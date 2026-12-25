@@ -18,7 +18,8 @@
  *   --url URL      a server other than this checkout's
  *
  * It writes ride-<seed>-<wpm>.json and two pictures, prints what happened as
- * JSON, and exits 1 if the game or the replay went wrong.
+ * JSON, and exits 1 if the game or the replay went wrong, or if the game's own
+ * count or clock can't be right.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { loadavg } from "node:os";
@@ -47,6 +48,23 @@ import {
 /** Nobody has been seen to ride for longer than this. */
 const LONGEST_RIDE = 15 * 60;
 
+const LETTERS_A_WORD = 5;
+/** The clocks are read a moment apart, and the game's own may fall behind on a
+ * busy machine, but it can't be ahead. */
+const CLOCK_SLACK = 1.03;
+
+/** What the game says against what was done to it. */
+function disagreements({ ground, time }, { right, slips, typedFor }) {
+	// A letter that is typed past isn't ridden, and two that were swapped are
+	// both forgiven, so each slip can move the count by a few.
+	const isFar = Math.abs(ground - right) > 3 * slips + 2;
+	const isAhead = time > typedFor * CLOCK_SLACK + 0.5;
+	return [
+		isFar && `${right} right keys were pressed, the game counts ${ground}`,
+		isAhead && `${typedFor} s went by, the game's clock says ${time}`,
+	].filter(Boolean);
+}
+
 /**
  * Plays one ride from the front door. Gives back the recording and what
  * happened; `watch` is called with the page once it is open.
@@ -71,18 +89,21 @@ export async function playRide({
 		const hands = new Hands({ wpm, seed, choose });
 		await shot(`ride-${seed}-${wpm}-door`);
 		const load = loadavg()[0];
+		const from = performance.now();
 		const last = await typeUntil(
 			page,
 			hands,
 			({ phase, view }) =>
 				phase === "ended" || view.time >= Math.min(seconds, handsOff),
 		);
+		const typedFor = (performance.now() - from) / 1000;
 		if (last.phase !== "ended" && handsOff < seconds) {
 			await waitForPhase(page, "ended");
 		}
 		const now = await inspect(page);
 		await shot(`ride-${seed}-${wpm}-last`);
 		const { view } = now;
+		const { right, slips } = hands;
 		const recording = await record(page, {
 			commit,
 			uncommitted,
@@ -97,22 +118,33 @@ export async function playRide({
 				uncommitted,
 				seed,
 				wantedWpm: wpm,
-				typedWpm: Math.round(view.wpm),
-				seconds: Math.round(view.time),
-				letters: view.ground,
+				// counted and timed here, and not taken from the game
+				counted: {
+					rightKeys: right,
+					wrongKeys: slips,
+					seconds: Math.round(typedFor),
+					wpm: Math.round(((right / typedFor) * 60) / LETTERS_A_WORD),
+				},
+				game: {
+					letters: view.ground,
+					seconds: Math.round(view.time),
+					wpm: Math.round(view.wpm),
+				},
 				place: view.place,
 				phase: now.phase,
 				outcome: view.over || "still riding",
 				hat: view.hat,
 				why: view.why,
-				wrongKeys: hands.slips,
 				renderer: await rendererOf(page),
 				quality: now.quality,
 				load: [load, loadavg()[0]].map((x) => Number(x.toFixed(1))),
 				ridesKept: (await rowsOf(page, "rideRecords")).length,
 				pagesInTheBook:
 					(await rowsOf(page, "rideProgress"))[0]?.saved.book.length ?? 0,
-				errors,
+				errors: [
+					...errors,
+					...disagreements(last.view, { right, slips, typedFor }),
+				],
 			},
 		};
 	} finally {

@@ -18,7 +18,7 @@ function lookAtSecond([frames, every, whole]) {
 		if (cells.length) rows.flips.push([frame, cells]);
 		if (!whole) continue;
 		rows.bodies.push([frame, __comeTrue.bodies()]);
-		const { phase, view } = __comeTrue.inspect();
+		const { phase, view, text } = __comeTrue.inspect();
 		if (frame % every || phase !== "riding" || view.over) continue;
 		const { next, options, ahead } = __comeTrue.sample();
 		const outlines = {};
@@ -33,9 +33,11 @@ function lookAtSecond([frames, every, whole]) {
 			frame,
 			ahead,
 			outlines,
+			text,
 			next: next.map((letter) => ({
 				...letter,
 				contrast: letter.onScreen ? __look.contrast(letter) : null,
+				ink: letter.onScreen ? __look.ink(letter) : null,
 			})),
 			smallestOption: options?.length
 				? Math.min(...options.map(({ px }) => px))
@@ -157,6 +159,13 @@ const line = (id, what, limit, value, bad, note = "", worst = bad[0]) => ({
 export function judgeLetters(looks) {
 	const { px, contrast } = LIMITS.letters;
 	const rows = looks.filter(({ next }) => next.length);
+	/** Letters without anything above or below the line. */
+	const plain = /[acemnorsuvwxz]/;
+	/** As tall as the game says it is, or as it is drawn if that is less. */
+	const tallness = (letter) =>
+		plain.test(letter.letter) && letter.ink && !letter.covered
+			? Math.min(letter.px, letter.ink.tall)
+			: letter.px;
 	const least = (pick) => {
 		const all = rows.flatMap(({ next }) => next.map(pick));
 		const known = all.filter((value) => value !== null);
@@ -166,7 +175,7 @@ export function judgeLetters(looks) {
 		rows
 			.filter(({ next }) => next.some(isBad))
 			.map(({ frame }) => seconds(frame));
-	const small = when((letter) => letter.px < px);
+	const small = when((letter) => tallness(letter) < px);
 	const faint = when(
 		(letter) => letter.contrast !== null && letter.contrast < contrast,
 	);
@@ -185,7 +194,7 @@ export function judgeLetters(looks) {
 			"letter-size",
 			"the next seven letters are big enough",
 			`${px} px`,
-			least((letter) => letter.px),
+			least(tallness),
 			small,
 			looksOf(small),
 		),
@@ -215,6 +224,98 @@ export function judgeLetters(looks) {
 			looksOf(off),
 		),
 	];
+}
+
+/** Whether the picture shows the ride that is being typed. */
+export function judgeMoves({ looks, bodies }, recording) {
+	const { lit, looks: enough, away, perKey, window } = LIMITS.moves;
+	const rows = looks.filter(({ next }) => next.length);
+	const wrong = rows.filter(
+		({ text, next }) => text.trim() && text.trim()[0] !== next[0].letter,
+	);
+	const when = (some) => some.map(({ frame }) => seconds(frame));
+
+	const known = rows.filter(
+		({ text, next }) => text && text[0] !== " " && next[0].ink && next[1]?.ink,
+	);
+	const colours = ({ next }) => [next[0].ink.colour, next[1].ink.colour];
+	const dark = known.filter((look) => far(...colours(look)) < lit);
+	const share = known.length ? 1 - dark.length / known.length : 0;
+
+	const standing = rows.filter(({ outlines }) => outlines.rider);
+	const distance = ({ outlines, next }) => {
+		const { x, y } = outlines.rider.feet;
+		return Math.hypot(x - next[0].x, y - next[0].y) / next[0].px;
+	};
+	const lost = standing.filter((look) => distance(look) > away);
+	const furthest = Math.max(0, ...standing.map(distance));
+
+	return [
+		line(
+			"next-letter",
+			"the picture and the rules agree on the next letter",
+			"0 looks",
+			rows.length ? wrong.length : "never seen",
+			rows.length ? when(wrong) : [0],
+		),
+		line(
+			"next-lit",
+			"and it is the one that is lit",
+			`${enough * 100}% of looks`,
+			`${round(share * 100, 0)}%`,
+			share >= enough ? [] : [...when(dark), 0].slice(0, dark.length || 1),
+			`${lit} apart in colour from the one after it`,
+		),
+		line(
+			"rider-near",
+			"the rider is at the letter to type",
+			`${away} letters away`,
+			standing.length ? round(furthest, 1) : "never seen",
+			standing.length ? when(lost) : [0],
+		),
+		judgeDistance(bodies, recording, { perKey, window }),
+	];
+}
+
+/** How far the rider went, against the keys that were pressed meanwhile. */
+function judgeDistance(bodies, { keys }, { perKey: [least, most], window }) {
+	const frames = window * FRAMES_A_SECOND;
+	const pressed = [];
+	let at = 0;
+	for (const [before] of keys) {
+		at += before;
+		pressed.push(at);
+	}
+	const went = new Map();
+	let last = null;
+	for (const [frame, all] of bodies) {
+		const rider = all.find(({ who }) => who === "rider")?.at;
+		if (rider && last?.frame === frame - 1) {
+			const part = Math.floor(frame / frames);
+			went.set(part, (went.get(part) ?? 0) + flat(last.at, rider));
+		}
+		last = rider ? { frame, at: rider } : null;
+	}
+	const steps = [...went].flatMap(([part, distance]) => {
+		const isIn = (frame) => Math.floor(frame / frames) === part;
+		const isWhole = bodies.filter(([frame]) => isIn(frame)).length === frames;
+		const count = pressed.filter(isIn).length;
+		// too few keys to say, or the ride is being decided
+		if (!isWhole || count < 10) return [];
+		return [{ frame: part * frames, each: distance / count }];
+	});
+	const bad = steps.filter(({ each }) => each < least || each > most);
+	const each = steps.map((step) => step.each);
+	return line(
+		"rider-goes",
+		"and goes on by about a letter for each key",
+		`${least} to ${most} units`,
+		each.length
+			? `${round(Math.min(...each))} to ${round(Math.max(...each))}`
+			: "never typed",
+		each.length ? bad.map(({ frame }) => seconds(frame)) : [0],
+		`over each ${window} seconds`,
+	);
 }
 
 export function judgeOutlines(looks) {
@@ -326,8 +427,8 @@ export function judgeBodies(rows) {
 			"feet-slide",
 			"a foot or hand on the road stays where it landed",
 			`${slides} units`,
-			slid.value,
-			slid.at,
+			planted ? slid.value : "never planted",
+			planted || !limbs ? slid.at : [0],
 			`${slid.who}; ${share}% of limbs were planted`,
 			slid.when,
 		),

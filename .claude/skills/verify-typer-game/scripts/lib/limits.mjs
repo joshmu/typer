@@ -6,6 +6,14 @@ export const LIMITS = {
 	flashes: { most: 3, share: 0.25 },
 	/** Half of somebody's outline has to stand out, in nine looks out of ten. */
 	stands: { outline: 0.5, looks: 0.9 },
+	/**
+	 * What the player sees against what was typed. The letter to type is lit when
+	 * its ink is this far from its neighbour's in Lab colour: over 50 is usual,
+	 * and two that are not lit are 1 apart. The rider's feet are at that letter
+	 * within so many letter heights, and for each key he goes about the width of
+	 * a letter, in the world's units, over any five seconds.
+	 */
+	moves: { lit: 12, looks: 0.8, away: 6, perKey: [0.45, 0.9], window: 5 },
 	speed: { slowestMs: 10, drawCalls: 170, pageMB: 12, keyMs: 16 },
 	/** With a new browser and shaders that nobody has compiled. */
 	cold: { readySeconds: 3, stallMs: 50 },

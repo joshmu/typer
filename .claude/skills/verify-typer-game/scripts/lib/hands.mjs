@@ -64,7 +64,9 @@ export class Hands {
 	/** Keys the fingers have already decided on. */
 	#decided = [];
 	#stumbled = false;
+	/** Keys that went wrong on purpose, and keys that were right when pressed. */
 	slips = 0;
+	right = 0;
 
 	/** `choose` is "any", "first", "last", or a word to take whenever it is there. */
 	constructor({ wpm, seed, choose = "any" }) {
@@ -173,6 +175,7 @@ export async function typeUntil(page, hands, done) {
 		}
 		due += press.wait * 1000;
 		await pause((due - performance.now()) / 1000);
+		if (now.wants.includes(press.key)) hands.right++;
 		await page.keyboard.press(press.key === " " ? "Space" : press.key);
 		// A late key is late. Nobody types faster to catch up.
 		due = Math.max(due, performance.now() - 20);

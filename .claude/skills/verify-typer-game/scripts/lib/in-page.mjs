@@ -8,7 +8,9 @@
  *   changes()       the cells of the picture that turned lighter, as their
  *                   numbers from 1, or darker, the same below 0
  *   contrast(l)     how far the ink of a letter is from what is round it
- *   outline(who)    how much of somebody's outline stands out
+ *   ink(l)          the colour of a letter as it is drawn, and how tall it is
+ *   outline(who)    how much of somebody's outline stands out, and where their
+ *                   feet are
  *   shapes(whos)    a PNG with them in black on white
  */
 export function install({ flash, stands }) {
@@ -113,6 +115,59 @@ export function install({ flash, stands }) {
 		return ratio(at(0.93), at(0.12));
 	}
 
+	/** The colours round a letter, as Lab, with where each is. */
+	function coloursRound({ x, y, px }) {
+		const perPixel = width / innerWidth;
+		const reach = { x: px * 0.5 * perPixel, y: px * 0.85 * perPixel };
+		const middle = { x: x * perPixel, y: height - y * perPixel };
+		const found = [];
+		for (let v = -reach.y; v <= reach.y; v++) {
+			for (let u = -reach.x; u <= reach.x; u++) {
+				const column = Math.round(middle.x + u);
+				const row = Math.round(middle.y + v);
+				if (column < 0 || row < 0 || column >= width || row >= height) continue;
+				const at = (row * width + column) * 4;
+				const rgb = [0, 1, 2].map((c) => linear[picture[at + c]]);
+				found.push({ row, colour: lab(rgb) });
+			}
+		}
+		return found;
+	}
+
+	const apart = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+	const middleOf = (numbers) =>
+		numbers.toSorted((a, b) => a - b)[numbers.length >> 1];
+
+	/**
+	 * What is really drawn there: the colour of the ink, and how tall it stands
+	 * in CSS pixels. The ink is whatever is furthest from the block's own colour.
+	 */
+	function ink(letter) {
+		const found = coloursRound(letter);
+		if (found.length < 50) return null;
+		const block = [0, 1, 2].map((c) =>
+			middleOf(found.map(({ colour }) => colour[c])),
+		);
+		const byDistance = found
+			.map((one) => ({ ...one, far: apart(one.colour, block) }))
+			.sort((a, b) => b.far - a.far);
+		const most = byDistance[Math.floor(found.length * 0.05)].far;
+		const inked = byDistance.filter(({ far }) => far > most * 0.6);
+		const rows = new Map();
+		for (const { row } of inked) rows.set(row, (rows.get(row) ?? 0) + 1);
+		// a row with a pixel or two is an edge, or the letter next to it
+		const wide = (letter.px * width) / innerWidth;
+		const own = [...rows].filter(([, n]) => n > wide * 0.12);
+		const at = own.map(([row]) => row);
+		const colour = [0, 1, 2].map((c) =>
+			middleOf(inked.map((one) => one.colour[c])),
+		);
+		const tall = at.length
+			? ((Math.max(...at) - Math.min(...at) + 1) * innerWidth) / width
+			: 0;
+		return { colour, tall };
+	}
+
 	// ---- outlines
 
 	const CELL = 4;
@@ -174,6 +229,18 @@ export function install({ flash, stands }) {
 		return [inside, outside].map(([r, g, b, n]) => [r / n, g / n, b / n]);
 	}
 
+	/** The middle of the lowest part of somebody, in CSS pixels. */
+	function feetOf(mask) {
+		const lowest = mask.indexOf(1);
+		const row = Math.floor(lowest / wide);
+		const under = [];
+		for (let y = row; y < Math.min(high, row + 4); y++) {
+			for (let x = 0; x < wide; x++) if (mask[y * wide + x]) under.push(x);
+		}
+		const toCss = (CELL * innerWidth) / width;
+		return { x: middleOf(under) * toCss, y: innerHeight - row * toCss };
+	}
+
 	function outline(who) {
 		const found = whereIs(who);
 		if (!found || found.count < stands.fewestCells) return null;
@@ -195,15 +262,18 @@ export function install({ flash, stands }) {
 				edge++;
 				const [a, b] = sides;
 				const [p, q] = [lab(a), lab(b)];
-				const apart = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
 				const isSeen =
 					ratio(light(...a), light(...b)) >= stands.contrast ||
-					apart >= stands.colour;
+					apart(p, q) >= stands.colour;
 				if (isSeen) seen++;
 			}
 		}
 		if (!edge) return null;
-		return { share: seen / edge, px: Math.round(Math.sqrt(count) * CELL) };
+		return {
+			share: seen / edge,
+			px: Math.round(Math.sqrt(count) * CELL),
+			feet: feetOf(mask),
+		};
 	}
 
 	function shapes(whos) {
@@ -232,6 +302,7 @@ export function install({ flash, stands }) {
 		changes,
 		forget,
 		contrast,
+		ink,
 		outline,
 		shapes,
 	};
