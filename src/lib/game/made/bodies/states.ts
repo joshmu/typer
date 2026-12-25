@@ -39,6 +39,7 @@ export interface Weights {
 	ice: number;
 	burn: number;
 	wet: number;
+	dry: number;
 	paper: number;
 	iron: number;
 	asleep: number;
@@ -60,6 +61,7 @@ export function weigh(s: State, n: State, said?: keyof State): Weights {
 		ice: u(Math.min(0, n.heat) - s.heat + o("heat", -1)),
 		burn: u(s.heat - Math.max(0, n.heat) + o("heat", 1)),
 		wet: u(s.water - Math.max(0, n.water) + o("water", 1)),
+		dry: u(Math.min(0, n.water) - s.water + o("water", -1)),
 		paper: u(Math.min(0, n.body) - s.body + o("body", -1)),
 		iron: u(s.body - Math.max(0, n.body) + o("body", 1)),
 		asleep: u(Math.min(0, n.noise) - s.noise),
@@ -118,6 +120,7 @@ const DECL = `
 `;
 /** Before the bones: hair, crystals, plates. */
 const SHAPE = /* glsl */ `
+	/* what drips off by nature does not, once it is dry */ if ( uWear.z < -0.4 && surf.x > ${M.water}.0 - 0.5 && surf.x < ${M.water}.0 + 0.5 ) transformed = vec3( 0.0 );
 	float gK = grow.x, gT = grow.y, gL = grow.z, gS = grow.w;
 	vGrow = grow;
 	if ( gK > 0.5 && gK < 2.5 ) {
@@ -147,7 +150,7 @@ const SHAPE = /* glsl */ `
 		transformed.y += 0.02 * gL + 0.012 * max( 0.0, sin( uNow * 5.0 + gS * 40.0 ) ) * step( 0.82, sin( uNow * 0.7 + gS * 50.0 ) );
 	}
 	else if ( gK > 8.5 && gK < 9.5 ) {
-		float g = min( uWear.z, 1.0 );
+		float g = clamp( uWear.z, 0.0, 1.0 );
 		transformed.xz = mix( vec2( gL, gT ), transformed.xz, 0.25 + 0.75 * g );
 		transformed.y -= 0.2 * ( 1.0 - g );
 	}
@@ -171,7 +174,7 @@ const HANG = /* glsl */ `
 		transformed += flow * w * gL * 0.112 * b + vec3( y * y * 0.50 + 0.17 * y * sin( uNow * 6.0 + gS * 9.0 - gT * 7.0 ), y, 0.10 * y * sin( uNow * 7.0 + gS * 70.0 - gT * 5.0 ) ) * L;
 	}
 	else if ( gK > 5.5 && gK < 6.5 ) {
-		float w = min( uWear.z, 1.0 );
+		float w = clamp( uWear.z, 0.0, 1.0 );
 		float down = max( transformed.y - 0.02, 0.03 );
 		float c = fract( uNow * ( 0.35 + 0.3 * gS ) + gS * 13.0 );
 		float L = min( gL, down ) * w * ( 0.72 + 0.28 * smoothstep( 0.0, 0.7, c ) );
@@ -669,7 +672,7 @@ const STUFF = /* glsl */ `
 				diffuseColor.rgb *= 0.16 + 0.84 * open;
 				float dance = 0.92 + 0.08 * sin( uNow * 5.0 ) * sin( uNow * 2.3 );
 				/* the candles are under it */ float under = 0.45 + 0.55 * smoothstep( 0.45, -0.5, inverseTransformDirection( normalize( vNormal ), viewMatrix ).y );
-				gGlow += diffuseColor.rgb * vec3( 1.0, 0.66, 0.36 ) * 0.34 * under * dance * open * ( 1.0 - min( uWear.x + uWear.z + uWear.y + uForm.x, 1.0 ) );
+				gGlow += diffuseColor.rgb * vec3( 1.0, 0.66, 0.36 ) * 0.34 * under * dance * open * ( 1.0 - min( uWear.x + abs( uWear.z ) + uWear.y + uForm.x, 1.0 ) );
 				gBump = -gone * 0.012 - hair * 0.006 + g * gone * 0.008;
 				gSpec = 0.35 * ( 1.0 - gone );
 				gTight = 0.88;
@@ -720,6 +723,22 @@ const STUFF = /* glsl */ `
 					gBump += st * 0.030 * wt * fine;
 					diffuseColor.rgb *= 0.55 + 0.9 * mix( 0.5, st, fine );
 				}
+			}
+			/* dry: the other end of the same number. All of it is the colour of dust, and it has split like the bottom of a pond */
+			float dr = clamp( -uWear.z, 0.0, 1.0 );
+			if ( dr > 0.0 && mt != ${M.lamp}.0 && mt != ${M.eye}.0 && mt != ${M.flood}.0 ) {
+				vec2 c = cells( q * vec3( 2.7, 3.4, 2.7 ) / max( uSize, 0.3 ) );
+				float n = n3( q * 2.2 / max( uSize, 0.3 ) );
+				float gap = smoothstep( 0.115, 0.045, c.x ) * ( vGrow.x < 0.5 ? 1.0 : 0.0 );
+				float lit = dot( diffuseColor.rgb, vec3( 0.3, 0.6, 0.1 ) );
+				vec3 dust = vec3( 0.86, 0.70, 0.47 ) * ( 0.42 + 0.45 * c.y + 0.35 * n ) * ( 0.80 + 0.65 * min( lit, 0.6 ) );
+				diffuseColor.rgb = mix( diffuseColor.rgb, dust, dr * 0.80 );
+				diffuseColor.rgb *= 1.0 - 0.93 * gap * dr;
+				if ( mt == ${M.gel}.0 ) diffuseColor.a = mix( diffuseColor.a, 1.0, 0.85 * dr );
+				gSpec *= 1.0 - dr;
+				gGloss *= 1.0 - dr;
+				gThin *= 1.0 - 0.8 * dr;
+				gBump += ( smoothstep( 0.0, 0.16, c.x ) * 0.030 + n * 0.006 ) * dr;
 			}
 			float ic = min( uWear.x, 1.0 );
 			if ( ic > 0.0 ) {
@@ -877,7 +896,7 @@ export function shadowOf(u: object, first = false) {
 		Object.assign(s.uniforms, u);
 		s.vertexShader = s.vertexShader.replace(
 			"#include <common>",
-			"#include <common>\nattribute vec3 flow;",
+			"#include <common>\nattribute vec3 flow; attribute vec2 surf;",
 		);
 		if (first) {
 			s.vertexShader = s.vertexShader
@@ -912,6 +931,8 @@ export interface Nature {
 	 */
 	grain?: number;
 	state: State;
+	/** Has its own way of being dry, and is not to be given the usual one. */
+	drains?: boolean;
 	/** Kilograms as it stands. */
 	kg: number;
 	/**
@@ -1421,7 +1442,8 @@ export class Wear {
 		const burn = w.burn;
 		const ice = w.ice * (paper > 0.5 && burn > 0.5 ? 0 : 1);
 		u.uNow.value = this.now / hush;
-		u.uWear.value.set(ice, burn, w.wet, paper);
+		const dry = this.nature.drains ? 0 : w.dry;
+		u.uWear.value.set(ice, burn, w.wet - dry, paper);
 		const flat = -0.7 * w.kind - 0.5 * w.asleep;
 		u.uForm.value.set(
 			iron,
@@ -1457,7 +1479,7 @@ export class Wear {
 		show("iron", iron > 0.01);
 		show("fire", burn > 0.01);
 		show("drip", w.wet > 0.01 && paper < 0.5);
-		const clean = Math.max(ice, iron, burn, w.wet, paper) <= 0.003;
+		const clean = Math.max(ice, iron, burn, w.wet, dry, paper) <= 0.003;
 		if (this.bare && this.worn) {
 			p.mesh.material = clean ? this.bare : this.worn;
 		}

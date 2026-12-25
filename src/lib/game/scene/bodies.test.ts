@@ -6,6 +6,7 @@ import { End } from "../made/bodies/end";
 import { AXES, NOUNS, PLACES } from "../made/rules/content";
 import { HEROES } from "../made/rules/paths";
 import { BOSSES } from "../made/rules/scenes";
+import { type Thing, tell } from "../made/rules/world";
 import { PLACES as STAGED } from "../made/stage/places";
 import { WHO } from "../made/stage/who";
 import type { Told } from "./bodies";
@@ -172,9 +173,11 @@ describe.each(Object.keys(CREATURES))("the %s", (noun) => {
 		expect(out.length / points.length).toBeLessThan(STRAYS);
 	});
 
-	it.each(AXES)("looks different at the two ends of its %s", (axis) => {
-		const [low, high] = [-2, 2].map((value) => {
-			const one = inState({ ...natural(noun), [axis]: value });
+	it.each(AXES)("looks different after either word for its %s", (axis) => {
+		const [low, high] = ([-1, 1] as const).map((dir) => {
+			const told = { ...natural(noun) } as Thing;
+			tell(told, [axis, dir]);
+			const one = inState(told);
 			return [...pose(one.root), ...lookOf(one)];
 		});
 		expect([...low, ...high].every(Number.isFinite)).toBe(true);

@@ -225,8 +225,8 @@ export const EDITS = {
 		// and there each of these would hold up the page until its shader is made,
 		// so they are waited for all together
 		[
-			"let done = false; void all.then(() => { done = true; });",
-			'if (!r.extensions.has("KHR_parallel_shader_compile")) return all; let done = false; void all.then(() => { done = true; });',
+			"let done = false; const end = () => { done = true; };",
+			'if (!r.extensions.has("KHR_parallel_shader_compile")) return all; let done = false; const end = () => { done = true; };',
 		],
 	],
 	"stage/send.ts": [

@@ -172,10 +172,62 @@ const J: Joint[] = [
 	{ name: "bell", at: BELL, up: "church" },
 	{ name: "lake", at: [1.4, 0, 0], up: "root" },
 	{ name: "street", at: [1.4, 0, 0], up: "root" },
+	{ name: "bed", at: [1.4, 0, 0], up: "root" },
 	...[0, 1, 2, 3].map(
 		(i): Joint => ({ name: `fall${i}`, at: [0, 0, 0], up: "root" }),
 	),
 ];
+// ---- and what it was lying on, once it is dry: the bottom of it, deepest in
+// the middle, high along the far bank, split into plates that have curled up at
+// the edges
+const bedAt = (x: number, z: number) => {
+	const r = Math.hypot((x - 1.4) / 4.9, z / 2.25);
+	return 0.1 + (0.22 + 1.25 * smooth(1.0, -1.6, z)) * smooth(0.3, 1.0, r);
+};
+const PLATES = (() => {
+	const rnd = rng(419);
+	const l: { c: THREE.Vector3; rim: THREE.Vector3[]; r: number }[] = [];
+	const d = 0.92;
+	const e = d * 0.866;
+	const jog = (x: number, z: number) => {
+		const a =
+			Math.sin(Math.round(x * 50) * 12.9 + Math.round(z * 50) * 78.2) * 43758.5;
+		const b = a * 1.37;
+		return [
+			x + 0.3 * d * (a - Math.floor(a) - 0.5),
+			z + 0.3 * d * (b - Math.floor(b) - 0.5),
+		];
+	};
+	for (let j = -3; j <= 3; j++) {
+		for (let i = -6; i <= 6; i++) {
+			const x = 1.4 + (i + 0.5 * (j & 1)) * d;
+			const z = j * e;
+			const r = Math.hypot((x - 1.4) / 4.9, z / 2.25);
+			if (r > 0.98) {
+				continue;
+			}
+			const rim = Array.from({ length: 6 }, (_, k) => {
+				const a = ((k + 0.5) * Math.PI) / 3;
+				const [u, v] = jog(
+					x + Math.cos(a) * d * 0.577,
+					z + Math.sin(a) * d * 0.577,
+				);
+				return new THREE.Vector3(u, bedAt(u, v), v);
+			});
+			const c = rim
+				.reduce((a, p) => a.add(p), new THREE.Vector3())
+				.multiplyScalar(1 / 6);
+			for (const p of rim) {
+				p.lerp(c, 0.17 + 0.07 * rnd());
+			}
+			l.push({ c, rim, r });
+		}
+	}
+	return l;
+})();
+const MUD = 0x8a6c4a;
+const DUST = 0xd8c096;
+const CRACK = 0x140d08;
 // ---- on paper it is a page out of a book that stands up by itself: waves cut
 // out of printed sheets, one behind the other, pleated like a fan along the way
 // the water runs, and the street cut out of those
@@ -586,10 +638,34 @@ function pages(src: Posed): Kit {
 			);
 		}
 	});
+	/* dry, it is a brown page, and cut to pieces */
+	s.part("bed", "bed", 0.4, () => {
+		const o = V(0, 1, 0);
+		put(
+			Array.from({ length: 24 }, (_, k) => {
+				const a = -k * 0.2618;
+				const x = 1.4 + Math.cos(a) * 4.8;
+				const z = Math.sin(a) * 2.2;
+				return V(x, 0.07, z);
+			}),
+			CRACK,
+			1,
+			{ out: o, hold: [[s.bone("bed"), 1]] },
+		);
+		for (const { c, rim, r } of PLATES) {
+			put(
+				rim.map((p) => V(p.x, 0.1 + 0.05 * (p.y - c.y), p.z)),
+				hex(MUD).lerp(hex(DUST), 0.35 + 0.65 * r),
+				1,
+				{ out: o, hold: [[s.bone("bed"), 1]] },
+			);
+		}
+	});
 	return { geo: s.build(0), parts: s.parts, tris: s.tris };
 }
 export const RIVER: Nature = {
 	noun: "river",
+	drains: true,
 	sheets: pages,
 	state: { size: 1, heat: 0, noise: 0, heart: 0, body: 0, water: 2 },
 	kg: 38000,
@@ -897,6 +973,68 @@ function model(): THREE.BufferGeometry {
 			s.as(K.body)
 				.of(M.iron, 0x161a1b)
 				.bar("street", [1.4 + x, 1.46, z], [1.4 + x, 1.56, z], 0.12, 0.01, 5);
+		}
+		// ---- the bottom of it
+		{
+			const rnd = rng(77);
+			s.as(K.body);
+			net(
+				s,
+				7,
+				40,
+				(u, v) => {
+					const a = v * 6.283;
+					const k = 1 + 0.05 * Math.sin(v * 44) + 0.04 * Math.sin(v * 82);
+					const q = Math.min(1, u * 1.17) * k;
+					const x = 1.4 + Math.cos(a) * 4.9 * q;
+					const z = Math.sin(a) * 2.25 * q;
+					return V(
+						x + (u > 0.9 ? 0.25 * Math.cos(a) : 0),
+						u > 0.9 ? -0.3 : bedAt(x, z) - 0.1,
+						z + (u > 0.9 ? 0.25 * Math.sin(a) : 0),
+					);
+				},
+				{
+					mat: M.earth,
+					inside: true,
+					hue: (u) => hex(u > 0.8 ? 0x7d6446 : CRACK),
+					hold: "bed",
+				},
+			);
+			for (const { c, rim, r } of PLATES) {
+				const up = 0.05 + 0.1 * rnd();
+				const hue = hex(MUD)
+					.lerp(hex(DUST), clamp(0.25 + 0.75 * r + 0.25 * (rnd() - 0.5)))
+					.multiplyScalar(0.9 + 0.2 * rnd());
+				const n = rim.length;
+				const inner = rim.map((p) => p.clone().lerp(c, 0.42));
+				const lip = rim.map((p) =>
+					p.clone().add(V(0, up * (0.6 + 0.8 * rnd()), 0)),
+				);
+				s.of(M.earth, 0)
+					.hued(hue)
+					.face("bed", inner, 1, V(0, 1, 0));
+				for (let i = 0; i < n; i++) {
+					const j = (i + 1) % n;
+					s.hued(hue.clone().multiplyScalar(1.12)).face(
+						"bed",
+						[inner[i], inner[j], lip[j], lip[i]],
+						1,
+						V(0, 1, 0),
+					);
+					s.hued(hex(CRACK).lerp(hue, 0.35)).face(
+						"bed",
+						[
+							lip[i],
+							lip[j],
+							rim[j].clone().add(V(0, -0.12, 0)),
+							rim[i].clone().add(V(0, -0.12, 0)),
+						],
+						1,
+						V().subVectors(rim[i], c).add(V().subVectors(rim[j], c)),
+					);
+				}
+			}
 		}
 		// ---- the church. Its tower has not been under since it got up; the bell
 		// hangs in the open
@@ -1373,6 +1511,13 @@ const C = V();
 const N = V();
 const PL = V();
 export class River extends Giant {
+	/** 0 to 1: how much of it has run out. */
+	private dry = 0;
+	/**
+	 * Seconds since water was spoken of, when it last looked: frozen, its own
+	 * clock stands still, but it still runs dry.
+	 */
+	private told = 9;
 	private lift = 0;
 	private round = 0;
 	private blink = 9;
@@ -1453,8 +1598,22 @@ export class River extends Giant {
 		const kind = c(w.kind) * (1 - loud) * (1 - hungry);
 		const huge = c(w.huge * 2) * (1 - loud) * (1 - hungry);
 		const deep = c(w.asleep) * (1 - loud);
+		if (!this.making) {
+			const to = clamp(-this.s.water);
+			const now = this.since.water ?? 9;
+			if (now >= 9 && this.told >= 9) {
+				this.dry = to;
+			} else {
+				this.dry +=
+					(to - this.dry) *
+					(1 - Math.exp(-Math.max(dt, clamp(now - this.told, 0, 0.1)) * 2.4));
+			}
+			this.told = now;
+		}
+		const dry = this.making && paper > 0.5 ? 0 : this.dry;
+		const gone = dry * (1 - paper);
 		const wake = 1 - deep;
-		const go = wake * (1 - ice) * (1 - iron);
+		const go = wake * (1 - ice) * (1 - iron) * (1 - dry);
 		const cry =
 			this.act_ === "notice" || this.act_ === "become" || this.act_ === "strain"
 				? smooth(0, 0.4, this.at) * (1 - smooth(0.9, 1.8, this.at))
@@ -1515,6 +1674,13 @@ export class River extends Giant {
 			dy -= kind * y * (0.36 + 0.1 * fore);
 			dx -= kind * 0.3 * fore * h;
 			sz *= 1 + 0.12 * kind;
+			// more of it still: it stands higher, further over you
+			{
+				const more = c(w.wet) * (1 - gone);
+				dy += more * 0.24 * y;
+				sz *= 1 + 0.2 * more;
+				dx -= more * 0.55 * h ** 3 * fore;
+			}
 			// frozen in the act; heavy; on fire and shrinking from it
 			dx -= ice * (0.55 * h ** 3 * fore);
 			dy += ice * 0.22 * h * fore;
@@ -1527,6 +1693,17 @@ export class River extends Giant {
 			sy = mix(sy, 0.05, deep);
 			sz = mix(sz, 1.12, deep);
 			dx = mix(dx, 0.9 * fore * h, deep);
+			// dry: it has gone. All of it, down between the plates of its own bed. On
+			// paper there are no plates to go between, and it only folds up small
+			dy = mix(dy, -y * 0.97 - 0.75, gone);
+			sy = mix(sy, 0.03, gone);
+			sz = mix(sz, 0.8, gone);
+			dx = mix(dx, 0.9 * fore * h, gone);
+			{
+				const low = dry * paper;
+				dy -= low * y * 0.7;
+				sy *= 1 - 0.65 * low;
+			}
 			const f =
 				(yaw * (1 - 0.7 * hungry) + 0.68 * hungry) *
 				fore *
@@ -1563,7 +1740,8 @@ export class River extends Giant {
 					0.001,
 					Math.min(1.16 + 0.28 * huge, open * wide) *
 						(1 - 0.22 * loud) *
-						(1 - deep),
+						(1 - deep) *
+						(1 - dry),
 				);
 				const come = hungry * [0.05, 0.4, 0.7, 0.95][i] + 0.15 * cry;
 				const home = p.at(`ring${i}`);
@@ -1597,10 +1775,11 @@ export class River extends Giant {
 			const turn = 0.05 * v;
 			let a = (a0 + this.round * turn * 4 + 0.012 * Math.sin(t + i)) % 1.35;
 			const bob = 0.1 * Math.sin(t * 0.7 + i * 2.1) * go;
-			if (deep > 0.5) {
+			const down = Math.max(deep, dry);
+			if (down > 0.5) {
 				a = 0.16 + 0.68 * ((a0 * 0.8) % 1);
 			}
-			if (a > 1) {
+			if (a > 1 || (dry > 0.5 && i % 2)) {
 				b.scale.setScalar(0.001);
 				b.position.set(0, -3, 0);
 				continue;
@@ -1618,6 +1797,15 @@ export class River extends Giant {
 					deep,
 				);
 				C.z *= 1 + 0.35 * deep;
+			}
+			if (dry > 0) {
+				/* left where it was let go of, on its side */
+				N.lerp(
+					A.set(0.55 * Math.sin(i * 5 + 1), 1, 0.5 * Math.cos(i * 3)),
+					dry,
+				).normalize();
+				C.z = mix(C.z, i % 4 ? 0.9 : -0.9, dry);
+				C.y = mix(C.y, bedAt(C.x, C.z) + 0.22, dry);
 			}
 			N.y += 0.35;
 			N.normalize();
@@ -1639,19 +1827,24 @@ export class River extends Giant {
 			p.b("church").position.set(
 				mix(home.x + (C.x - 1.5) * 0.8, home.x - 0.2, deep),
 				mix(home.y + (C.y - 2.75) * 0.95 + ride + 0.45 * loud, 0.75, deep),
-				C.z,
+				C.z * (1 - dry),
 			);
+			if (dry > 0) {
+				const c = p.b("church").position;
+				c.x = mix(c.x, home.x - 0.2, dry);
+				c.y = mix(c.y, 0.72, dry);
+			}
 			this.turn(
 				"church",
-				0.07 * Math.sin(t * 0.5) * go + 0.03 * deep,
+				0.07 * Math.sin(t * 0.5) * go + 0.03 * deep - 0.1 * dry,
 				0.12 * Math.sin(t * 0.37),
-				-0.34 * wake +
+				mix(-0.34 * wake, 0.17, dry) +
 					0.09 * Math.sin(t * 0.8 - 0.6) * go +
 					0.05 * deep -
 					0.42 * hungry -
 					0.12 * loud,
 			);
-			const ring = go * (0.25 + 0.9 * loud + 0.5 * cry);
+			const ring = Math.max(go, dry * wake) * (0.25 + 0.9 * loud + 0.5 * cry);
 			this.turn(
 				"bell",
 				ring * 0.5 * Math.sin(t * 2.0),
@@ -1661,8 +1854,23 @@ export class River extends Giant {
 		}
 		{
 			const st = p.b("street");
-			st.scale.setScalar(Math.max(0.001, smooth(0.55, 1, deep)));
-			st.position.y = -1.6 * (1 - smooth(0.4, 1, deep));
+			const up = Math.max(deep, dry);
+			st.scale.setScalar(
+				Math.max(0.001, smooth(0.55, 1, up)) * (1 - 0.18 * dry),
+			);
+			st.position.z = -0.75 * dry;
+			st.position.y = -1.6 * (1 - smooth(0.4, 1, up)) + 0.12 * dry;
+			const bed = p.b("bed");
+			const b = this.making && paper > 0.5 ? 1 : smooth(0.15, 0.85, dry);
+			bed.scale.set(
+				Math.max(0.001, 0.6 + 0.4 * b),
+				Math.max(0.001, b),
+				Math.max(0.001, 0.6 + 0.4 * b),
+			);
+			if (b < 0.01) {
+				bed.scale.setScalar(0.001);
+			}
+			bed.position.y = -1.2 * (1 - b);
 		}
 		{
 			const b = p.b("lake");
@@ -1672,6 +1880,12 @@ export class River extends Giant {
 				mix(0.115, 1 + 0.02 * Math.sin(t * 0.6), deep),
 				k * (1 + 0.03 * Math.sin(t * 0.8 + 1) * wake),
 			);
+			/* the last of it, in the deepest place */
+			if (dry > 0) {
+				b.scale.x = mix(b.scale.x, 0.2, dry);
+				b.scale.z = mix(b.scale.z, 0.17, dry);
+				b.scale.y = mix(b.scale.y, 0.155, dry);
+			}
 			b.position.set(1.4 - 0.1 * deep, 0, 0);
 		}
 		const T = t * 1.05;
@@ -1679,7 +1893,7 @@ export class River extends Giant {
 			const f = (T + i / 4) % 1;
 			const b = p.b(`fall${i}`);
 			b.position.set(-0.25 * f, 0.15 - 4.2 * f * f, 0);
-			if (iron > 0.5 || deep > 0.4 || ice > 0.5 || paper > 0.5) {
+			if (iron > 0.5 || deep > 0.4 || ice > 0.5 || paper > 0.5 || dry > 0.25) {
 				b.position.y = -9;
 			}
 		}

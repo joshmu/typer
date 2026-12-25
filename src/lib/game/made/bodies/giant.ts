@@ -109,12 +109,16 @@ export abstract class Giant implements Heavy {
 		this.k = this.from = this.to = this.drawnAt(this.s.size);
 		this.t = nature.noun.length * 1.7;
 	}
+	/** While it stands for something to be made on it, ice or paper. */
+	protected making = false;
 	/** Last thing in every constructor. */
 	protected ready() {
 		this.wear = dress(this.p, this.skin, this.nature);
 		this.wear.make(() => {
 			this.p.zero();
+			this.making = true;
 			this.pose(this.wear.w, 0, 1);
+			this.making = false;
 			this.settle(1, true);
 		});
 	}

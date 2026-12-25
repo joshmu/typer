@@ -151,9 +151,10 @@ export class Early {
 			return all;
 		}
 		let done = false;
-		void all.then(() => {
+		const end = () => {
 			done = true;
-		});
+		};
+		all.then(end, end);
 		const ms: THREE.Mesh[] = [];
 		this.scene.traverseVisible((o) => {
 			if ((o as THREE.Mesh).isMesh && !isProp(o)) {
@@ -172,6 +173,8 @@ export class Early {
 			}
 			await new Promise((f) => setTimeout(f, now ? 0 : 8));
 		}
+		/* and if linking failed, whoever asked hears of it */
+		await all;
 	}
 	/**
 	 * Whatever is left: linked beside the page, finished one a frame, and only
