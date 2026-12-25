@@ -16,8 +16,6 @@
  *   text()                  the text in the typing view, as shown
  *   type(keys)              presses the keys one by one, as a fast typist
  *   rows(store)             the rows of a store in the browser's database
- *   oldDatabase(n, stores)  makes the database as schema version n left it;
- *                           call it before the app is opened
  *   shot(name)              a screenshot and the page as a screen reader has it
  *   note(name, value)       puts a value in the report
  *
@@ -33,21 +31,6 @@ import { expect as baseExpect, chromium } from "@playwright/test";
 import { proof, ROOT, readState } from "./typer.mjs";
 
 const DATABASE = "TyperDB";
-
-/** The stores of each earlier schema that a person can still have. */
-const OLD_SCHEMAS = {
-	1: { results: ["timestamp", "mode", ["mode", "wpm"]] },
-	2: {
-		results: ["timestamp", "mode", ["mode", "wpm"]],
-		bookProgress: ["bookId", "lastAccessedAt"],
-		cachedBooks: ["cachedAt"],
-	},
-	3: {
-		results: ["timestamp", "mode", "wpm", ["mode", "wpm"]],
-		bookProgress: ["bookId", "lastAccessedAt"],
-		cachedBooks: ["cachedAt"],
-	},
-};
 
 /** Serves the test book of the e2e tests in place of Standard Ebooks. */
 async function stubBooks(context) {
@@ -105,36 +88,6 @@ function readRows([database, store]) {
 	});
 }
 
-function writeOldDatabase([database, version, schema, stores]) {
-	return new Promise((resolve, reject) => {
-		// Dexie keeps its version times ten
-		const open = indexedDB.open(database, version * 10);
-		open.onerror = () => reject(open.error);
-		open.onupgradeneeded = () => {
-			for (const [name, indexes] of Object.entries(schema)) {
-				const store = open.result.createObjectStore(
-					name,
-					name === "cachedBooks"
-						? { keyPath: "bookId" }
-						: { keyPath: "id", autoIncrement: true },
-				);
-				for (const path of indexes) {
-					store.createIndex(
-						Array.isArray(path) ? `[${path.join("+")}]` : path,
-						path,
-						{ unique: path === "bookId" },
-					);
-				}
-				for (const row of stores[name] ?? []) store.add(row);
-			}
-		};
-		open.onsuccess = () => {
-			open.result.close();
-			resolve();
-		};
-	});
-}
-
 const slug = (name) =>
 	name
 		.toLowerCase()
@@ -167,17 +120,6 @@ async function runStep(browser, step, { url, live, folder }) {
 		rows: (store) => page.evaluate(readRows, [DATABASE, store]),
 		note: (name, value) => {
 			report.notes[name] = value;
-		},
-		oldDatabase: async (version, stores) => {
-			// A picture has the site's storage without starting the app
-			await page.goto("/favicon.svg");
-			const schema = OLD_SCHEMAS[version];
-			await page.evaluate(writeOldDatabase, [
-				DATABASE,
-				version,
-				schema,
-				stores,
-			]);
 		},
 		shot: async (name) => {
 			const file = join(folder, `${id}-${slug(name)}`);

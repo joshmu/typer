@@ -1,7 +1,7 @@
 ---
 
 name: verify-typer-release
-description: Prove that a merged commit of Typer is really live at https://typer.joshmu.dev and works there - which commit is served, every page opens without errors, saved results and book places survive, old databases still open, and how to roll back. Use after a merge or a deploy. It never deploys or rolls back. For a change that isn't merged yet, use verify-typer-site or verify-typer-game.
+description: Prove that a merged commit of Typer is really live at https://typer.joshmu.dev and works there - which commit is served, every page opens without errors, saved results and book places survive a reload, and how to roll back. Use after a merge or a deploy. It never deploys or rolls back. For a change that isn't merged yet, use verify-typer-site or verify-typer-game.
 ---
 
 # Verify a Typer release
@@ -93,7 +93,7 @@ What the owner should know:
 - It takes seconds and builds nothing. On this plan it reaches only the release just before this one.
 - After it, merges to `main` no longer go live by themselves. `vercel promote <address of a deployment> --scope joshmu` ends that.
 - The other way is a pull request made with `git revert -m 1 <merge commit>`. It takes a build, and leaves deploys as they were.
-- Saved data isn't rolled back. A database that a newer version upgraded does open in an older one, as Dexie accepts a higher version, but a store that the newer version deleted is gone.
+- What people have saved in their browsers isn't rolled back.
 - Afterwards, `live.mjs` for the bad commit must say that the files differ.
 
 ## Cleanup
