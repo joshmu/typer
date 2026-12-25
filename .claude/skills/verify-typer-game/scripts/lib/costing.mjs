@@ -9,26 +9,45 @@ import { FRAMES_A_SECOND, openReplay } from "./replay.mjs";
 const DOUBLE = 2;
 /** The two builds take turns, this many seconds of the ride each. */
 const TURN = 3;
+/** Pictures drawn in a row, which frames, and a step so dear that it counts. */
+const IN_A_ROW = { row: 8, every: 3, dearMs: 3 };
 const KEYS = 120;
 const KEYS_WPM = 80;
 
 const at = (sorted, share) =>
 	sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))];
+const byNumber = (a, b) => a - b;
 const round = (number, places = 1) => Number(number.toFixed(places));
 
-/** Every frame waits for the card, so it is the whole cost and not the wait. */
-function timeFrames(count) {
-	const times = [];
+/**
+ * What frames cost: the step of the scene, and its picture.
+ *
+ * A card that gets one picture and then waits goes to sleep, and the same
+ * picture takes it up to three times as long. So each is drawn several times in
+ * a row, and the time shared out. Every third frame is drawn, and every one
+ * whose step alone is dear. The usual ones count for the two left out as well.
+ */
+function timeFrames({ count, from, row, every, dearMs }) {
+	const costs = [];
 	let drawCalls = 0;
-	for (let i = 0; i < count; i++) {
-		const from = performance.now();
+	const now = () => performance.now();
+	for (let i = from; i < from + count; i++) {
+		const began = now();
 		__step();
+		const step = now() - began;
+		const isDear = step >= dearMs;
+		if (i % every && !isDear) continue;
 		__comeTrue.draw();
 		__comeTrue.gpu();
-		times.push(performance.now() - from);
+		const awake = now();
+		for (let k = 0; k < row; k++) __comeTrue.draw();
+		__comeTrue.gpu();
+		const picture = (now() - awake) / row;
+		const cost = { step, picture, whole: step + picture };
+		for (let k = 0; k < (isDear ? 1 : every); k++) costs.push(cost);
 		drawCalls = Math.max(drawCalls, __comeTrue.info().drawCalls);
 	}
-	return { times, drawCalls };
+	return { costs, drawCalls };
 }
 
 /** The same ride on every build, a few seconds of each in turn. */
@@ -38,20 +57,26 @@ async function costOfFrames(builds, recording, seconds) {
 		for (const { url } of builds) {
 			opened.push(await openReplay({ url, recording, scale: DOUBLE }));
 		}
-		const costs = builds.map(() => ({ times: [], drawCalls: 0 }));
+		const all = builds.map(() => ({ costs: [], drawCalls: 0 }));
 		for (let second = 0; second < seconds; second += TURN) {
 			for (const [i, { page }] of opened.entries()) {
-				const frames = TURN * FRAMES_A_SECOND;
-				const cost = await ask(page, timeFrames, frames);
-				costs[i].times.push(...cost.times);
-				costs[i].drawCalls = Math.max(costs[i].drawCalls, cost.drawCalls);
+				const turn = await ask(page, timeFrames, {
+					...IN_A_ROW,
+					count: TURN * FRAMES_A_SECOND,
+					from: second * FRAMES_A_SECOND,
+				});
+				all[i].costs.push(...turn.costs);
+				all[i].drawCalls = Math.max(all[i].drawCalls, turn.drawCalls);
 			}
 		}
-		return costs.map(({ times, drawCalls }) => {
-			const sorted = times.toSorted((a, b) => a - b);
+		return all.map(({ costs, drawCalls }) => {
+			const slow = (part, share = 0.99) =>
+				round(at(costs.map((cost) => cost[part]).toSorted(byNumber), share));
 			return {
-				usualMs: round(at(sorted, 0.5)),
-				slowestMs: round(at(sorted, 0.99)),
+				usualMs: slow("whole", 0.5),
+				slowestMs: slow("whole"),
+				stepMs: slow("step"),
+				pictureMs: slow("picture"),
 				drawCalls,
 			};
 		});
@@ -171,7 +196,12 @@ export async function judgeCosts({ server, beside, recording, seconds, seed }) {
 			"the slowest frame in a hundred, at double resolution",
 			slowestMs,
 			frames[0].slowestMs,
-			other(({ slowestMs }) => `${slowestMs} ms`),
+			[
+				`step ${frames[0].stepMs} ms, picture ${frames[0].pictureMs} ms`,
+				other(({ slowestMs }) => `${slowestMs} ms`),
+			]
+				.filter(Boolean)
+				.join("; "),
 		),
 		timed(
 			"key",
