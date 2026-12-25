@@ -3,7 +3,7 @@
  * Who I am: one rule each, that bends what a letter, a word, a pause or a
  * mistake is worth. Like the moves, every one is measured against the rider's
  * own hands. `pace` is how fast the end comes for somebody like that, so that
- * nobody is simply better. It is set by measuring: see numbers.md.
+ * nobody is simply better. It is set by measuring.
  */
 import type { HeroId } from "./paths";
 

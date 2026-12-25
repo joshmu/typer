@@ -1,8 +1,5 @@
 // Written by scripts/game/port. The next run writes over any change made here.
-/**
- * What one place may say about its own light, camera and feeling. See
- * README.md.
- */
+/** What one place may say about its own light, camera and feeling. */
 import type * as THREE from "three";
 import type { Shot } from "../camera";
 import type { Fuel } from "../lamp";

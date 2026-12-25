@@ -1,7 +1,7 @@
 // Written by scripts/game/port. The next run writes over any change made here.
 /**
  * The drums of the music, all of them set off by keys. What the road itself
- * sounds like when it is struck is `foley2`'s; this is what is under it: skins,
+ * sounds like when it is struck is `foley/`'s; this is what is under it: skins,
  * hollow things, and the largest of them a row of people with sticks. low the
  * first letter of a word mid a letter of the left hand hi a letter of the right
  * hand edge the space bar fill a word that was quick top a run without a

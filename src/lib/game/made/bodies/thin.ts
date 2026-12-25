@@ -5,7 +5,7 @@
  * an edge goes when neither the outline, the shading, the colour, the dark in
  * the creases nor the way it bends would show it. A point is never moved and
  * never made up, so near and far are two lists of triangles over the same
- * points. See LEAN.md.
+ * points.
  */
 const LAMP = 33;
 const MASK = 39;

@@ -3,7 +3,7 @@
  * What a player meets, and when. One new idea at a time: an idea waits for its
  * run, for the ideas it leans on, and for the last new one to have sunk in.
  * Nothing here is ever shown. It only holds things back, so the road itself is
- * the lesson. TEACH.md says why each is where it is.
+ * the lesson.
  */
 
 import { PLACE_LIST } from "./content";

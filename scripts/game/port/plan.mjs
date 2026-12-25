@@ -294,7 +294,7 @@ export const ASKED_AFTER = {
 /** Words in comments that only make sense where the game is drafted. The names
  * of folders and files change by themselves. */
 export const REWORDED = [
-	[", in `src/looks/one`", ""],
+	[/, in `src\/[^`]+`/, ""],
 	["The demo's `story.ts` and the real game both speak this.", ""],
 	["From the road lane, which only had bursts;", ""],
 	[" From the road lane, with its one limit taken off:", " It has no limit:"],
@@ -303,4 +303,21 @@ export const REWORDED = [
 	["The field is still the road lane's; the", "The"],
 	[/\s*`node cold\.mjs one` is .*/, ""],
 	[" and the room under the shaft are", " and a room under it are"],
+	// notes that stay with the draft
+	[/\s*\(`briefs\/[^`]+`\)/, ""],
+	["; see RECIPE.md.", "."],
+	["; PATHS.md is the same thing in words.", "."],
+	[": see numbers.md.", "."],
+	[" ROGUE.md is the same thing in words.", ""],
+	[/ TEACH\.md says why each is where it is\./, ""],
+	[/ See (?:the table in )?(?:LEAN|PATHS|README)\.md\./, ""],
+	[" README.md says how to use them.", ""],
+	[/ What each number means is in `[^`]*LIGHT\.md`\./, ""],
+	[/ What each does to the share of runs won is in `[^`]*numbers\.md`\./, ""],
+	[/ What pictures and sound do with each event is in `[^`]*CORE\.md`\./, ""],
+	[/ See `[^`]*SEAM\.md` for the names, `LIST\.md` for what there is\./, ""],
+	["A's side of the seam (`SEAM.md`): everything", "Everything"],
+	[/`foley2`/g, "`foley/`"],
+	[" if the owner wants it", ""],
+	[" with `boxes_tmp.mjs`", ""],
 ];

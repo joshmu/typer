@@ -1,10 +1,9 @@
 // Written by scripts/game/port. The next run writes over any change made here.
 /**
- * A's side of the seam (`SEAM.md`): everything that is not music is asked for
- * by name, and comes from `foley2`. This chooses which one of several, never
- * one of the last three, says how loud and how far, and plays its deep part
- * beside it. Where there is no such sound yet, or no longer, the old one takes
- * its place, or nothing does.
+ * Everything that is not music is asked for by name, and comes from `foley/`.
+ * This chooses which one of several, never one of the last three, says how loud
+ * and how far, and plays its deep part beside it. Where there is no such sound
+ * yet, or no longer, the old one takes its place, or nothing does.
  */
 
 import type { Bus, Engine, Play, Voice } from "./engine";

@@ -1,8 +1,7 @@
 // Written by scripts/game/port. The next run writes over any change made here.
 /**
- * Everything that is heard and isn't music: `draw(name, variant, part)`. See
- * `../score2/SEAM.md` for the names, `LIST.md` for what there is. Pure, and
- * made for a worker.
+ * Everything that is heard and isn't music: `draw(name, variant, part)`. Pure,
+ * and made for a worker.
  */
 import { PAGES, type Page } from "./book";
 import { LEVELS } from "./levels";

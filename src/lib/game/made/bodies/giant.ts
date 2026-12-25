@@ -2,8 +2,7 @@
 /**
  * What every big thing does alike: it is told a state, takes its size from it,
  * stands on soles that stay where they are put, and its long parts follow late
- * and stop hard. A new character is one file with a `model()` and a `pose()`;
- * see RECIPE.md.
+ * and stop hard. A new character is one file with a `model()` and a `pose()`.
  */
 import * as THREE from "three";
 import type { Act, Body, State } from "../../contract";

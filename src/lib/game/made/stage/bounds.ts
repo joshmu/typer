@@ -2,8 +2,8 @@
 /**
  * What each of them really takes up as he is drawn now, standing as he is by
  * nature: front and back along the road, lowest and highest, across it; and how
- * large his file says he is then. Read off the bodies with `boxes_tmp.mjs`;
- * `feet.ts` still says what the old cast took up, and the road is laid by that.
+ * large his file says he is then. Read off the bodies; `feet.ts` still says
+ * what the old cast took up, and the road is laid by that.
  */
 export const REAL: Record<
 	string,

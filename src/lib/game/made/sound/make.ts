@@ -100,7 +100,7 @@ function lift(ch: Buf[], sr: number): Buf[] {
 	return ch;
 }
 /**
- * Names: `f|key field left|3|all` is one of `foley2`'s, by name, which and what
+ * Names: `f|key field left|3|all` is one of `foley/`'s, by name, which and what
  * part. `note wire 60`, `kit field low 1`, `air field`, `room field`, `hit
  * iron`, `beast demon`, `move slab 0`, `loop air`, `hero toll 2`, `deed eat`,
  * `grain wet 1`, `end 45 3 1 3-2` (home, how near, which, the two steps down),

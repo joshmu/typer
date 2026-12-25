@@ -1,9 +1,9 @@
 // Written by scripts/game/port. The next run writes over any change made here.
 /**
  * Everything that has weight or is moved by the air, behind four words:
- * `fall(slab)`, `blow(at, strength)`, `cloth(rider)`, `plant(foot)`. README.md
- * says how to use them. It is only for the eye. It steps 60 times a second
- * whatever the frame rate is, and nothing in the game ever asks it anything.
+ * `fall(slab)`, `blow(at, strength)`, `cloth(rider)`, `plant(foot)`. It is only
+ * for the eye. It steps 60 times a second whatever the frame rate is, and
+ * nothing in the game ever asks it anything.
  */
 import * as THREE from "three";
 import { Air } from "./air";

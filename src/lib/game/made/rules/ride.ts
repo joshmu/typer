@@ -239,10 +239,7 @@ export interface Setup {
 	first?: PlaceId;
 }
 export type Pressure = "gentle" | "even" | "fierce";
-/**
- * Steps up or down. What each does to the share of runs won is in
- * `../numbers.md`.
- */
+/** Steps up or down. */
 export const PRESSURE: Record<Pressure, number> = {
 	gentle: -1,
 	even: 0,

@@ -1,9 +1,8 @@
 // Written by scripts/game/port. The next run writes over any change made here.
 /**
- * What somebody may set for himself (`briefs/release/SETTINGS.md`). The page
- * keeps it and hands it over whole, `stage.options(o)`; unknown or missing
- * values are the ordinary ones. Sound is the score's and `pressure` the core's:
- * they pass through here unread.
+ * What somebody may set for himself. The page keeps it and hands it over whole,
+ * `stage.options(o)`; unknown or missing values are the ordinary ones. Sound is
+ * the score's and `pressure` the core's: they pass through here unread.
  */
 import * as THREE from "three";
 export interface Options {

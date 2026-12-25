@@ -1054,10 +1054,10 @@ export class Halos {
 }
 
 /**
- * A real bloom pass, for comparison and for the high level if the owner wants
- * it: takes the finished picture, keeps the brightest parts, spreads them, adds
- * them back. No float target and no second scene pass, so it costs one copy of
- * the screen and six small draws.
+ * A real bloom pass, for comparison and for the high level: takes the finished
+ * picture, keeps the brightest parts, spreads them, adds them back. No float
+ * target and no second scene pass, so it costs one copy of the screen and six
+ * small draws.
  */
 export class Bloom {
 	private grab: THREE.FramebufferTexture | null = null;

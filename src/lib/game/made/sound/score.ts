@@ -529,8 +529,8 @@ export class ComeTrueScore implements Score {
 		}
 	}
 	/**
-	 * What stands in the settings (`briefs/release/SETTINGS.md`). Heard at once,
-	 * also while the ride stands still.
+	 * What stands in the settings. Heard at once, also while the ride stands
+	 * still.
 	 */
 	options(o: SoundOptions) {
 		this.opts = { ...o };

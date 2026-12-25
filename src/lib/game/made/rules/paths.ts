@@ -1,8 +1,9 @@
 // Written by scripts/game/port. The next run writes over any change made here.
 /**
  * What the rules and the pictures agree on about going places. Types and plain
- * data only; PATHS.md is the same thing in words. The rules own when and how
- * much. The pictures own where and what it looks like.
+ * data only.
+ * The rules own when and how much. The pictures own where and what it looks
+ * like.
  */
 import type { Axis, State } from "../../contract";
 
@@ -250,7 +251,7 @@ export interface Going {
 	through: number;
 }
 
-/** Lanes: two or three sentences side by side, cut into cells. See PATHS.md. */
+/** Lanes: two or three sentences side by side, cut into cells. */
 export type CellKind =
 	"thing" | "plain" | "light" | "gift" | "door" | "arm" | "hole";
 export interface Cell {
@@ -317,7 +318,7 @@ export interface LaneView {
 	sides: Lane["side"][];
 }
 
-/** What only one place does. See the table in PATHS.md. */
+/** What only one place does. */
 export type QuirkWhat =
 	| "open"
 	| "tip"

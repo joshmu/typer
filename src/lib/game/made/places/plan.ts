@@ -1,10 +1,9 @@
 // Written by scripts/game/port. The next run writes over any change made here.
 /**
  * The nine places as numbers: light, colours, what the ground is made of. No
- * shapes here (`shapes.ts`, `land.ts`, `../stage/library`). What each number
- * means is in `../LIGHT.md`. This is every place's light until it has a module
- * of its own in `../stage/flavours`, and what is left when that module says
- * nothing.
+ * shapes here (`shapes.ts`, `land.ts`, `../stage/library`). This is every
+ * place's light until it has a module of its own in `../stage/flavours`, and
+ * what is left when that module says nothing.
  */
 import type { PlaceLook } from "../stage/look";
 

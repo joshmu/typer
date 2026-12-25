@@ -6,7 +6,7 @@
  * second answer, a hop to the lane beside, a door, or the first letter of a
  * line that opens with two words. So a piece is known by its line, its place in
  * the line and its words, and one that is gone from `road()` is taken up by the
- * stage. What pictures and sound do with each event is in `../core/CORE.md`.
+ * stage.
  */
 import type { State } from "../../contract";
 import type { Rogue } from "../rogue/layer";

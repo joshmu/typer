@@ -1,8 +1,5 @@
 // Written by scripts/game/port. The next run writes over any change made here.
-/**
- * What the roguelike layer, the core and the pictures agree on. Plain data.
- * ROGUE.md is the same thing in words.
- */
+/** What the roguelike layer, the core and the pictures agree on. Plain data. */
 
 /**
  * What a rider does that a find can hear. Everything in a build is made of
