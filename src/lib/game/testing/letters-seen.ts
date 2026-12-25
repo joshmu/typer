@@ -21,7 +21,9 @@ const GREEN_SLACK = 2;
 const MOSTLY = 0.4;
 
 export class LettersSeen {
-	private target = new THREE.WebGLRenderTarget(1, 1);
+	private target = new THREE.WebGLRenderTarget(1, 1, {
+		stencilBuffer: true,
+	});
 	private pixels = new Uint8Array(4);
 	private readonly scratch = new THREE.Vector3();
 

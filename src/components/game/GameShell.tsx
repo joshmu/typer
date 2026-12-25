@@ -61,10 +61,6 @@ export default function GameShell() {
 
 	const [prefs, setPrefs] = usePreferences();
 	const isSystemCalm = useReducedMotion();
-	const calm = () => {
-		const { calm: wanted } = prefs.gameOptions.picture;
-		return wanted === "system" ? isSystemCalm() : wanted === "on";
-	};
 	const [making, setMaking] = createSignal<Making>("loading");
 	const [phase, setPhase] = createSignal<Phase>("waiting");
 	const [names, setNames] = createSignal<Names>();
@@ -108,8 +104,14 @@ export default function GameShell() {
 		setRideLive(false);
 		setOverWorld(false);
 	});
-	/** A copy, which reads all of it, so that an effect hears of any change. */
-	const options = () => optionsFrom(prefs.gameOptions);
+	/** For the game: a copy, with what the system asks for put in. It reads all
+	 * of it, so that an effect hears of any change. */
+	const options = () => {
+		const now = optionsFrom(prefs.gameOptions);
+		const { calm } = now.picture;
+		if (calm === "system") now.picture.calm = isSystemCalm() ? "on" : "off";
+		return now;
+	};
 	const tune = () => game?.setOptions(options(), prefs.keySound);
 	createEffect(on([options, () => prefs.keySound], tune, { defer: true }));
 	createEffect(() => {
@@ -190,7 +192,8 @@ export default function GameShell() {
 				first: firstRide(code),
 				names: who,
 				place: testMode ? (params.get("place") ?? undefined) : undefined,
-				calm: calm(),
+				options: options(),
+				isAloud: prefs.keySound,
 				listener: {
 					phase: setPhase,
 					asking: (_, text) => setAside(text),
@@ -207,7 +210,6 @@ export default function GameShell() {
 			});
 			if (closed) return opened.close();
 			game = opened;
-			tune();
 			if (handsOff()) game.demonstrate();
 			if (document.hidden) game.pause();
 			if (testMode) {
@@ -571,7 +573,7 @@ export default function GameShell() {
 
 			<Show when={optionsOpen()}>
 				<OptionsMenu
-					options={options()}
+					options={prefs.gameOptions}
 					isAloud={prefs.keySound}
 					onChange={(options) => setPrefs("gameOptions", options)}
 					onAloud={(isAloud) => setPrefs("keySound", isAloud)}

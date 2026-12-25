@@ -39,7 +39,7 @@ export interface Opening {
 	rider: string;
 	/** Everybody who can be asked for in the first picture. */
 	asked: readonly string[];
-	calm: boolean;
+	options: Options;
 	size: () => [width: number, height: number];
 }
 
@@ -65,6 +65,9 @@ async function drawnBy(renderer: THREE.WebGLRenderer) {
 	gl.deleteSync(fence);
 }
 
+/** The page has asked the system already. */
+const isCalmIn = ({ picture }: Options) => picture.calm === "on";
+
 const LEVELS = { low: "low", medium: "middle", high: "high" } as const;
 
 export class World {
@@ -88,7 +91,7 @@ export class World {
 		private readonly early: Early,
 		/** How large the place is that it is shown in. */
 		private readonly frame: { size: Opening["size"] },
-		readonly isCalm: boolean,
+		private isCalm: boolean,
 		/** No graphics card behind WebGL, so everything is drawn more simply. */
 		readonly isPlain: boolean,
 		rider: string,
@@ -98,7 +101,8 @@ export class World {
 	}
 
 	static async open(opening: Opening): Promise<World> {
-		const { brain, rider, asked, calm } = opening;
+		const { brain, rider, asked, options } = opening;
+		const calm = isCalmIn(options);
 		if (!document.createElement("canvas").getContext("webgl2")) {
 			throw new NoPictureError("WebGL 2 is not available");
 		}
@@ -168,8 +172,7 @@ export class World {
 		return world;
 	}
 
-	/** What a player wants of the picture. The scene is told whole, once it
-	 * understands that. */
+	/** What a player wants of the picture. */
 	setOptions(options: Options) {
 		const wanted = options.picture.quality;
 		if (wanted !== this.wanted) {
@@ -177,8 +180,8 @@ export class World {
 			this.wanted = wanted;
 			this.quality.set(wanted === "auto" ? this.measured : LEVELS[wanted]);
 		}
-		const scene = this.stage as Stage & { options?(all: Options): void };
-		scene.options?.(options);
+		this.isCalm = isCalmIn(options);
+		this.stage.options(options);
 	}
 
 	/** Counts a frame, and draws more simply when they take too long, unless a

@@ -1,3 +1,4 @@
+import type { Options } from "@/lib/game-options";
 import type { Names } from "./choosing/names";
 import { Game, type Listener } from "./game";
 import { RideBrain, type RideSetup } from "./scene/ride-brain";
@@ -10,7 +11,9 @@ export interface GameOptions {
 	names?: Names;
 	/** Stay in this country, whatever the ride says. For tests. */
 	place?: string;
-	calm: boolean;
+	/** What the player wants, and whether anything is to be heard. */
+	options: Options;
+	isAloud: boolean;
 	listener: Listener;
 }
 
@@ -26,20 +29,20 @@ let kept: Promise<World> | undefined;
  */
 export async function openGame(
 	host: HTMLElement,
-	{ first, names, place, calm, listener }: GameOptions,
+	{ first, names, place, options, isAloud, listener }: GameOptions,
 ): Promise<Game> {
 	const size = (): [number, number] => [host.clientWidth, host.clientHeight];
 	const brain = new RideBrain(first, place);
 	const before = await kept?.catch(() => undefined);
-	if (before?.isCalm !== calm) {
-		before?.close();
+	if (!before) {
 		const rider = names?.usual.id ?? idOfRule(first.hero);
 		const asked = names?.open.map(({ id }) => id) ?? [];
-		kept = World.open({ brain, rider, asked, calm, size });
+		kept = World.open({ brain, rider, asked, options, size });
 	}
 	const world = await (kept as Promise<World>);
 	world.enter(host, size);
 	const game = new Game(world, brain, listener);
+	game.setOptions(options, isAloud);
 	if (names) await game.ask(first, names);
 	else if (before) await game.begin(first);
 	return game;
