@@ -1,0 +1,104 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { RideSound } from "./ride-sound";
+
+const score = vi.hoisted(() => ({
+	start: vi.fn(),
+	stop: vi.fn(),
+	volume: vi.fn(),
+	who: vi.fn(),
+	hear: vi.fn(),
+	begin: vi.fn(),
+	choose: vi.fn(),
+}));
+const openScore = vi.hoisted(() => vi.fn());
+vi.mock("./open", () => ({ openScore }));
+
+class Context {
+	static made: Context[] = [];
+	state = "running";
+	constructor() {
+		Context.made.push(this);
+	}
+	resume = vi.fn(async () => {
+		this.state = "running";
+	});
+	suspend = vi.fn(async () => {
+		this.state = "suspended";
+	});
+	close = vi.fn(async () => {
+		this.state = "closed";
+	});
+}
+
+const settled = () => vi.advanceTimersByTimeAsync(1000);
+
+describe("RideSound", () => {
+	beforeEach(() => {
+		vi.useFakeTimers();
+		vi.stubGlobal("AudioContext", Context);
+		Context.made = [];
+		vi.clearAllMocks();
+		openScore.mockReturnValue(score);
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.unstubAllGlobals();
+	});
+
+	it("makes nothing before a key, and nothing for a key while it is off", async () => {
+		const sound = new RideSound();
+		sound.setVolume(0);
+		sound.restart("wizard", "winter");
+		sound.wake();
+		await settled();
+		sound.setVolume(0.5);
+		await settled();
+		expect(Context.made).toHaveLength(0);
+		expect(openScore).not.toHaveBeenCalled();
+	});
+
+	it("begins with the first key it may be heard at, where the ride is by then", async () => {
+		const sound = new RideSound();
+		sound.setVolume(0.5);
+		sound.restart("wizard", "winter");
+		sound.wake();
+		sound.wake();
+		sound.hear({ kind: "place", id: "library" });
+		await settled();
+		expect(Context.made).toHaveLength(1);
+		expect(openScore).toHaveBeenCalledOnce();
+		expect(score.volume).toHaveBeenLastCalledWith(0.5);
+		expect(score.who).toHaveBeenLastCalledWith("wizard");
+		expect(score.hear).toHaveBeenLastCalledWith({
+			kind: "place",
+			id: "library",
+		});
+	});
+
+	it("is quiet while the ride waits or the switch is off", async () => {
+		const sound = new RideSound();
+		sound.setVolume(0.5);
+		sound.wake();
+		await settled();
+		const [context] = Context.made;
+		sound.wait(true);
+		await settled();
+		expect(context.state).toBe("suspended");
+		sound.wait(false);
+		expect(context.state).toBe("running");
+		sound.setVolume(0);
+		await settled();
+		expect(context.state).toBe("suspended");
+	});
+
+	it("leaves nothing behind when the page is left while it is fetched", async () => {
+		const sound = new RideSound();
+		sound.setVolume(0.5);
+		sound.wake();
+		vi.advanceTimersByTime(0);
+		sound.close();
+		await settled();
+		expect(openScore).not.toHaveBeenCalled();
+		expect(Context.made[0].state).toBe("closed");
+	});
+});
