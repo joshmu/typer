@@ -30,25 +30,25 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
     });
   const flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
   await ride(({ view }) => view.chapter > 0);
-  let seen = [];
-  const gained = () => seen.length > 1 && seen[0].lead - seen.at(-1).lead >= 10;
+  let looks = [];
+  const gained = () => looks.length > 1 && looks[0].lead - looks.at(-1).lead >= 10;
   for (let tries = 0; tries < 10 && !gained(); tries++) {
     const { ground } = (await now()).view;
     await ride(({ view }) => view.ground > ground + 15);
     await page.waitForTimeout(1000);
     await shot("stopped");
-    seen = [await look()];
+    looks = [await look()];
     for (let i = 0; i < 20 && !gained(); i++) {
       await page.waitForTimeout(500);
-      seen.push(await look());
+      looks.push(await look());
     }
   }
   expect(gained()).toBe(true);
   await shot("nearer");
-  const behind = seen.map(({ rider, pursuer }) => flat(rider, pursuer));
-  note("letters behind, by the rules", seen.map(({ lead }) => lead));
+  const behind = looks.map(({ rider, pursuer }) => flat(rider, pursuer));
+  note("letters behind, by the rules", looks.map(({ lead }) => lead));
   note("units behind, in the world", behind);
-  expect(flat(seen[0].rider, seen.at(-1).rider)).toBeLessThan(1);
+  expect(flat(looks[0].rider, looks.at(-1).rider)).toBeLessThan(1);
   expect(behind.at(-1)).toBeLessThan(behind[0] - 4);
   ```
 
