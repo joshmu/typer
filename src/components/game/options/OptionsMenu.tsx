@@ -131,14 +131,14 @@ export default function OptionsMenu(props: OptionsMenuProps) {
 			ref={dialog}
 			data-testid="game-options"
 			aria-labelledby="game-options-title"
-			class="m-0 ml-auto h-dvh max-h-none w-[min(38rem,100vw)] max-w-none overflow-y-auto bg-transparent bg-linear-to-l from-[#14110f]/97 from-70% to-[#14110f]/0 px-6 py-8 font-display text-[#fbf0d6] outline-none backdrop:bg-transparent sm:pl-12"
+			class="m-0 ml-auto h-dvh max-h-none w-[min(38rem,100vw)] max-w-none overflow-hidden bg-transparent bg-linear-to-l from-[#14110f]/97 from-90% to-[#14110f]/0 px-6 py-8 font-display text-[#fbf0d6] outline-none backdrop:bg-transparent sm:pl-12"
 			onKeyDown={onKeyDown}
 			onClose={() => props.onClose()}
 		>
 			<h2 id="game-options-title" class="sr-only">
 				settings
 			</h2>
-			<div class="flex min-h-full flex-col gap-7">
+			<div class="flex h-full flex-col gap-6">
 				<nav aria-label="Pages of settings">
 					<ul class="flex flex-wrap items-end gap-x-5 gap-y-3">
 						<For each={PAGES}>
@@ -162,10 +162,13 @@ export default function OptionsMenu(props: OptionsMenuProps) {
 						</For>
 					</ul>
 				</nav>
-				<ul ref={list} class="flex flex-col gap-1.5">
+				<ul
+					ref={list}
+					class="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto"
+				>
 					<For each={lines()}>
 						{(line) => (
-							<li class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-md border-l-4 border-transparent py-2 pr-2 pl-3 focus-within:border-[#ff6a1a] focus-within:bg-[#fbf0d6]/[0.07]">
+							<li class="flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-md border-l-4 border-transparent py-2 pr-2 pl-3 focus-within:border-[#ff6a1a] focus-within:bg-[#fbf0d6]/[0.07]">
 								<span class="flex min-w-44 flex-1 flex-col items-start gap-1.5">
 									<Stones
 										text={line.name}
@@ -203,7 +206,7 @@ export default function OptionsMenu(props: OptionsMenuProps) {
 						</button>
 					</li>
 				</ul>
-				<p class="mt-auto flex items-baseline justify-between gap-4 text-sm text-[#fbf0d6]/75">
+				<p class="flex items-baseline justify-between gap-4 text-sm text-[#fbf0d6]/75">
 					<span>Arrows, or type what a line is called.</span>
 					<button
 						type="button"
