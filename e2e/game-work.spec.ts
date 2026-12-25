@@ -4,6 +4,7 @@ import {
 	openRide,
 	PATIENCE,
 	typeUntil,
+	withoutPainting,
 } from "./fixtures/come-true";
 import { expect, test } from "./fixtures/se-stub";
 
@@ -35,6 +36,7 @@ declare global {
  */
 test("a key does a small, steady amount of work", async ({ page }) => {
 	test.setTimeout(4 * PATIENCE);
+	await withoutPainting(page);
 	await page.addInitScript(() => {
 		window.__work = { letters: 0, shaders: 0 };
 		const link = WebGL2RenderingContext.prototype.linkProgram;

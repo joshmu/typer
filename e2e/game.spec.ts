@@ -9,6 +9,7 @@ import {
 	PATIENCE,
 	skip,
 	typeUntil,
+	withoutPainting,
 } from "./fixtures/come-true";
 import { expect, test } from "./fixtures/se-stub";
 
@@ -45,8 +46,9 @@ function losePicture(page: Page) {
 }
 
 /*
- * Opening the game without a graphics card costs most of a minute, so each of
- * these is a whole visit and not one thing.
+ * Opening the game takes a while, so each of these is a whole visit and not one
+ * thing. Only the one that loses the picture has one painted: with no graphics
+ * card that costs most of a minute.
  */
 test.describe("a visit", () => {
 	test.setTimeout(5 * PATIENCE);
@@ -54,6 +56,7 @@ test.describe("a visit", () => {
 	test("a name is typed before there is a picture, that one rides, and is offered again", async ({
 		page,
 	}) => {
+		await withoutPainting(page);
 		await openQuestion(page);
 		const ask = page.getByTestId("game-ask");
 		await expect(ask).toContainText("Type a name.");
@@ -158,6 +161,7 @@ test.describe("a visit", () => {
 	test("whoever is caught gets a page, whose last gap begins the next, and it is kept", async ({
 		page,
 	}) => {
+		await withoutPainting(page);
 		await openRide(page);
 		await beCaught(page);
 		await expectPhase(page, "ended");
@@ -235,6 +239,7 @@ test.describe("without what it needs", () => {
 		page,
 	}) => {
 		test.setTimeout(3 * PATIENCE);
+		await withoutPainting(page);
 		const asked: string[] = [];
 		page.on("request", (request) => asked.push(request.url()));
 		await page.route("**/lib/game/index.ts*", (route) => route.abort());
@@ -254,6 +259,7 @@ test.describe("without what it needs", () => {
 
 	test("plays on where storage is blocked, and says so", async ({ page }) => {
 		test.setTimeout(3 * PATIENCE);
+		await withoutPainting(page);
 		await page.addInitScript(() => {
 			const refuse = () => {
 				throw new DOMException("blocked", "SecurityError");
@@ -279,6 +285,7 @@ test.describe("on a phone", () => {
 
 	test("says it needs a keyboard, and rides by itself", async ({ page }) => {
 		test.setTimeout(3 * PATIENCE);
+		await withoutPainting(page);
 		await page.goto("/game?testMode=1&seed=7");
 		await expect(page.getByText("this one needs a keyboard")).toBeVisible({
 			timeout: PATIENCE,

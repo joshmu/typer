@@ -36,7 +36,7 @@ describe("RideBrain", () => {
 			}
 			if (brain.view().over) return;
 			if (brain.ride.view().lane) seen.lanes++;
-			expect(wants).toContain(brain.textAhead[0] ?? " ");
+			expect(wants).toContain(brain.textAhead[0]);
 		});
 		expect(seen.lanes).toBeGreaterThan(20);
 		expect(seen.choices).toBeGreaterThan(10);

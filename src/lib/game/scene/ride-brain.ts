@@ -150,7 +150,8 @@ export class RideBrain extends Real {
 	 * the clauses of the lane he is in. */
 	get textAhead(): string {
 		const { stage, lines, cur, i, j, opt } = this.ride.s;
-		if (stage === "text") return textOf(lines[cur]).slice(i);
+		// after its last letter only a space is left
+		if (stage === "text") return textOf(lines[cur]).slice(i) || " ";
 		// a word has been said, and the road goes on with the next line
 		if (stage === "branch") return lines[cur + 1] ? textOf(lines[cur + 1]) : "";
 		if (stage === "word") return opt?.text.slice(j) ?? "";

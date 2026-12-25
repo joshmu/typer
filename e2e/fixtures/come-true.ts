@@ -9,6 +9,27 @@ export const PATIENCE = 150_000;
 /** Small, so that a machine drawing in software keeps up. */
 const SMALL = { width: 640, height: 400 };
 
+/**
+ * The game does all it does and nothing is painted: for tests of the rules, the
+ * page and what is kept. Without a graphics card, as on a CI machine, painting
+ * is most of the time and says nothing about these. The tests that are about
+ * the picture don't use this.
+ */
+export function withoutPainting(page: Page) {
+	return page.addInitScript(() => {
+		const paints = [
+			"drawArrays",
+			"drawArraysInstanced",
+			"drawElements",
+			"drawElementsInstanced",
+			"drawRangeElements",
+		] as const;
+		for (const name of paints) {
+			WebGL2RenderingContext.prototype[name] = () => {};
+		}
+	});
+}
+
 /** Opens a ride of its own, where nobody is asked who rides. */
 export async function openRide(page: Page, query = "seed=7") {
 	await page.setViewportSize(SMALL);
