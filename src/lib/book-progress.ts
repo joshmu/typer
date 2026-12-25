@@ -59,12 +59,17 @@ export async function loadResumableBook(
 	preferredId?: string,
 	database: TyperDB = db,
 ): Promise<ResumableBook | null> {
-	// IndexedDB may be unavailable; a book held in memory still opens
-	const recent = await database.bookProgress
-		.orderBy("lastAccessedAt")
-		.reverse()
-		.toArray()
-		.catch((): BookProgress[] => []);
+	const readRecent = () =>
+		database.bookProgress.orderBy("lastAccessedAt").reverse().toArray();
+	// A database that failed to open gets another try first: a book opened at
+	// its first word would later be saved over the reader's real place. If it
+	// is really unavailable, a book held in memory still opens.
+	const recent = await readRecent().catch(() =>
+		database
+			.open()
+			.then(readRecent)
+			.catch((): BookProgress[] => []),
+	);
 	const ids = recent.map((p) => p.bookId);
 	if (preferredId) ids.unshift(preferredId);
 

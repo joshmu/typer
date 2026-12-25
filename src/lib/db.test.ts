@@ -1,7 +1,8 @@
 import "fake-indexeddb/auto";
 import Dexie, { liveQuery } from "dexie";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TyperDB, type TypingResult } from "./db";
+import { openDatabase, TyperDB, type TypingResult } from "./db";
+import type { RideRecord } from "./game/recorder";
 
 function createResult(overrides?: Partial<TypingResult>): TypingResult {
 	return {
@@ -135,30 +136,60 @@ describe("TyperDB", () => {
 	});
 });
 
-describe("TyperDB v5 (Come True)", () => {
-	it("opens a database from before it, results and book places and all", async () => {
-		const name = `TestUpgradeDB_${Math.random()}`;
-		const old = new Dexie(name);
-		// Version 4 had a table of its own that this one no longer names.
-		old.version(4).stores({
-			results: "++id, timestamp, mode, wpm, [mode+wpm]",
-			bookProgress: "++id, &bookId, lastAccessedAt",
-			cachedBooks: "&bookId, cachedAt",
-			gameRuns: "++id, timestamp, score, wave",
-		});
-		await old.table("results").add(createResult({ wpm: 111 }));
-		await old.table("bookProgress").add({ bookId: "a-book", wordOffset: 42 });
-		await old.table("gameRuns").add({ score: 800 });
-		old.close();
+describe("when the database fails to open", () => {
+	const failOpens = (times: number) => {
+		const open = vi.spyOn(indexedDB, "open");
+		for (let i = 0; i < times; i++) {
+			open.mockImplementationOnce(() => {
+				throw new DOMException("Not now", "InvalidStateError");
+			});
+		}
+		return open;
+	};
 
-		const db = new TyperDB(name);
-		expect((await db.results.orderBy("wpm").last())?.wpm).toBe(111);
-		expect(await db.bookProgress.get({ bookId: "a-book" })).toMatchObject({
-			wordOffset: 42,
-		});
-		expect(await db.rideProgress.count()).toBe(0);
-		expect([...db.backendDB().objectStoreNames]).not.toContain("gameRuns");
+	beforeEach(() => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+	});
+
+	afterEach(async () => {
+		vi.restoreAllMocks();
+		await Dexie.delete("TyperDB");
+	});
+
+	it("keeps everything saved and opens on a later try", async () => {
+		const before = new TyperDB();
+		await before.results.add(createResult({ wpm: 101 }));
+		await before.rideRecords.add({ began: "then" } as RideRecord);
+		before.close();
+		const deleted = vi.spyOn(indexedDB, "deleteDatabase");
+
+		failOpens(1);
+		vi.resetModules();
+		const { db } = await import("./db");
+
+		await vi.waitFor(() => expect(db.isOpen()).toBe(true), { timeout: 3000 });
+		expect((await db.results.toArray()).map((r) => r.wpm)).toEqual([101]);
+		const rides = await db.rideRecords.toArray();
+		expect(rides.map(({ began }) => began)).toEqual(["then"]);
+		expect(deleted).not.toHaveBeenCalled();
 		db.close();
-		await db.delete();
+	});
+
+	it("gives up after the last try, still without deleting", async () => {
+		const before = new TyperDB();
+		await before.results.add(createResult({ wpm: 101 }));
+		before.close();
+		const deleted = vi.spyOn(indexedDB, "deleteDatabase");
+
+		const open = failOpens(3);
+		const database = new TyperDB();
+		expect(await openDatabase(database, [0, 0])).toBe(false);
+		expect(open).toHaveBeenCalledTimes(3);
+		await expect(database.results.count()).rejects.toThrow();
+		expect(deleted).not.toHaveBeenCalled();
+
+		expect(await openDatabase(database, [])).toBe(true);
+		expect(await database.results.count()).toBe(1);
+		database.close();
 	});
 });

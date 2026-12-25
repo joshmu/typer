@@ -33,24 +33,11 @@ export class TyperDB extends Dexie {
 	constructor(name = "TyperDB") {
 		super(name);
 
-		this.version(1).stores({
-			results: "++id, timestamp, mode, [mode+wpm]",
-		});
-
-		this.version(2).stores({
-			results: "++id, timestamp, mode, [mode+wpm]",
+		this.version(5).stores({
+			results: "++id, timestamp, mode, wpm, [mode+wpm]",
 			bookProgress: "++id, &bookId, lastAccessedAt",
 			cachedBooks: "&bookId, cachedAt",
-		});
-
-		// v3: plain wpm index, for ordering results by wpm across modes.
-		this.version(3).stores({
-			results: "++id, timestamp, mode, wpm, [mode+wpm]",
-		});
-
-		// v5: Come True. One row of progress, and the last few rides key by key.
-		// v4 held an earlier game's table, which opening at v5 deletes.
-		this.version(5).stores({
+			// Come True: one row of progress, and the last few rides key by key.
 			rideProgress: "&id",
 			rideRecords: "++id, &began",
 		});
@@ -66,15 +53,47 @@ db.on("blocked", () => {
 	);
 });
 
-// Attempt to open with error recovery — delete corrupted DB and reload
-db.open().catch(async (err) => {
-	console.error(new DatabaseError("TyperDB failed to open", { cause: err }));
-	try {
-		await Dexie.delete("TyperDB");
-		window.location.reload();
-	} catch (deleteErr) {
-		console.error(
-			new DatabaseError("Failed to recover TyperDB", { cause: deleteErr }),
-		);
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+const lateOpens = new Set<() => void>();
+
+/**
+ * Run `fn` when the database opens after failing at first. A query made in
+ * between has already fallen back, and Dexie won't run it again by itself.
+ */
+export function onLateOpen(fn: () => void): () => void {
+	lateOpens.add(fn);
+	return () => lateOpens.delete(fn);
+}
+
+/**
+ * Open the database, trying again after each wait. Most failures pass: a busy
+ * disk, a full one, a browser still starting. It never deletes anything, since
+ * a database that won't open now may hold everything the person has typed.
+ * Until it opens, queries fall back (safe-query.ts) and the results screen
+ * says the result wasn't saved. Resolves to whether it opened.
+ */
+export async function openDatabase(
+	database: TyperDB,
+	waits: readonly number[] = [300, 1000, 3000, 10_000],
+): Promise<boolean> {
+	for (let attempt = 0; ; attempt++) {
+		try {
+			await database.open();
+			if (attempt > 0) for (const fn of [...lateOpens]) fn();
+			return true;
+		} catch (cause) {
+			if (attempt >= waits.length) {
+				console.error(
+					new DatabaseError("TyperDB failed to open; nothing was deleted", {
+						cause,
+					}),
+				);
+				return false;
+			}
+			await wait(waits[attempt]);
+		}
 	}
-});
+}
+
+void openDatabase(db);

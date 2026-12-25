@@ -159,6 +159,24 @@ describe("loadResumableBook", () => {
 		await db.delete();
 	});
 
+	it("keeps the reader's place when the first read finds the database closed", async () => {
+		const book = makeBook("a/late", [40]);
+		await db.cachedBooks.put(book);
+		await db.bookProgress.add(makeProgress(book, { wordOffset: 7 }));
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		vi.spyOn(indexedDB, "open").mockImplementationOnce(() => {
+			throw new DOMException("Not now", "InvalidStateError");
+		});
+		const late = new TyperDB(db.name);
+		await late.open().catch(() => {});
+
+		const found = await loadResumableBook("a/late", late);
+
+		expect(found?.progress?.wordOffset).toBe(7);
+		late.close();
+		vi.restoreAllMocks();
+	});
+
 	it("is null with no book in progress", async () => {
 		expect(await loadResumableBook(undefined, db)).toBeNull();
 	});
