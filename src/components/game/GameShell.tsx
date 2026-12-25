@@ -497,6 +497,7 @@ export default function GameShell() {
 								names={who}
 								keys={asked()}
 								taken={making() === "ready"}
+								isClear={prefs.gameOptions.words.face === "clear"}
 							/>
 							<div
 								data-testid="game-ask"

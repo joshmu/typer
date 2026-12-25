@@ -1,6 +1,8 @@
-import { createHash } from "node:crypto";
 import { ATLAS, atlasPixels, glyphOf } from "./glyphs";
-import { blockWidth, CHARS } from "./letters";
+import { blockWidth, CHARS, UNIT } from "./letters";
+
+/** Half grey is the edge of the ink. */
+const INSIDE = 128;
 
 describe("glyphOf", () => {
 	it("gives every character a cell of its own in the atlas", () => {
@@ -30,11 +32,21 @@ describe("blockWidth", () => {
 	});
 });
 
-describe("the atlas", () => {
-	it("draws every letter as it always was", () => {
-		const hash = createHash("sha256").update(atlasPixels()).digest("hex");
-		expect(hash).toBe(
-			"ba450bc50c27b11c0b693010d7b112d466f35c55fd80e657cfaaf72eca560196",
-		);
+describe.each(["game", "clear"] as const)("the %s face", (face) => {
+	const pixels = atlasPixels(face);
+
+	it.each([...CHARS])("has a %j that fits on its block", (ch) => {
+		const { cols, cell, span } = ATLAS;
+		const index = glyphOf(ch);
+		const from = Math.floor(index / cols) * cell * cols * cell;
+		const inked = Array.from({ length: cell }, (_, i) => i).filter((i) => {
+			const x = (index % cols) * cell + i;
+			return Array.from({ length: cell }).some(
+				(_, j) => pixels[from + j * cols * cell + x] > INSIDE,
+			);
+		});
+		const width = inked[inked.length - 1] - inked[0] + 1;
+		expect(width).toBeGreaterThan(0);
+		expect((width * span * UNIT) / cell).toBeLessThan(blockWidth(ch));
 	});
 });

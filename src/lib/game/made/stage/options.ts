@@ -26,6 +26,8 @@ export interface Options {
 	};
 	words: {
 		size: 1 | 1.15 | 1.3;
+		blocks: "road" | "stone" | "iron";
+		face: "game" | "clear";
 		mark: "orange" | "blue" | "white";
 		plain: boolean;
 		hints: boolean;
@@ -48,6 +50,8 @@ export interface Seen {
 	calm: boolean;
 	lines: boolean;
 	size: number;
+	blocks: Options["words"]["blocks"];
+	face: Options["words"]["face"];
 	mark: Options["words"]["mark"];
 	plain: boolean;
 	hints: boolean;
@@ -68,6 +72,8 @@ export function read(o: Some<Options> = {}, still = false): Seen {
 		calm: calm === "system" ? still : calm === "on",
 		lines: flag(p.speedLines, true),
 		size: one(w.size, [1, 1.15, 1.3] as const, 1),
+		blocks: one(w.blocks, ["road", "stone", "iron"] as const, "road"),
+		face: one(w.face, ["game", "clear"] as const, "game"),
 		mark: one(w.mark, ["orange", "blue", "white"] as const, "orange"),
 		plain: flag(w.plain, false),
 		hints: flag(w.hints, true),

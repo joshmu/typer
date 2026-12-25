@@ -220,6 +220,12 @@ export const LEFT_OUT = {
  */
 export const EDITS = {
 	"stage/send.ts": [
+		// and there a frame isn't over after twelve milliseconds: whoever draws
+		// says when the next piece may come
+		[
+			"const frame = () => new Promise<void>((f) => setTimeout(f, 12));",
+			"let frame = () => new Promise<void>((f) => setTimeout(f, 12)); export const paceBy = (next: () => Promise<void>) => { frame = next; };",
+		],
 		// without a graphics card each of these waits a second for its shader, and
 		// the page has keys to answer in between
 		[

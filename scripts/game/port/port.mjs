@@ -20,7 +20,8 @@
  * What it writes is the same program as the draft: it is compared, statement by
  * statement, before it is written. brought.json keeps the git id of each file as
  * it was written, so that nobody's change to one is ever lost: a made file that
- * is not as it was left stops the run. rides.json keeps how some rides went in
+ * is not as it was left stops the run. road/faces holds the shapes of the letters,
+ * which the draft keeps as data. rides.json keeps how some rides went in
  * the draft, and a test rides them again here.
  *
  * The plan is in plan.mjs, and the reasons in docs/tech-decisions.md, 14.
@@ -40,6 +41,7 @@ import {
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { FACES, writeFaces } from "./faces.mjs";
 import * as plan from "./plan.mjs";
 import { RIDES, writeRides } from "./rides.mjs";
 import { firstDifference } from "./same.mjs";
@@ -411,6 +413,8 @@ async function main() {
 	}
 	const { changed, gone } = write(made);
 	saveNotes();
+	writeFaces(draft);
+	biome(ROOT, "format", "--write", ...FACES);
 	await writeRides(draft);
 	biome(ROOT, "format", "--write", RIDES);
 	console.log(

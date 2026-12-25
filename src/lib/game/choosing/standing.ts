@@ -3,7 +3,13 @@
  * as a window sees it. The plain page draws its letters from this, so that they
  * lie exactly where the road's own blocks will be. No three.js in here.
  */
-import { blockWidth, contours, type Point, UNIT } from "../road/letters";
+import {
+	blockWidth,
+	contours,
+	type Outlines,
+	type Point,
+	UNIT,
+} from "../road/letters";
 
 type Vector = [x: number, y: number, z: number];
 /** Across, height of the deck, towards the reader, and how large the letters
@@ -137,9 +143,9 @@ export function seenIn(
 const CURVE_STEPS = 5;
 
 /** The outline of a letter with its ink centred, in metres of the road. */
-export function outline(letter: string): Point[][] {
+export function outline(letter: string, face?: Outlines): Point[][] {
 	if (letter === " ") return [];
-	const rings = contours(letter, CURVE_STEPS);
+	const rings = contours(letter, CURVE_STEPS, face);
 	const across = rings.flat().map(([x]) => x);
 	const middle = (Math.min(...across) + Math.max(...across)) / 2;
 	return rings.map((ring) =>

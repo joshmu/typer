@@ -9,6 +9,7 @@ import {
 import type { Name, Names } from "@/lib/game/choosing/names";
 import { along } from "@/lib/game/choosing/names";
 import { face, outline, seenIn } from "@/lib/game/choosing/standing";
+import type { Outlines } from "@/lib/game/road/letters";
 import { INK } from "./world-ink";
 
 interface QuestionProps {
@@ -17,6 +18,8 @@ interface QuestionProps {
 	keys: number;
 	/** The picture is there, with the same letters in the same places. */
 	taken: boolean;
+	/** The wide and open letters, which most never ask for. */
+	isClear: boolean;
 }
 
 /** How far a letter rises when it has been typed, in metres of the road. */
@@ -46,6 +49,13 @@ export default function Question(props: QuestionProps) {
 		onCleanup(() => window.removeEventListener("resize", resized));
 	});
 
+	const [cut, setCut] = createSignal<Outlines>();
+	onMount(async () => {
+		if (!props.isClear) return;
+		const { OUTLINES } = await import("@/lib/game/road/faces/clear");
+		setCut(OUTLINES);
+	});
+
 	const letters = createMemo(() => {
 		const [width, height] = size();
 		const see = seenIn(width, height);
@@ -53,7 +63,7 @@ export default function Question(props: QuestionProps) {
 			const spot = props.names.spot(name.id);
 			const middles = along(name.id, spot);
 			return [...name.id].map((letter, k) => {
-				const path = outline(letter)
+				const path = outline(letter, cut())
 					.map((ring) => {
 						const points = ring.map((point) =>
 							see(face(middles[k], spot, point))

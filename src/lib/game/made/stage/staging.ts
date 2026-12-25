@@ -243,6 +243,34 @@ export class Staging {
 		}
 	}
 	/**
+	 * How far a word has broken out of the plain round light that stood there
+	 * before it, 0 to 1: it comes up as that, and tears into its own shape on the
+	 * way.
+	 */
+	private broke = { word: "", t: 9 };
+	private left = 0;
+	private breaks(word: string, dt: number) {
+		const b = this.broke;
+		if (word !== b.word) {
+			b.word = word;
+			b.t = word ? 0 : 9;
+		}
+		b.t += dt;
+		const calm = this.s.director.swing < 1;
+		/* and the plain light goes out, it is not switched off */
+		this.left = word
+			? this.left * Math.exp(-dt * (calm ? 1.1 : 9))
+			: this.at
+				? this.k
+				: 0;
+		if (word && this.left > 0.01) {
+			AIR_DATA[61] = Math.max(AIR_DATA[61], this.left);
+		}
+		const [from, long] = calm ? [0.4, 2.4] : [0.3, 0.85];
+		const k = Math.max(0, Math.min(1, (b.t - from) / long));
+		return k * k * (3 - 2 * k);
+	}
+	/**
 	 * Written after everything else: the shape of the word, and how it is bent
 	 * here.
 	 */
@@ -252,7 +280,12 @@ export class Staging {
 		for (let i = 0; i < 3; i++) {
 			this.bend[i] += (b[i] * this.k - this.bend[i]) * Math.min(1, dt * 8);
 		}
-		AIR[61].set(live ? shape : 0, this.k, 0, floor);
+		AIR[61].set(
+			live ? shape : 0,
+			this.k,
+			this.breaks(live ? word : "", dt),
+			floor,
+		);
 		if (!live && this.at) {
 			/*
 			 * before anything has been said of him he stands before the plain light

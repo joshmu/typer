@@ -311,6 +311,8 @@ export interface Thing {
 	laidK: number;
 	/** The road over its back, while it is getting up: it goes up with it. */
 	lifts: Swell | null;
+	/** Where he stands beside his place in the row, walked and not jumped. */
+	stood?: { aft: number; back: number; up: number; y: number };
 	ease: number;
 	/** The hill, once it is known to be a whale. */
 	awake: boolean;
@@ -2063,6 +2065,11 @@ export class Stage {
 		if (!t.by || !w || flat(t.by) || this.steed) {
 			return;
 		}
+		for (const x of this.guides) {
+			if (x.noun === t.by) {
+				this.unguide(x);
+			}
+		}
 		const old = this.find(t.by);
 		if (old && !old.gone) {
 			old.body.act("leave");
@@ -2959,6 +2966,8 @@ export class Stage {
 		 * roads.
 		 */
 		main: boolean;
+		/** The one whose way was chosen. */
+		taken?: boolean;
 		state: State;
 		h: number;
 	}[] = [];
@@ -3096,8 +3105,22 @@ export class Stage {
 	}
 	/** Whoever has the picture while a road is still to be chosen. */
 	get guide() {
+		/* lanes that come before the fork come first */
+		const st = this.lanesNow()?.st;
+		if (st && st.giant && !st.giant.until) {
+			return null;
+		}
+		/*
+		 * and whoever was chosen keeps the light until he is passed, or carries him
+		 */
+		const own = this.guides.find((g) => g.taken && !g.gone);
+		if (own) {
+			return this.steed || this.shownS > own.s + 15 ? null : own;
+		}
 		const x = this.guides.find((g) => g.main && !g.gone);
-		return x && this.gap?.piece.paths ? x : null;
+		return x && this.gap?.piece.paths && this.gap.s0 - this.shownS < 34
+			? x
+			: null;
 	}
 	/** One of them is taken: it looks round, and the others go. */
 	private chose(word: string, g: Gap) {
@@ -3105,6 +3128,7 @@ export class Stage {
 		for (const x of this.guides) {
 			if (x.lane === at) {
 				x.body.act("notice");
+				x.taken = true;
 			} else {
 				this.unguide(x);
 			}
@@ -4416,6 +4440,7 @@ export class Stage {
 		u.uHot.value.setHex(now.mark === "orange" ? LOOK.letters.hot : m.next);
 		u.uEither.value.setHex(m.either);
 		u.uPlain.value = now.plain ? 1 : 0;
+		this.road.made(now.blocks, now.face);
 		C1.setHex(m.next);
 		CLOTH.value.set(C1.r, C1.g, C1.b, now.mark === "orange" ? 0 : 1);
 		if (this.brain && (now.size !== was.size || now.calm !== was.calm)) {
@@ -6543,10 +6568,23 @@ export class Stage {
 				? 0.62 * own.bounds.depth * own.drawn + 0.9
 				: 0;
 		/* nobody goes through these yet: they stand back from the words */
+
+		/*
+		 * what a word or a way through him asks for in depth he walks, he is not
+		 * put there
+		 */
+		const st = (t.stood ??= { aft, back: off + clear, up: 0, y: NaN });
+		if (this.live) {
+			st.aft = damp(st.aft, aft, 5, dt);
+			st.back = damp(st.back, off + clear, 5, dt);
+		} else {
+			st.aft = aft;
+			st.back = off + clear;
+		}
 		r.position.set(
-			t.x + Math.cos(t.yaw) * aft - Math.sin(t.yaw) * (off + clear),
+			t.x + Math.cos(t.yaw) * st.aft - Math.sin(t.yaw) * st.back,
 			t.y + sink - (own ? own.sink.deep : 0),
-			t.z - Math.sin(t.yaw) * aft - Math.cos(t.yaw) * (off + clear),
+			t.z - Math.sin(t.yaw) * st.aft - Math.cos(t.yaw) * st.back,
 		);
 		if (own && big > 0 && !(t.body instanceof Wolf)) {
 			/*
@@ -6568,7 +6606,14 @@ export class Stage {
 					g = Math.min(g, y);
 				}
 			}
-			r.position.y += (g - t.y) * big;
+			st.up =
+				this.live && !Number.isNaN(st.y)
+					? damp(st.up, (g - t.y) * big, 9, dt)
+					: (g - t.y) * big;
+			st.y = 0;
+			r.position.y += st.up;
+		} else {
+			st.y = NaN;
 		}
 		r.rotation.y = t.yaw;
 		r.scale.setScalar(t.show);

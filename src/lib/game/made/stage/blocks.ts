@@ -20,12 +20,14 @@ import {
 	ATLAS,
 	blockWidth,
 	CHARS,
+	type Face,
 	glyphAtlas,
 	glyphOf,
 	UNIT,
 } from "../../road/glyphs";
 import { SHADOW_ONLY } from "../../scene/layers";
 import { dressed, LOOK } from "./look";
+import { SLAB, SLABS, type Slab } from "./slab";
 
 export const TONES = {
 	road: 0,
@@ -217,7 +219,7 @@ function blockGeometry(simple = false): THREE.InstancedBufferGeometry {
 }
 
 /** Placing and moving a block. Shared by the picture and its shadow. */
-const POSE = /* glsl */ `
+const POSE = (S: Slab) => /* glsl */ `
 	attribute vec3 edge;
 	attribute vec4 prof;
 	attribute vec4 iPlace;
@@ -235,6 +237,7 @@ const POSE = /* glsl */ `
 	attribute vec4 iDyn;
 	// in the road: sag, lean, hidden, cracked. Loose: 0, y and z of its middle of mass, cracked
 	float gDown = 0.0;
+	float gZ = 0.0;
 	uniform float uTime;
 	uniform vec4 uQuake;
 	// where, when, how much
@@ -264,6 +267,7 @@ const POSE = /* glsl */ `
 		p.z += - cl * prof.y + sl * prof.z;
 		p.y += sl * prof.y + cl * prof.z;
 		if ( prof.w > 0.5 ) n = vec3( 0.0, cl, sl );
+		${S.shape} gZ = p.z;
 		if ( dot( iSpin, iSpin ) > 0.5 ) {
 			p.y = mix( p.y, - iTurn.w, edge.y );
 			gDown = - p.y;
@@ -344,6 +348,8 @@ const hex = (c: number) => new THREE.Color(c);
 
 export class BlockRoad implements Road {
 	readonly root = new THREE.Group();
+	/** What it is made of. */
+	static slab: Slab = SLAB;
 	readonly mesh: THREE.Mesh;
 	private shade: THREE.Mesh;
 	private data: THREE.InstancedInterleavedBuffer;
@@ -355,6 +361,8 @@ export class BlockRoad implements Road {
 	private owner: Int32Array;
 	private count = 0;
 	private nextId = 1;
+	/** The letter to type next. */
+	private hotId = 0;
 	private time = 0;
 	private kept = new Map<number, Letter>();
 	readonly uniforms = {
@@ -392,6 +400,11 @@ export class BlockRoad implements Road {
 		 * it can be counted.
 		 */
 		uProbe: { value: 0 },
+		/**
+		 * Where the letter to type next stands, and whether there is one: it is
+		 * hot, and its neighbours are in its light.
+		 */
+		uNext: { value: new THREE.Vector4() },
 	};
 	readonly capacity: number;
 	readonly lean: number;
@@ -427,7 +440,8 @@ export class BlockRoad implements Road {
 			return g;
 		};
 		const mat = new THREE.MeshLambertMaterial();
-		mat.customProgramCacheKey = () => "road-block";
+		const S = () => BlockRoad.slab;
+		mat.customProgramCacheKey = () => `road-block${S().id}`;
 		/* nothing that goes over the picture goes over the words */
 		mat.stencilWrite = true;
 		mat.stencilRef = 1;
@@ -439,7 +453,8 @@ export class BlockRoad implements Road {
 					"#include <common>",
 					`
 #include <common>
-						${POSE}
+						${POSE(S())}
+						uniform vec4 uNext;
 						uniform vec3 uBlock[7];
 						uniform vec3 uInk[7];
 						uniform vec3 uFuel[14];
@@ -462,6 +477,8 @@ export class BlockRoad implements Road {
 						varying vec2 vMine;
 						varying float vPier;
 						varying float vCrack;
+						varying vec4 vLit;
+						varying vec3 vLow;
 					`,
 				)
 				.replace(
@@ -531,6 +548,9 @@ export class BlockRoad implements Road {
 						vCell = vec3( ( position.x + edge.x * ( iPlace.w * 0.5 - 0.022 ) ), edge.z, ch );
 						vHalf = iPlace.w * 0.5;
 						vId = vec3( mod( float( gl_InstanceID ), 16.0 ) / 16.0 + 0.03, floor( float( gl_InstanceID ) / 16.0 ) / 64.0 + 0.008, 0.5 );
+						vLit = vec4( 0.0 );
+						vLow = vec3( iTurn.w, sin( iPose.x ), gZ );
+						${S().tell}
 						vLevel = prof.w;
 						vSide = normal;
 						vPier = iWhen.w;
@@ -581,6 +601,10 @@ export class BlockRoad implements Road {
 						varying vec2 vMine;
 						varying float vPier;
 						varying float vCrack;
+						varying vec4 vLit;
+						varying vec3 vLow;
+						vec3 slabLight = vec3( 0.0 );
+						uniform vec4 uNext;
 						uniform float uProbe;
 						uniform vec3 uHot;
 						uniform float uPlain;
@@ -609,136 +633,7 @@ export class BlockRoad implements Road {
 						}
 					`,
 				)
-				.replace(
-					"#include <color_fragment>",
-					/* glsl */ `
-						diffuseColor.rgb = vBody;
-						gAir = 0.3;
-						gAsk = 0.30;
-						float cover = 0.0;
-						float side = 0.0;
-						float dim = 1.0;
-						float plate = smoothstep( 0.9, 1.0, vLevel ) * step( -0.5, vCell.z );
-						float shut = 1.0;
-						float wx = vMine.y + vCell.x;
-						float px0 = max( fwidth( wx ), fwidth( vDeep ) );
-						float fine = 1.0 - smoothstep( 0.01, 0.045, px0 );
-						float rim = smoothstep( 0.0, 0.05, vHalf - abs( vCell.x ) );
-						vec2 grid = uCell.x * vec2( ${ATLAS.cols}.0, ${ATLAS.rows}.0 );
-						vec2 dx = dFdx( vCell.xy );
-						vec2 dy = dFdy( vCell.xy );
-						float px = 0.5 * ( length( dx ) + length( dy ) );
-						dx /= grid;
-						dy /= grid;
-						if ( vCell.y > -0.3 && vCell.y < 0.84 && abs( vCell.x ) < vHalf - 0.03 && vCell.z > -0.5 && abs( vLevel - 1.0 ) < 0.002 ) {
-							// only the flat of the face: seen end on, half a pixel of the rounded edge is half a letter, and it drew a dotted line
-							vec2 lean = vSee.xy / max( vSee.z, 0.2 ) * uRaise * smoothstep( 0.036, 0.018, px );
-							// small letters lie flat, so the dot of an i stays a dot
-							float w = max( px * 0.62, 0.003 );
-							float top = inkAt( vCell.xy + lean, dx, dy );
-							cover = smoothstep( -w, w, top );
-							if ( uRaise > 0.0 ) {
-								float a = inkAt( vCell.xy + lean * 0.66, dx, dy );
-								float b = inkAt( vCell.xy + lean * 0.33, dx, dy );
-								float c = inkAt( vCell.xy, dx, dy );
-								side = max( smoothstep( -w, w, a ), max( smoothstep( -w, w, b ), smoothstep( -w, w, c ) ) );
-								float drop = inkAt( vCell.xy + vec2( -0.045, 0.05 ), dx, dy );
-								diffuseColor.rgb *= 1.0 - 0.45 * smoothstep( -0.05, 0.03, drop ) * ( 1.0 - side ) * smoothstep( 0.03, 0.09, vHalf - abs( vCell.x ) );
-							}
-							else side = cover;
-							diffuseColor.rgb = mix( diffuseColor.rgb, vInk.rgb * 0.5, side );
-							diffuseColor.rgb = mix( diffuseColor.rgb, vInk.rgb, cover );
-							dim = max( dim, cover );
-						}
-						/* the space itself, when it is next: a low bar with its ends turned up, as on the key */ if ( vInk.a < -0.5 && vCell.z > ${CHARS.length - 0.5} && plate > 0.5 ) {
-							vec2 b = vec2( abs( vCell.x ) / max( vHalf - 0.055, 0.05 ), vCell.y );
-							float bar = step( b.x, 1.0 ) * smoothstep( -0.06 - px, -0.06, b.y ) * ( 1.0 - smoothstep( mix( 0.055, 0.17, step( 0.70, b.x ) ), mix( 0.055, 0.17, step( 0.70, b.x ) ) + px, b.y ) );
-							cover = max( cover, bar );
-							diffuseColor.rgb = mix( diffuseColor.rgb, vInk.rgb, bar );
-							dim = max( dim, bar );
-						}
-						if ( vInk.a > 3.0 && plate > 0.5 ) {
-							float e = min( vHalf - 0.02 - abs( vCell.x ), min( vCell.y + 0.29, 0.83 - vCell.y ) );
-							float ln = 1.0 - smoothstep( 0.045, 0.045 + px, e );
-							diffuseColor.rgb = mix( diffuseColor.rgb, uHot, ln * 0.9 );
-							dim = max( dim, ln );
-							gSoon = ln;
-						}
-						if ( plate < 0.5 ) {
-							// poured concrete: the boards it was cast between, the holes of the ties, what the rain has run down it
-							float wide = vSide.x != 0.0 ? 0.0 : 1.0;
-							float across = vSide.x != 0.0 ? vCell.y * 1.7 + vMine.x * 9.0 : wx;
-							float deck = step( 0.5, vSide.y );
-							vec3 con = mix( vec3( 0.40, 0.415, 0.42 ), vec3( 0.56, 0.565, 0.55 ), g2( vec2( across * 0.7, vDeep * 0.5 ) + vMine.x * 3.0 ) );
-							con *= 1.0 + ( 0.32 * g2( vec2( across * 9.0, vDeep * 11.0 ) ) - 0.16 ) * fine * ( 1.0 - deck );
-							{
-								float ag = g2( vec2( across * 34.0, vDeep * 38.0 ) );
-								con *= 1.0 + ( smoothstep( 0.62, 0.8, ag ) * 0.18 - smoothstep( 0.36, 0.2, ag ) * 0.24 ) * fine * ( 1.0 - deck );
-								/* sand and stones in it */ float hair = abs( g2( vec2( across * 1.9, vDeep * 1.6 ) + 9.0 ) - 0.5 ) + abs( g2( vec2( across * 7.0, vDeep * 6.0 ) ) - 0.5 ) * 0.25;
-								con *= 1.0 - 0.55 * smoothstep( 0.030, 0.012, hair ) * fine * ( 1.0 - deck ) * step( 0.55, fract( vMine.x * 5.0 ) );
-							}
-							con *= 0.94 + 0.12 * step( 0.5, fract( vMine.x * 7.0 ) );
-							float board = abs( fract( vDeep / 0.46 ) - 0.5 ) * 0.92;
-							con *= 1.0 - 0.42 * smoothstep( 0.022 + px0, 0.008, 0.46 - board ) * ( 1.0 - deck ) * wide;
-							float run = g2( vec2( across * 5.0, vDeep * 0.22 ) );
-							con *= 1.0 - 0.5 * smoothstep( 0.55, 0.8, run ) * smoothstep( 3.0, 0.2, vDeep ) * ( 1.0 - deck );
-							vec2 tie = vec2( vCell.x, mod( vDeep, 0.92 ) - 0.62 );
-							con *= 1.0 - 0.75 * smoothstep( 0.042 + px0, 0.034, length( tie ) ) * wide * ( 1.0 - deck ) * step( 0.36, vHalf );
-							if ( vSide.z > 0.5 && vPier > 0.1 && vDeep > 1.0 && vDeep < 2.6 ) {
-								vec2 f = vec2( vCell.x, 1.95 - vDeep ) * 1.3;
-								float a = smoothstep( -0.004, 0.004, inkAt( f, dx, dy ) ) * step( 0.016, abs( f.x + 0.02 ) );
-								con = mix( con, vec3( 0.03, 0.035, 0.04 ), a * 0.78 * ( 0.55 + 0.45 * smoothstep( 0.3, 0.45, g2( f * 9.0 + vMine.x * 40.0 ) ) ) );
-							}
-							float chip = g2( vec2( across * 13.0, vDeep * 9.0 ) );
-							float arris = max( smoothstep( 0.05 + 0.05 * chip, 0.02, vHalf - abs( vCell.x ) ) * wide, smoothstep( 0.075, 0.02 + 0.03 * chip, vDeep ) * ( 1.0 - deck ) ) * smoothstep( 0.30, 0.45, chip );
-							con = mix( con, con * vec3( 0.42, 0.27, 0.18 ), smoothstep( 0.62, 0.8, g2( vec2( across * 1.7, vDeep * 0.6 + 4.0 ) ) ) * 0.55 * ( 1.0 - deck ) );
-							float seam = smoothstep( 0.0, 0.03 + px0, vHalf - abs( vCell.x ) );
-							con *= mix( 1.0, mix( 0.25, 1.0, seam ), wide );
-							con *= 1.0 + 0.7 * arris;
-							con *= mix( 1.0, 0.55, smoothstep( 0.6, 3.0, vDeep ) * 0.6 );
-							if ( deck > 0.5 ) {
-								con *= 1.08;
-								float grit = g2( vec2( wx * 22.0, vCell.y * 31.0 ) );
-								con *= 0.9 + 0.2 * grit * fine;
-							}
-							if ( vSide.y < -0.5 ) {
-								float st = smoothstep( 0.5, 0.6, g2( vec2( wx * 14.0, vCell.y * 15.0 ) ) );
-								con = mix( vec3( 0.42, 0.42, 0.40 ), vec3( 0.17, 0.175, 0.18 ), st ) * ( 0.7 + 0.5 * g2( vec2( wx * 5.0, vCell.y * 4.0 ) ) );
-								vec2 rb = vec2( mod( wx, 0.24 ) - 0.12, mod( vCell.y, 0.34 ) - 0.17 );
-								con = mix( con, vec3( 0.16, 0.08, 0.045 ), smoothstep( 0.026, 0.02, length( rb ) ) );
-							}
-							// where it broke off: stones in paste, and the ends of the steel
-							if ( vCrack > 0.01 ) {
-								vec2 k = vec2( across + vMine.x * 5.0, vDeep ) * 1.5;
-								float c1 = abs( g2( k ) + 0.5 * g2( k * 2.7 + 3.0 ) - 0.75 );
-								float c2 = abs( g2( k * 1.6 + 9.0 ) + 0.35 * g2( k * 5.0 ) - 0.68 );
-								float wd = 0.022 * vCrack + px0 * 0.35;
-								float ln = max( smoothstep( wd, wd * 0.3, c1 ), smoothstep( wd * 0.7, wd * 0.2, c2 ) * step( 0.55, vCrack ) );
-								con *= 1.0 - 0.88 * ln;
-								con += vec3( 0.10 ) * smoothstep( wd * 2.4, wd, c1 ) * ( 1.0 - ln ) * vCrack;
-							}
-							diffuseColor.rgb = mix( con, diffuseColor.rgb, uGlow * 0.0 );
-							gEdge = ( g2( vec2( across * 6.0, vDeep * 6.0 ) ) - 0.5 ) * 0.22;
-						}
-						else {
-							// the plate the letter stands on: rolled steel, bolted at the corners, bright where it has been knocked
-							float wear = uPlain > 0.5 ? 1.0 : g2( vec2( wx * 3.0, vCell.y * 26.0 ) );
-							float inkless = 1.0 - max( side, cover );
-							diffuseColor.rgb *= 1.0 - inkless * 0.22 * ( 1.0 - wear );
-							vec2 b = vec2( vHalf - 0.075 - abs( vCell.x ), min( vCell.y + 0.245, 0.785 - vCell.y ) );
-							float bolt = length( b );
-							float isBolt = smoothstep( 0.03 + px0, 0.022, bolt ) * inkless * step( 0.24, vHalf ) * ( 1.0 - uPlain );
-							diffuseColor.rgb = mix( diffuseColor.rgb, mix( diffuseColor.rgb * 0.35, vec3( 0.42, 0.45, 0.47 ), step( b.y, 0.004 ) ), isBolt );
-							float lip = smoothstep( 0.03 + px0, 0.012, min( vHalf - 0.02 - abs( vCell.x ), min( vCell.y + 0.29, 0.83 - vCell.y ) ) );
-							diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.5 + 0.10, lip * inkless * step( 0.45, g2( vec2( wx * 5.0, vCell.y * 5.0 ) ) ) );
-							gEdge = 0.0;
-						}
-						if ( plate > 0.5 && vBody.g > 0.3 ) {
-							vPale = 1.0;
-						}
-						diffuseColor.rgb *= dim * mix( 0.6, 1.0, max( rim, max( side, 1.0 - plate ) ) );
-					`,
-				)
+				.replace("#include <color_fragment>", S().face)
 				.replace(
 					"#include <dithering_fragment>",
 					"if ( uProbe > 0.5 ) gl_FragColor = vec4( vId, 1.0 );",
@@ -747,18 +642,15 @@ export class BlockRoad implements Road {
 					"vec3 totalEmissiveRadiance = emissive;",
 					"vec3 totalEmissiveRadiance = vec3( 0.0 );",
 				)
-				.replace(
-					"#include <emissivemap_fragment>",
-					"totalEmissiveRadiance += diffuseColor.rgb * ( 1.0 - plate ) * ( uAir[ 19 ].rgb * 1.1 + 0.012 ); totalEmissiveRadiance += uHot * gSoon * 0.6; totalEmissiveRadiance += diffuseColor.rgb * vPale * 0.42; if ( vInk.a < -0.5 && plate > 0.5 ) totalEmissiveRadiance += vBody * 0.85 * ( 1.0 - max( cover, side ) ); totalEmissiveRadiance += vInk.rgb * max( vInk.a > 3.0 ? vInk.a - 4.0 : vInk.a, 0.0 ) * ( cover + ( side - cover ) * 0.25 );",
-				);
+				.replace("#include <emissivemap_fragment>", S().emit);
 		};
 		const shadow = new THREE.MeshDepthMaterial();
-		shadow.customProgramCacheKey = () => "road-shadow";
+		shadow.customProgramCacheKey = () => `road-shadow${S().id}`;
 		shadow.onBeforeCompile = (s) => {
 			s.uniforms.uTime = this.uniforms.uTime;
 			s.uniforms.uQuake = this.uniforms.uQuake;
 			s.vertexShader = s.vertexShader
-				.replace("#include <common>", `#include <common>\n${POSE}`)
+				.replace("#include <common>", `#include <common>\n${POSE(S())}`)
 				.replace(
 					"#include <begin_vertex>",
 					`
@@ -780,6 +672,19 @@ export class BlockRoad implements Road {
 		this.shade.layers.set(SHADOW_ONLY);
 		this.shade.name = "road shadow";
 		this.root.add(this.mesh, this.shade);
+	}
+	/**
+	 * What it is made of, and the shape of its letters; at any moment, and
+	 * nothing on it moves. The surface is made again, once; both are kept as they
+	 * are if nothing is new.
+	 */
+	made(of: keyof typeof SLABS, face: Face) {
+		if (BlockRoad.slab !== SLABS[of]) {
+			BlockRoad.slab = SLABS[of];
+			(this.mesh.material as THREE.Material).needsUpdate = true;
+			(this.shade.customDepthMaterial as THREE.Material).needsUpdate = true;
+		}
+		this.uniforms.uAtlas.value = glyphAtlas(face);
 	}
 	get size() {
 		return this.count;
@@ -883,6 +788,12 @@ export class BlockRoad implements Road {
 						: 0);
 		a[o + 8] = TONES[l.tone];
 		this.write(i, l);
+		if (state && l.state === "next") {
+			this.hotId = id;
+			this.uniforms.uNext.value.set(l.x, l.y, l.z, (l as Block).either ? 0 : 1);
+		} else if (id === this.hotId) {
+			this.uniforms.uNext.value.set(l.x, l.y, l.z, this.uniforms.uNext.value.w);
+		}
 		this.touch(i);
 	}
 	remove(id: number) {

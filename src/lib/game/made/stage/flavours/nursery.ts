@@ -388,9 +388,13 @@ const nursery: Flavour = {
 	frame(w, m, dt) {
 		const { stage: s, lamps, clock: c, calm, me, n, r } = w;
 		m.sun = 0;
-		m.fill = 0.035;
-		m.mist = 0.028;
-		m.sky = 0.05;
+		/*
+		 * the darkest place there is, and still a place: between two words the
+		 * hills of the bed and whoever is in it stand against the wall behind them
+		 */
+		m.fill = 0.24;
+		m.mist = 0.34;
+		m.sky = 0.42;
 		m.low = 0.0;
 		m.patch = 0.0;
 		m.bank = 0;
@@ -398,7 +402,7 @@ const nursery: Flavour = {
 		m.red = 0;
 		m.dark = 1;
 		m.lampK = 1;
-		m.body = 0.13;
+		m.body = 0.36;
 		since += dt;
 		if (w.woke && !awake) {
 			hand = calm ? 0.6 : 0.2;

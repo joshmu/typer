@@ -45,7 +45,10 @@ export function carry(r: THREE.WebGLRenderer, g: THREE.BufferGeometry) {
 }
 /** What three.js draws the shadow of anything with, unless told otherwise. */
 const PLAIN = new THREE.MeshDepthMaterial();
-const frame = () => new Promise<void>((f) => setTimeout(f, 12));
+let frame = () => new Promise<void>((f) => setTimeout(f, 12));
+export const paceBy = (next: () => Promise<void>) => {
+	frame = next;
+};
 /** Draw it all, one point wide. */
 export function dot(r: THREE.WebGLRenderer, draw: () => void) {
 	const size = new THREE.Vector4();

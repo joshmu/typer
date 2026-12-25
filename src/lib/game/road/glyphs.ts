@@ -1,12 +1,17 @@
 /** The letters as a picture that the graphics card can draw them from at any
  * size: how far each pixel is from the edge of the ink. */
 import * as THREE from "three";
-import { OUTLINES } from "./glyph-outlines";
-import { CHARS, contours } from "./letters";
+import { OUTLINES as CLEAR } from "./faces/clear";
+import { OUTLINES as GAME } from "./faces/game";
+import { CHARS, contours, type Outlines, type Point } from "./letters";
 
 // what made/ asks this file for
 export { blockWidth, UNIT } from "./letters";
 export { CHARS };
+
+/** "clear" is wide and open, and keeps i, l, r, n and m well apart. */
+export type Face = "game" | "clear";
+const FACES: Record<Face, Outlines> = { game: GAME, clear: CLEAR };
 
 /** Index of a character's cell in the atlas, -1 for a space or a character that
  * is not in it. */
@@ -23,21 +28,28 @@ export const ATLAS = {
 	reach: 130,
 } as const;
 
-let atlas: THREE.DataTexture | null = null;
+const atlases: Partial<Record<Face, THREE.DataTexture>> = {};
 
-/** The atlas, made on first use in about 40 ms and shared after that. */
-export function glyphAtlas(): THREE.DataTexture {
-	atlas ??= atlasTexture(atlasPixels());
-	return atlas;
+/** The atlas of a face, made on first use in about 40 ms and shared after
+ * that. */
+export function glyphAtlas(face: Face = "game"): THREE.DataTexture {
+	atlases[face] ??= atlasTexture(atlasPixels(face));
+	return atlases[face];
 }
 
-export function atlasPixels(): Uint8Array<ArrayBuffer> {
+export function atlasPixels(face: Face): Uint8Array<ArrayBuffer> {
 	const width = ATLAS.cols * ATLAS.cell;
 	const pixels = new Uint8Array(width * ATLAS.rows * ATLAS.cell);
 	[...CHARS].forEach((ch, index) => {
 		const column = index % ATLAS.cols;
 		const row = Math.floor(index / ATLAS.cols);
-		drawCell(pixels, (row * width + column) * ATLAS.cell, width, ch);
+		drawCell(
+			pixels,
+			(row * width + column) * ATLAS.cell,
+			width,
+			FACES[face],
+			ch,
+		);
 	});
 	return pixels;
 }
@@ -47,12 +59,13 @@ function drawCell(
 	pixels: Uint8Array,
 	start: number,
 	width: number,
+	outlines: Outlines,
 	ch: string,
 ) {
 	const { cell, span, low, reach } = ATLAS;
-	const { left, right } = OUTLINES[ch];
+	const { left, right } = outlines[ch];
 	const middle = (left + right) / 2;
-	const edges = edgesOf(ch);
+	const edges = edgesOf(contours(ch, 6, outlines));
 	const pixel = span / cell;
 	for (let j = 0; j < cell; j++) {
 		for (let i = 0; i < cell; i++) {
@@ -67,9 +80,9 @@ function drawCell(
 }
 
 /** Every edge of a letter as four numbers in a row: start x, start y, and the way to its end. */
-function edgesOf(ch: string): number[] {
+function edgesOf(contours: Point[][]): number[] {
 	const edges: number[] = [];
-	for (const contour of contours(ch)) {
+	for (const contour of contours) {
 		contour.forEach((from, i) => {
 			const to = contour[(i + 1) % contour.length];
 			edges.push(from[0], from[1], to[0] - from[0], to[1] - from[1]);

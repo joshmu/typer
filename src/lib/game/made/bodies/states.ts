@@ -156,12 +156,12 @@ const HANG = /* glsl */ `
 		float hi = max( t - 0.62, 0.0 ) / 0.38;
 		t = min( t, 0.62 ) + hi * ( reach - 0.62 );
 		float y = t * 0.85 + hi * smoothstep( 0.25, 1.0, c ) * 0.75;
-		float w = pow( max( 1.0 - gT, 0.0 ), 0.80 ) * ( 0.95 + 0.22 * sin( gT * 7.0 - uNow * 5.0 + gS * 20.0 ) ) * ( 1.0 - pow( 1.0 - min( gT / 0.26, 1.0 ), 2.0 ) );
+		float w = pow( max( 1.0 - gT, 0.0 ), 1.30 ) * ( 0.95 + 0.30 * sin( gT * 7.0 - uNow * 5.0 + gS * 20.0 ) ) * ( 1.0 - 0.75 * pow( 1.0 - min( gT / 0.14, 1.0 ), 2.0 ) );
 		w *= 1.0 - 0.94 * smoothstep( 0.15, 0.7, c ) * exp( -pow( ( gT - 0.62 ) / 0.12, 2.0 ) );
 		w *= 1.0 - step( 0.62, gT ) * smoothstep( 0.6, 1.0, c );
 		w += step( 0.63, gT ) * 0.35 * sin( 3.1416 * hi ) * smoothstep( 0.1, 0.4, c ) * ( 1.0 - smoothstep( 0.6, 1.0, c ) );
 		float L = gL * b * ( 0.85 + 0.3 * sin( ph * 2.1 ) );
-		transformed += flow * w * gL * 0.150 * b + vec3( y * y * 0.50 + 0.10 * y * sin( uNow * 6.0 + gS * 9.0 - gT * 6.0 ), y, 0.10 * y * sin( uNow * 7.0 + gS * 70.0 - gT * 5.0 ) ) * L;
+		transformed += flow * w * gL * 0.112 * b + vec3( y * y * 0.50 + 0.17 * y * sin( uNow * 6.0 + gS * 9.0 - gT * 7.0 ), y, 0.10 * y * sin( uNow * 7.0 + gS * 70.0 - gT * 5.0 ) ) * L;
 	}
 	else if ( gK > 5.5 && gK < 6.5 ) {
 		float w = min( uWear.z, 1.0 );
@@ -401,6 +401,13 @@ const STUFF = /* glsl */ `
 				vec3 w = q * 1.0;
 				float lick = n3( vec3( w.x * 2.2, w.y * 1.0 - uNow * 3.2, w.z * 2.2 ) ) * 0.65 + n3( vec3( w.x * 6.0, w.y * 2.4 - uNow * 6.0, w.z * 6.0 ) ) * 0.35;
 				float k = 0.87 - vGrow.y * 0.84 + 0.80 * ( lick - 0.5 ) - 0.10 * e - 0.55 * smoothstep( 0.20, 0.02, vGrow.y );
+				if ( vGrow.x > 4.5 && vGrow.x < 5.5 ) {
+					/* fire has no skin: it is torn from its tip down and at both sides, in streaks that run up, or it is a bulb */ /* measured round the tongue and along it, so that a tall one is torn as finely as a small one */ vec3 fw = vec3( vFlow.x * 1.5, vGrow.y * 4.2 - uNow * 1.9, vFlow.z * 1.5 ) + vGrow.w * 19.0;
+					float tear = n3( fw ) * 0.66 + n3( fw * vec3( 2.7, 2.1, 2.7 ) ) * 0.34;
+					float gone = 0.20 + 0.30 * vGrow.y + 0.62 * e + 0.22 * smoothstep( 0.20, 0.0, vGrow.y );
+					if ( tear < gone ) discard;
+					k = 0.10 + ( tear - gone ) * 1.75 - 0.06 * vGrow.y;
+				}
 				diffuseColor.rgb = vec3( 0.0 );
 				gGlow += k > 1.04 ? vec3( 3.0, 2.9, 2.5 ) : k > 0.66 ? vec3( 2.8, 2.45, 1.10 ) : k > 0.34 ? vec3( 2.5, 1.75, 0.30 ) : k > 0.12 ? vec3( 1.30, 0.72, 0.07 ) : vec3( 0.16, 0.07, 0.02 );
 			}

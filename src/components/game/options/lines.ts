@@ -7,7 +7,6 @@ import { CHOICES, type Options } from "@/lib/game-options";
  */
 export const WAITING: ReadonlySet<string> = new Set([
 	...["music", "keys", "world", "air", "hand", "night", "mono", "away"],
-	...["blocks", "face"],
 ]);
 
 export type PageId = keyof Options;

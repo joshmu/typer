@@ -321,7 +321,12 @@ export class Shots {
 		if (this.s.over) {
 			return;
 		}
-		s.safe = [Math.max(s.safe[0], -0.78), s.safe[1], s.safe[2], s.safe[3]];
+		s.safe = [
+			Math.max(s.safe[0], s.id === "arrive" ? -0.6 : -0.78),
+			s.safe[1],
+			s.safe[2],
+			s.safe[3],
+		];
 		if (
 			this.calm ||
 			this.s.now ||
