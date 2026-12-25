@@ -19,7 +19,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
 - **Going over.** Ride to the first lanes, and to where a letter would change over. Type it. The rules have him in the other lane, he has moved to the side in the world, and the next letter in the picture is of that lane.
 
   ```js
-  const page = await open("seed=7");
+  const page = await open("seed=7", { quiet: true });
   const rider = () => page.evaluate(() => window.__comeTrue.bodies().find(({ who }) => who === "rider").at);
   const before = await ride(({ view, wants, options }) => view.lane && wants.length > 1 && !options.length);
   note("letters that would do", before.wants);
@@ -48,7 +48,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
 - **Staying.** Ride through all the lanes of the first place without changing over. Nothing is lost by it but what lies on them.
 
   ```js
-  await open("seed=7");
+  await open("seed=7", { quiet: true });
   await ride(({ view }) => view.lane);
   const { view } = await ride(({ view }) => !view.lane);
   note("changes of lane", view.hops);

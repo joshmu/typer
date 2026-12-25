@@ -108,7 +108,7 @@ async function runStep({ name, code }, { url, folder }) {
 			await opened?.close();
 			opened = null;
 			hands = new Hands({ wpm: WPM, seed: 7 });
-			if (runs) {
+			if (runs || quiet) {
 				opened = await openGame({ url, query: "seed=7&choose", ...how });
 				if (quiet) await opened.page.getByTestId("game-quiet").click();
 				await waitForPhase(opened.page, "choosing");
@@ -117,7 +117,7 @@ async function runStep({ name, code }, { url, folder }) {
 				await baseExpect
 					.poll(async () => (await rowsOf(opened.page, "rideProgress")).length)
 					.toBe(1);
-				await makeRegular(opened.page, runs);
+				if (runs) await makeRegular(opened.page, runs);
 				await opened.page.goto(gameAt(url, query));
 				await waitForPhase(opened.page, doorOf(query));
 				await opened.page.waitForFunction(() => window.__comeTrue);
