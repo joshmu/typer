@@ -2,6 +2,12 @@ import type { Page } from "@playwright/test";
 import "../../src/lib/game/testing/contract";
 import { expect } from "./se-stub";
 
+declare global {
+	interface Window {
+		__paintAgain?: () => void;
+	}
+}
+
 /** Opening the game without a graphics card takes half a minute on a fast
  * machine, and a good deal more on a shared one. */
 export const PATIENCE = 150_000;
@@ -12,8 +18,8 @@ const SMALL = { width: 640, height: 400 };
 /**
  * The game does all it does and nothing is painted: for tests of the rules, the
  * page and what is kept. Without a graphics card, as on a CI machine, painting
- * is most of the time and says nothing about these. The tests that are about
- * the picture don't use this.
+ * is most of the time and says nothing about these. `__paintAgain` is for
+ * the moment that is looked at.
  */
 export function withoutPainting(page: Page) {
 	return page.addInitScript(() => {
@@ -24,9 +30,10 @@ export function withoutPainting(page: Page) {
 			"drawElementsInstanced",
 			"drawRangeElements",
 		] as const;
-		for (const name of paints) {
-			WebGL2RenderingContext.prototype[name] = () => {};
-		}
+		const gl = WebGL2RenderingContext.prototype;
+		const real = paints.map((name) => [name, gl[name]] as const);
+		for (const name of paints) gl[name] = () => {};
+		window.__paintAgain = () => Object.assign(gl, Object.fromEntries(real));
 	});
 }
 

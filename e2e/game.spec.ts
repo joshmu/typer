@@ -187,6 +187,8 @@ test.describe("a visit", () => {
 test("its settings are set by typing their names, and are kept", async ({
 	page,
 }) => {
+	test.setTimeout(PATIENCE);
+	await withoutPainting(page);
 	await page.goto("/settings");
 	await page.getByRole("link", { name: "Open the game's settings" }).click();
 	const menu = page.getByRole("dialog", { name: "settings" });

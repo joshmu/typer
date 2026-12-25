@@ -11,6 +11,7 @@ const MOST = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
  * even on a very busy machine, is not coming back: the system took it, or it
  * hangs. */
 const SILENT_MS = 25_000;
+const HEARD_MS = 1000;
 
 interface Order {
 	job: Job;
@@ -79,7 +80,10 @@ function give(worker: Worker, order: Order) {
 		makeHere(order);
 		handOut();
 	};
-	const silent = setTimeout(giveUp, SILENT_MS);
+	// a page that stood still itself hears an answer that is there already first
+	let silent = setTimeout(() => {
+		silent = setTimeout(giveUp, HEARD_MS);
+	}, SILENT_MS);
 	worker.onmessage = ({ data }: MessageEvent<Made | null>) => {
 		clearTimeout(silent);
 		if (!data) {

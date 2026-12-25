@@ -350,7 +350,10 @@ export class World {
 
 	/** The browser took the graphics memory and gave back an empty one. */
 	async restore() {
-		await this.warm();
+		if (!this.isPlain) return this.warm();
+		// only what is in the picture: all of it takes minutes without a card
+		this.draw();
+		await drawnBy(this.renderer, DRAWN_PLAINLY);
 	}
 
 	fit() {
@@ -472,7 +475,9 @@ export class World {
 		]);
 		for (const id of Object.keys(PLACES)) stage.country.add(id);
 		await early.rest(renderer, true);
-		await this.warm();
+		// Without a card all of it takes minutes, and there is no hurry: whatever is
+		// new stops the clock too.
+		if (!this.isPlain) await this.warm();
 	}
 
 	/** Draws everything there is once, in this light. */
