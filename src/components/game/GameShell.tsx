@@ -30,7 +30,6 @@ import LastPage from "./LastPage";
 import LoadingScreen, { Gone, Wait } from "./LoadingScreen";
 import { nextRideBegins } from "./last-line";
 import Notice from "./Notice";
-import PausePanel from "./PausePanel";
 import Question from "./Question";
 import Shelf from "./Shelf";
 import SoundOffer from "./SoundOffer";
@@ -39,6 +38,7 @@ import { WORLD_INK, WORLD_PLATE } from "./world-ink";
 /** Opened by few, and never first. They are fetched once the picture is here, so
  * that they open at once, and also when the connection has gone. */
 const BookPanel = lazy(() => import("./BookPanel"));
+const PausePanel = lazy(() => import("./PausePanel"));
 const OptionsMenu = lazy(() => import("./options/OptionsMenu"));
 
 const PACE_MS = 1000;
@@ -271,7 +271,7 @@ export default function GameShell() {
 			}
 			setPhase(opened.phase);
 			setMaking("ready");
-			for (const later of [BookPanel, OptionsMenu]) {
+			for (const later of [PausePanel, BookPanel, OptionsMenu]) {
 				later.preload().catch(() => {});
 			}
 		} catch (error) {
@@ -705,6 +705,7 @@ export default function GameShell() {
 				fallback={(_, again) => (
 					<Gone
 						onClose={() => {
+							setPaused(false);
 							closeOptions();
 							closeBook();
 							again();

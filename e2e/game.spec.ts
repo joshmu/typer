@@ -150,8 +150,10 @@ test.describe("a visit", () => {
 		expect(slipped.view.streak).toBe(0);
 		expect(slipped.view.ground).toBe(before.view.ground);
 
-		// Esc: everything stands still, and the next letter rides on
-		await page.keyboard.press("Escape");
+		// Esc: everything stands still, and the next letter rides on. Held down it
+		// is one key
+		for (let i = 0; i < 4; i++) await page.keyboard.down("Escape");
+		await page.keyboard.up("Escape");
 		const waits = page.getByRole("dialog", { name: "the ride waits" });
 		await eventually(waits).toBeVisible();
 		await eventually(waits.getByTestId("game-map")).toBeVisible();
