@@ -596,6 +596,13 @@ export const AGAIN = { on: true };
 export interface Known {
 	price: boolean;
 	side(id: SideId): boolean;
+	/**
+	 * It is high time for a way off the road: it goes before whatever else would
+	 * lie there.
+	 */
+	due?: boolean;
+	/** Only one thing can lie there. */
+	room?: 1;
 }
 const ALL: Known = { price: true, side: () => true };
 /** My own first find, until I have picked it up. */
@@ -610,12 +617,28 @@ export function first(run: Run): Goods[] {
 	return [g];
 }
 /**
+ * How often a way off the road lies beside a thing to be had, rather than
+ * alone.
+ */
+export const BESIDE = { n: 0.9 };
+/**
  * The next line has lanes beside it: what lies there. `end`: most of the stop
  * is behind me.
  */
 export function goods(run: Run, end: boolean, known = ALL): Goods[] {
 	if (end && run.plan.last) {
 		finish(run);
+	}
+	/*
+	 * halfway along a way off the road, its next step comes before anything else:
+	 * what is due waits a line
+	 */
+	if (run.side?.step) {
+		const s = aside(run, 1, known);
+		if (s) {
+			run.laid[s.id as string] = s;
+			return [s];
+		}
 	}
 	const again = run.missed;
 	run.missed = [];
@@ -633,14 +656,21 @@ export function goods(run: Run, end: boolean, known = ALL): Goods[] {
 			}
 		});
 	}
+	/* where there is room for one, the other waits for the next line */
+	if (known.room && g.length > 1) {
+		run.plan.due.unshift(g.splice(1));
+	}
 	for (const x of g) {
 		run.laid[x.id ?? x.text] = x;
 	}
 	if (AGAIN.on && !again.length) {
 		run.missed = g.filter((x) => x.kind === "find");
 	}
-	if (g.length < 2) {
-		const s = aside(run, g.length ? 0.2 : 1, known);
+	if (known.room ? !g.length || known.due : g.length < 2 || known.due) {
+		const s = aside(run, g.length ? BESIDE.n : 1, known);
+		if (s && g.length > (known.room ? 0 : 1)) {
+			run.missed = g.splice(known.room ? 0 : 1);
+		}
 		if (s) {
 			g.push(s);
 			run.laid[s.id as string] = s;
@@ -663,7 +693,7 @@ function aside(run: Run, often: number, known: Known): Goods | null {
 	run.side = null;
 	if (
 		here(run).boss === "end" ||
-		next(run.r) > often * (run.quiet > 0 ? 0.62 : 0.2)
+		(next(run.r) > often * (run.quiet > 0 ? 0.62 : 0.5) && !known.due)
 	) {
 		run.quiet++;
 		return null;

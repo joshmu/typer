@@ -237,14 +237,29 @@ export class Choose {
 	 * down and out: another tone of the same colours, or they would flare up
 	 * first, as letters do that were just typed.
 	 */
-	private told(i: number, k: number): Pick<Block, "state" | "tone"> {
+	private told(i: number, k: number): Pick<Block, "state" | "tone" | "either"> {
 		const n = this.names;
 		const c = n.cur;
+		/*
+		 * the same marks as on the road: any of several is white, the one to be
+		 * typed is orange, what is typed is grey; and a whole name is lit
+		 */
 		return i === c
-			? { state: k < n.typed ? "next" : "ahead", tone: "road" }
+			? {
+					state:
+						n.typed >= n.open[i]?.id.length
+							? "next"
+							: k < n.typed
+								? "done"
+								: k === n.typed
+									? "next"
+									: "ahead",
+					tone: "road",
+					either: false,
+				}
 			: c >= 0
-				? { state: "done", tone: "noun" }
-				: { state: k ? "ahead" : "next", tone: "road" };
+				? { state: "done", tone: "noun", either: false }
+				: { state: k ? "ahead" : "next", tone: "road", either: !k };
 	}
 	private readonly show = () => {
 		const { names: n } = this;

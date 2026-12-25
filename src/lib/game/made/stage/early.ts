@@ -9,6 +9,7 @@
  * second and more: use one of these if you can, and if you cannot, stand one in
  * here.
  */
+
 import * as THREE from "three";
 import { Shell } from "../bodies/fx";
 import { heavyMaterial, newSkin, sunkAt } from "../bodies/heavy";
@@ -20,6 +21,7 @@ import { Bits } from "./bits";
 import { BlockRoad } from "./blocks";
 import { Country } from "./country";
 import { dot, drawn, finish, link } from "./send";
+import { Trail } from "./trail";
 
 /** How far every letter leans to the reader. */
 export const LEAN = 1.0;
@@ -57,6 +59,21 @@ export class Early {
 		this.long = body(false);
 		const prop = single(new Model(null).slab(0.01, 0.01, 0.01, 0).build());
 		prop.castShadow = prop.receiveShadow = true;
+		{
+			/*
+			 * the pass that says where a body is before it is given a colour is the
+			 * shadow's shader, drawn into the picture: another one for the card. And
+			 * the stroke behind the rider
+			 */
+			const m = shadowOf(newSkin());
+			m.colorWrite = false;
+			m.polygonOffset = true;
+			const o = new THREE.SkinnedMesh(short.geometry, m);
+			o.bind(short.skeleton, new THREE.Matrix4());
+			o.frustumCulled = false;
+			short.add(o);
+			this.stand.add(new Trail().mesh);
+		}
 		this.stand.add(short, this.long, prop);
 		this.stand.position.y = -400;
 		this.scene.add(this.stand);

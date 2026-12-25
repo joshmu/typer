@@ -79,6 +79,8 @@ export type Order =
 	| { do: "hat" }; // I have it back
 /** What the core knows when it asks. */
 export interface Now {
+	/** How many things may lie beside me on one line. Left out: two. */
+	room?: 1;
 	run: number;
 	seed: number;
 	line: number;
@@ -125,7 +127,13 @@ export interface Layer {
 	beats?(path: Path | null, now: Now, dice: Seed): Beat[] | null;
 	chose?(text: string, beat: string, now: Now): Order[] | void;
 	/** The shape of the run. */
-	blocks?(now: { run: number; seed: number; wpm: number }): Block[] | null;
+	blocks?(now: {
+		run: number;
+		seed: number;
+		wpm: number;
+		/** Never more than one lane beside mine. */
+		fewer?: true;
+	}): Block[] | null;
 	/**
 	 * Whether there is a road between two stops of the map (`level:lane` in a
 	 * column, as in `Path.to`). Left out, every corner has one. There is always

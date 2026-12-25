@@ -22,6 +22,8 @@ export interface Build {
 	finds: Held[];
 	bend: Bend;
 	commas: number;
+	/** Letters the end stops for one that goes down by itself. */
+	stops: number;
 	/** I know what commas are: until then none are made. */
 	purse: boolean;
 	/** Where they went. */
@@ -88,6 +90,7 @@ export const newBuild = (): Build => ({
 	finds: [],
 	bend: { ...PLAIN },
 	commas: 0,
+	stops: PAUSE.n,
 	purse: true,
 	went: { price: 0, hat: 0, pause: 0 },
 	spare: 0,
@@ -470,7 +473,7 @@ export function lead(b: Build, n: number): Fx[] {
 	if (n < PAUSE.at && b.commas > 0) {
 		b.commas--;
 		b.went.pause++;
-		out.push({ do: "pause", n: PAUSE.n, by: "" });
+		out.push({ do: "pause", n: b.stops, by: "" });
 	}
 	if (!b.hat && b.commas >= b.price) {
 		b.commas -= b.price;

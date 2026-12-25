@@ -8,6 +8,7 @@
  */
 
 import type { Goods as Laid, Layer, Now, Order, Tune } from "../rules/layer";
+import { RHYTHM } from "../rules/pace";
 import type { Path } from "../rules/paths";
 import type { Event } from "../rules/ride";
 import { next, type Seed } from "../rules/rnd";
@@ -16,7 +17,7 @@ import type { Beat, Block } from "../rules/scenes";
 import { blocksFor, chapterOf, type Press, shapeOf } from "../rules/teach";
 import { UP_LIST, UPGRADES } from "../rules/upgrades";
 import * as B from "./build";
-import { FINDS } from "./finds";
+import { FIND_LIST, FINDS } from "./finds";
 import {
 	add,
 	type Glance,
@@ -54,23 +55,51 @@ export const STAND = { n: 999 };
 /**
  * The first runs have fewer finds, fewer choices and rules that are not true
  * yet, so what is fair there is measured run by run. Times all of the above;
- * from the sixth run on it is 1.
+ * the last is for the sixth run and all after it.
  */
-export const EARLY = [1, 1, 1, 1, 1];
+export const EARLY: [slow: number, usual: number, quick: number][] = [
+	[1.17, 1.058, 1.04],
+	[1.14, 1.09, 1.08],
+	[1.085, 1.055, 1.07],
+	[1.085, 1.045, 1.04],
+	[1.075, 1.035, 1.04],
+	[0.997, 0.998, 0.997],
+];
 /**
  * And for hands that are slow or quick, where that is not even already: at 40,
  * 70 and 110 words a minute.
  */
-export const EVEN = [0.97, 1.022, 1.042];
-export const evenly = (wpm: number) =>
+export const EVEN: [slow: number, usual: number, quick: number] = [
+	0.975, 1.02, 1.039,
+];
+export const evenly = (wpm: number, [slow, usual, quick] = EVEN) =>
 	wpm < 70
-		? EVEN[1] + (EVEN[0] - EVEN[1]) * Math.min(1, (70 - wpm) / 30)
-		: EVEN[1] + (EVEN[2] - EVEN[1]) * Math.min(1, (wpm - 70) / 40);
+		? usual + (slow - usual) * Math.min(1, (70 - wpm) / 30)
+		: usual + (quick - usual) * Math.min(1, (wpm - 70) / 40);
+/**
+ * The end's speed at its furthest from run four on. More lanes and more ways
+ * off the road help whoever reads them well more than anybody else, and this
+ * takes that back: it only matters to somebody far ahead.
+ */
+export const FAR: [slow: number, usual: number, quick: number] = [
+	1.2, 1.3, 1.32,
+];
+/**
+ * Letters the end stops for a comma that goes down by itself, from the run on
+ * in which lanes are many: what helps whoever is in trouble, and hardly those
+ * who never are. In the first three runs it is `PAUSE.n`.
+ */
+export const STOPS: [slow: number, usual: number, quick: number] = [3, 8, 10];
 /**
  * Letters between one thing to be had and the next, by run: time to see what
  * the last one does.
  */
-export const REST = [0, 80];
+export const REST = [0, 40];
+/**
+ * Seconds between one way off the road and the next: not before the first, and
+ * from the second on the next line that can have one does.
+ */
+export const OFF = [150, 200];
 /**
  * What a find did, or a deed of mine: for the picture, in the order it
  * happened.
@@ -113,6 +142,8 @@ export class Rogue implements Layer {
 	private cold = true;
 	private over = 0;
 	private strides = 0;
+	/** When there was last a way off the road, in seconds. */
+	private aside = 0;
 	/** The letter at which something last lay beside me. */
 	private lately = -999;
 	private favours = 0;
@@ -129,7 +160,7 @@ export class Rogue implements Layer {
 	private wpm = 70;
 	/** The last clause I rode myself. */
 	private rode = "";
-	private begin(seed: number, run: number, wpm = 70) {
+	private begin(seed: number, run: number, wpm = 70, fewer = false) {
 		if (this.run) {
 			return;
 		}
@@ -139,6 +170,12 @@ export class Rogue implements Layer {
 		const acts = shapeOf(run, wpm).acts;
 		this.run = R.start({
 			...s,
+			...(fewer
+				? {
+						/* a find that draws a third lane has nothing to do */
+						open: (s.open ?? FIND_LIST).filter((x) => !FINDS[x].bend?.third),
+					}
+				: {}),
 			seed,
 			acts,
 			...(run < 3 ? { bare: true as const } : {}),
@@ -155,6 +192,9 @@ export class Rogue implements Layer {
 			},
 		});
 		this.run.build.purse = false;
+		if (run >= RHYTHM.into) {
+			this.run.build.stops = evenly(wpm, STOPS);
+		}
 	}
 	private report(t: Told) {
 		this.tell.push(t);
@@ -173,12 +213,17 @@ export class Rogue implements Layer {
 	shown(): Shown {
 		return look(this.glance);
 	}
-	blocks(now: { run: number; seed: number; wpm: number }): Block[] {
-		this.begin(now.seed, now.run, now.wpm);
+	blocks(now: {
+		run: number;
+		seed: number;
+		wpm: number;
+		fewer?: true;
+	}): Block[] {
+		this.begin(now.seed, now.run, now.wpm, now.fewer);
 		const P = this.setup.press ?? PRESS;
 		const k =
-			rulesOf(this.run.tier).press *
-			(EARLY[now.run - 1] ?? 1) *
+			evenly(now.wpm, rulesOf(this.run.tier).press) *
+			evenly(now.wpm, EARLY[Math.min(now.run, EARLY.length) - 1]) *
 			evenly(now.wpm);
 		return blocksFor(
 			now.run,
@@ -194,11 +239,13 @@ export class Rogue implements Layer {
 		const wants = R.asks(this.run);
 		return {
 			pace: this.run.plan.heat * B.haste(b),
-			leash: LEASH as [number, number],
+			leash: (now.run >= RHYTHM.into
+				? [LEASH[0], evenly(this.wpm, FAR)]
+				: LEASH) as [number, number],
 			stand: STAND.n,
 			cap: Math.min(d.cap, tiers.cap),
 			...(tiers.hurts !== 1 ? { hurts: tiers.hurts } : {}),
-			lanes: now.run > 2,
+			lanes: now.run > 1,
 			...(wants.length ? { wants } : {}),
 			...(d.slip + tiers.slip ? { slip: d.slip + tiers.slip } : {}),
 			...(d.freeHop ? { hop: 0 } : {}),
@@ -304,7 +351,11 @@ export class Rogue implements Layer {
 		 * a bench has two questions, and slow hands get the first: the other would
 		 * be another quarter of a minute sitting down
 		 */
-		return asked.slice(0, this.wpm < 58 ? 1 : 2).map((a) => ({
+		const more = this.wpm >= 58 && (now.may?.("rest:more") ?? true);
+		if (asked.length > 1 && more) {
+			now.meet?.("rest:more");
+		}
+		return asked.slice(0, more ? 2 : 1).map((a) => ({
 			set: "shop.buy" as const,
 			line: a.line,
 			on: [],
@@ -352,11 +403,21 @@ export class Rogue implements Layer {
 		meet("find");
 		const run = this.run;
 		const boss = R.here(run).kind === "boss";
+		const since = (now.time ?? this.clock()) - this.aside;
+		const were = run.sides.length;
 		const all = R.goods(
 			run,
 			run.plan.lines >= (boss ? 3 : 2) || now.scene === "fork",
-			{ price: may("price"), side: (x) => may(`side:${x}`) },
+			{
+				price: may("price"),
+				...(now.room ? { room: now.room } : {}),
+				side: (x) => may(`side:${x}`) && since >= OFF[0],
+				...(since >= OFF[1] && now.run >= RHYTHM.into ? { due: true } : {}),
+			},
 		);
+		if (run.sides.length > were) {
+			this.aside = now.time ?? this.clock();
+		}
 		if (all.some((g) => g.kind === "commas") && !run.build.purse) {
 			if (may("comma")) {
 				meet("comma");

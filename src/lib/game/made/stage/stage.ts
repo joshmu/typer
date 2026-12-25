@@ -5159,6 +5159,9 @@ export class Stage {
 		}
 		for (let i = Math.max(0, this.pos - 2); i < p; i++) {
 			const l = path[i];
+			if (l.state === "missed") {
+				this.road.set(l.id, { still: false });
+			}
 			if (l.state === "ahead" || l.state === "next" || l.state === "missed") {
 				this.show(l, l.piece.missed.includes(l.i) ? "missed" : "done");
 			}

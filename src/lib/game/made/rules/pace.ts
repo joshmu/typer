@@ -19,11 +19,39 @@ export const RHYTHM = {
 	 */
 	row: 3,
 	/**
+	 * How often lanes open in the line in which I go past a giant, once I have,
+	 * from the run in `into` on. For slow hands, always.
+	 */
+	after: 0.8,
+	/** How often there is a third lane with nothing to be had on it. */
+	third: 0.3,
+	/**
+	 * How often a lane leads into another place, once one has: until then it is
+	 * the next that can.
+	 */
+	door: 0.04,
+	/**
+	 * How often the end reaches along one of them, or one has given way, from the
+	 * run in `into` on: there are more lanes there, so less often on each.
+	 */
+	arm: 0.18,
+	hole: 0.16,
+	/** Seconds of single road that end a row, from the run in `into` on. */
+	apart: 5,
+	/**
 	 * How often a stretch of lanes has all of them, rather than one fewer. Slow
 	 * hands and run one always have two.
 	 */
 	long: 0.45,
-	/** The first run in which lanes may run into a fork. */
+	/**
+	 * The same from the run below on. Slow hands always have all of them there: a
+	 * clause is twice as long for them.
+	 */
+	longer: 0.4,
+	/**
+	 * The first run in which lanes may run into a fork, follow a giant once he is
+	 * behind me, and open a road in a place I am in already.
+	 */
 	into: 4,
 	/** From this size on, a thing is a giant. Below 0 is smaller than I am. */
 	giant: 1,

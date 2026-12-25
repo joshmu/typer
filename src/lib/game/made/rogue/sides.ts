@@ -43,24 +43,20 @@ export const CUTS: Record<Family, string> = {
 };
 export const SIDES: Record<SideId, Side> = {
 	red: {
-		steps: [
-			"after a red thread",
-			"down a red stair",
-			"into a room full of teeth",
-		],
+		steps: ["after a red thread", "into a room full of teeth"],
 		sees: "a red light under the road",
 		is: "dangerous",
-		costs: 7,
+		costs: 6,
 		often: 3,
 		when: () => true,
-		what: "every step brings the end seven letters closer; at the bottom lies something that changes everything",
+		what: "both steps bring the end six letters closer; at the bottom lies something that changes everything",
 	},
 	cold: {
 		steps: ["after a cold thread", "down a cold stair"],
 		sees: "a stair with no light on it",
 		is: "useless",
 		costs: 0,
-		often: 1,
+		often: 0.6,
 		when: () => true,
 		what: "a dead end. One comma, and what I did not pick up meanwhile",
 	},
@@ -77,10 +73,10 @@ export const SIDES: Record<SideId, Side> = {
 		steps: ["back for LEFT"],
 		sees: "the thing I left behind",
 		is: "a way back",
-		costs: 9,
+		costs: 5,
 		often: 2,
 		when: (_, a) => a.left.length > 0,
-		what: "the road loops back to something I left lying. The end is nine letters closer when I am out of it",
+		what: "the road loops back to something I left lying. The end is five letters closer when I am out of it",
 	},
 	dark: {
 		steps: ["into a door in the dark"],

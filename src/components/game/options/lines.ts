@@ -8,7 +8,6 @@ import { CHOICES, type Options } from "@/lib/game-options";
 export const WAITING: ReadonlySet<string> = new Set([
 	...["music", "keys", "world", "air", "hand", "night", "mono", "away"],
 	...["blocks", "face"],
-	"pressure",
 ]);
 
 export type PageId = keyof Options;
@@ -195,14 +194,14 @@ export const PAGES: { id: PageId; lines: Line[] }[] = [
 		lines: [
 			{
 				name: "the end",
-				says: "how fast it comes. This changes who wins, and the last page says so",
+				says: "how fast it comes, from the next ride. The last page says so",
 				kind: "choice",
 				key: "pressure",
 				called: CHOICES.pressure,
 			},
 			{
 				name: "lanes",
-				says: "fewer is never more than one beside mine",
+				says: "fewer is never more than one beside mine, from the next ride",
 				kind: "choice",
 				key: "lanes",
 				called: CHOICES.lanes,

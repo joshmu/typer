@@ -15,7 +15,15 @@ const PLANS = [
 	{ seed: 11, hero: "juno", runs: 2, tier: 0 },
 	{ seed: 12, hero: "machine", runs: 5, tier: 1, hands: { slow: 5 } },
 	{ seed: 13, hero: "ink", runs: 9, tier: 2, hands: { slips: 0.002 } },
-	{ seed: 14, hero: "ione", runs: 9, tier: 3, wpm: 90, hands: { slow: 3 } },
+	{
+		seed: 14,
+		hero: "ione",
+		runs: 9,
+		tier: 3,
+		wpm: 90,
+		pressure: "gentle",
+		hands: { slow: 3 },
+	},
 	{ seed: 15, hero: "crow", runs: 9, tier: 0, wpm: 70, hands: { slips: 0 } },
 	{
 		seed: 16,
@@ -26,7 +34,7 @@ const PLANS = [
 		hands: { slips: 0 },
 	},
 	{ seed: 17, hero: "puppet", runs: 4, tier: 0, quiet: true },
-	{ seed: 18, hero: "fox", runs: 3, voice: 2, liar: true },
+	{ seed: 18, hero: "fox", runs: 3, voice: 2, liar: true, lanes: "fewer" },
 	{ seed: 19, hero: "deep", runs: 1, mode: "daily", date: "2026-03-01" },
 ];
 /** Enough for the longest to get away. */

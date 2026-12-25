@@ -45,6 +45,7 @@ export class Trail {
 				transparent: true,
 				depthWrite: false,
 				side: THREE.DoubleSide,
+				forceSinglePass: true,
 				fog: false,
 			}),
 		);

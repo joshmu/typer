@@ -52,6 +52,8 @@ export const LANE = {
 	hop: -0.7,
 	arm: -5,
 	hole: -2.5,
+	/** The end has to look for the door. */
+	door: 4,
 };
 
 /**
@@ -167,6 +169,8 @@ export interface Ask {
 	hurts?: number;
 	helps?: number;
 	door?: PlaceId;
+	/** What going through it is worth. */
+	doorway?: number;
 	arm?: boolean;
 	hole?: boolean;
 	/** Somebody like this, please. */
@@ -320,12 +324,17 @@ export function makeLanes(a: Ask, r: Seed): LanesX {
 					["left", "mid", "below"],
 					["above", "mid", "right"],
 				] as Lane["side"][][])
-			: ([
-					["mid", "right"],
-					["left", "mid"],
-					["above", "mid"],
-					["mid", "below"],
-				] as Lane["side"][][]),
+			: a.mirror
+				? /* the last one is the reflection, and it is never mine */ ([
+						["mid", "right"],
+						["mid", "below"],
+					] as Lane["side"][][])
+				: ([
+						["mid", "right"],
+						["left", "mid"],
+						["above", "mid"],
+						["mid", "below"],
+					] as Lane["side"][][]),
 	);
 	const mine = sides.indexOf("mid");
 	const lanes: LaneX[] = sides.map((side) => ({ side, cells: [] }));
@@ -436,9 +445,12 @@ export function makeLanes(a: Ask, r: Seed): LanesX {
 				);
 			});
 			if (out >= 0 && a.door) {
-				row[out] = special("door", `${DOORS[a.place]} ${a.door}`, 0, {
-					place: a.door,
-				});
+				row[out] = special(
+					"door",
+					`${DOORS[a.place]} ${a.door}`,
+					a.doorway ?? 0,
+					{ place: a.door },
+				);
 			}
 			if (gone >= 0) {
 				row[gone] = special("hole", pick(r, HOLES), LANE.hole);

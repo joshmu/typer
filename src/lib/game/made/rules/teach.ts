@@ -55,6 +55,7 @@ export const IDEAS: Record<string, Idea> = {
 	price: of(3, "find", "comma"),
 	"stop:rest": of(3, "comma"),
 	"stop:hunt": of(3),
+	"rest:more": of(4, "stop:rest"),
 	"stop:gift": of(4, "find"),
 	"stop:trade": of(4, "find"),
 	"stop:elder": of(5, "price"),
@@ -109,7 +110,7 @@ for (const u of UP_LIST) {
 export const ideasBefore = (run: number): string[] =>
 	Object.keys(IDEAS).filter((k) => IDEAS[k].run < run);
 /** Seconds of typing between one new idea and the next, by run. */
-export const GAP = [45, 42, 38, 34, 30, 20];
+export const GAP = [45, 42, 38, 37, 37, 20];
 export const gap = (run: number): number => GAP[Math.min(run, GAP.length) - 1];
 
 /**
@@ -127,22 +128,26 @@ export interface Shape {
 }
 export function shapeOf(run: number, wpm = 70): Shape {
 	if (run === 1) {
-		return { acts: [1, 1, 1], path: 52, road: [34, 18, 10] };
+		return {
+			acts: [1, 1, 1],
+			path: wpm < 58 ? 24 : 52,
+			road: wpm < 58 ? [20, 4, 0] : [34, 18, 10],
+		};
 	}
 	const plain = [0, 0, 0];
 	if (run === 2) {
-		return { acts: [2, 2, 2], path: wpm < 58 ? 24 : 38, road: plain };
+		return { acts: [2, 2, 2], path: wpm < 58 ? 14 : 38, road: plain };
 	}
 	if (run < 6) {
 		return {
-			acts: wpm < 58 ? [2, 2, 2] : [2, 3, 2],
-			path: wpm < 58 ? 16 : 28,
+			acts: wpm >= 58 ? [2, 3, 2] : run < 4 ? [2, 2, 2] : [2, 2, 1],
+			path: wpm < 58 ? 6 : wpm < 85 ? 28 : 34,
 			road: plain,
 		};
 	}
 	return {
 		acts: wpm < 58 ? [2, 2, 2] : wpm < 85 ? [2, 3, 2] : [2, 3, 3],
-		path: wpm < 58 ? 20 : 36,
+		path: wpm < 58 ? 8 : 36,
 		road: plain,
 	};
 }

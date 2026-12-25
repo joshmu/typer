@@ -214,6 +214,13 @@ export interface Setup {
 	saved?: Saved;
 	/** Typing speed. Left out, page one listens for it. */
 	wpm?: number;
+	/** How fast the end comes, from the settings. Left out: even. */
+	pressure?: Pressure;
+	/**
+	 * `fewer`: never more than one lane beside mine. Both are part of the ride:
+	 * they hold from its first letter to its last, and a replay has them too.
+	 */
+	lanes?: "all" | "fewer";
 	mode?: Mode;
 	/** No end behind. */
 	quiet?: boolean;
@@ -231,6 +238,22 @@ export interface Setup {
 	keep?: Thing;
 	first?: PlaceId;
 }
+export type Pressure = "gentle" | "even" | "fierce";
+/**
+ * Steps up or down. What each does to the share of runs won is in
+ * `../numbers.md`.
+ */
+export const PRESSURE: Record<Pressure, number> = {
+	gentle: -1,
+	even: 0,
+	fierce: 1,
+};
+/**
+ * Times the end's speed: the same step is worth more to slow hands, who have
+ * fewer finds to answer it with, so it is smaller for them.
+ */
+export const pressed = (p: Pressure, wpm: number): number =>
+	1 + PRESSURE[p] * (0.035 + 0.03 * Math.min(1, Math.max(0, (wpm - 40) / 30)));
 export const newSaved = (): Saved => ({
 	runs: 0,
 	finished: 0,
@@ -379,6 +402,8 @@ interface Plan {
 	 * if there is one.
 	 */
 	turnOf: boolean;
+	/** Ways into another place that have been there in this run. */
+	away: number;
 	/**
 	 * The letter from which the next giant is due, clauses of lanes since the
 	 * road was one, and whether something waits for the next lanes there are.
@@ -657,6 +682,7 @@ export class Ride {
 				greatAt: 0,
 				row: 0,
 				owes: false,
+				away: 0,
 			},
 			lines: [],
 			cur: 0,
@@ -816,6 +842,7 @@ export class Ride {
 			ups: s.g.ups,
 			letters: s.g.ground,
 			time: s.time,
+			...(s.setup.lanes === "fewer" ? { room: 1 as const } : {}),
 			may: this.may,
 			meet: this.meet,
 		};
@@ -827,6 +854,20 @@ export class Ride {
 	private may = (id: string): boolean => {
 		const p = this.s.plan;
 		const i = IDEAS[id];
+		/*
+		 * from run four on every run has a way into another place, so the first
+		 * door goes before anything else that is new
+		 */
+		if (
+			i &&
+			id !== "cell:door" &&
+			this.s.run >= RHYTHM.into &&
+			!p.ideas.includes("cell:door") &&
+			!p.ideas.includes(id) &&
+			(this.blocks()[p.block]?.chapter ?? 0) > 1
+		) {
+			return false;
+		}
 		return (
 			!i ||
 			p.ideas.includes(id) ||
@@ -2311,6 +2352,7 @@ export class Ride {
 				run: this.s.run,
 				seed: this.s.setup.seed,
 				wpm: Math.round(this.s.cps * 12),
+				...(this.s.setup.lanes === "fewer" ? { fewer: true as const } : {}),
 			}) ?? null);
 		if (own) {
 			return own;
@@ -2473,6 +2515,7 @@ export class Ride {
 				: (t.from("opener", V.OPENERS, {}, 99) as string);
 		// how long the whole stretch may be: mostly short, now and then room for a
 		// joke
+		const late = s.run >= RHYTHM.into;
 		const room = [14, 17, 20, 25, 30, LONGEST - 22][int(w, mirrored ? 4 : 6)];
 		let result = "";
 		if (prev) {
@@ -2547,6 +2590,10 @@ export class Ride {
 			const v = find(c, k);
 			return !!v && v.who === "thing" && giant(v);
 		};
+		/*
+		 * from run four on there is more to cross to: once the blow has landed, and
+		 * where a road goes on in the same place
+		 */
 		let pace: Pace =
 			kind === "path"
 				? "fork"
@@ -2556,11 +2603,20 @@ export class Ride {
 							!beat.line &&
 							on.some((k) => huge(k) && ahead(c).some((v) => v.noun === k))
 						? "giant"
-						: prev?.pace === "giant" || met.some((m) => huge(m.noun))
-							? "passing"
-							: prev?.gap.kind === "path"
-								? "open"
-								: "lanes";
+						: prev?.pace === "giant"
+							? late &&
+								met.length &&
+								(s.slow ||
+									next(w) < RHYTHM.after ||
+									(!p.away && bl.chapter > 1))
+								? "lanes"
+								: "passing"
+							: met.some((m) => huge(m.noun)) &&
+									!(late && prev?.pace === "passing")
+								? "passing"
+								: prev?.gap.kind === "path" && !(late && prev.place === s.where)
+									? "open"
+									: "lanes";
 		const soon =
 			!p.queue.length &&
 			s.g.ground + RHYTHM.before * s.cps - CLAUSE > p.greatAt &&
@@ -2575,12 +2631,37 @@ export class Ride {
 			s.run >= RHYTHM.into &&
 			!met.some((m) => huge(m.noun)) &&
 			prev?.gap.kind === "word";
+		/*
+		 * the first thing there is to find does not wait for a line that happens to
+		 * have room
+		 */
+		if (
+			this.over?.goods &&
+			s.run > 1 &&
+			!p.ideas.includes("find") &&
+			this.may("find")
+		) {
+			p.owes = true;
+		}
+		/*
+		 * two stretches of lanes with enough plain road between them are not one
+		 * row, but never three
+		 */
+		if (
+			late &&
+			prev?.lanes &&
+			!s.lines[n - 2]?.lanes &&
+			prev.setup.length + 6 + link.length + result.length >=
+				RHYTHM.apart * s.cps
+		) {
+			p.row = 0;
+		}
 		const lanes =
 			prev && !beat.line && ((pace === "lanes" && !(soon && !p.owes)) || into)
 				? this.beside(beat, kind, prev, bl, c, w)
 				: null;
 		if (pace === "lanes" && !lanes) {
-			pace = "breath";
+			pace = prev?.pace === "giant" ? "passing" : "breath";
 		}
 		p.row = lanes ? p.row + lanes.cols : 0;
 		if (lanes) {
@@ -2778,13 +2859,17 @@ export class Ride {
 		const first = !p.ideas.includes("lane");
 		this.meet("lane");
 		const m = this.shape();
+		const late = s.run >= RHYTHM.into;
 		const cols =
-			s.run === 1 || s.slow || kind === "path" || next(w) > RHYTHM.long
+			s.run === 1 ||
+			(s.slow && !late) ||
+			kind === "path" ||
+			next(w) > (!late ? RHYTHM.long : s.slow ? 1 : RHYTHM.longer)
 				? 2
 				: Math.max(2, RHYTHM.row - p.row);
 		const t = this.tune();
 		const law = s.law === s.where ? QUIRKS[s.where] : null;
-		const n = first
+		let n = first
 			? 2
 			: !t.third && !law?.open && (s.run === 1 || next(w) < 0.25)
 				? 2
@@ -2830,7 +2915,10 @@ export class Ride {
 			kind === "word" &&
 			!p.path?.id.startsWith("turn") &&
 			!p.scene.startsWith("boss") &&
-			could("cell:door", 0.22)
+			could(
+				"cell:door",
+				!late ? 0.22 : p.away ? RHYTHM.door : bl.chapter > 1 ? 1 : 0.4,
+			)
 				? pick(
 						w,
 						(
@@ -2840,9 +2928,18 @@ export class Ride {
 								[-1, 0],
 								[0, 1],
 							] as [Node["level"], 0 | 1][]
-						).map(([level, lane]) =>
-							placeAt(m, bl.chapter, { col: p.node.col, level, lane }),
-						),
+						)
+							.map(([level, lane]) =>
+								placeAt(m, bl.chapter, { col: p.node.col, level, lane }),
+							)
+							.filter(
+								(x, _, xs) =>
+									!late ||
+									(x !== s.where && p.ideas.includes(`place:${x}`)) ||
+									!xs.some(
+										(y) => y !== s.where && p.ideas.includes(`place:${y}`),
+									),
+							),
 					)
 				: undefined;
 		const leads =
@@ -2851,13 +2948,28 @@ export class Ride {
 				: undefined;
 		if (leads) {
 			this.meet("cell:door");
+			if (late) {
+				p.away++;
+				/* a layer lays what is left out once more */
+				gifts.splice(s.setup.lanes === "fewer" ? 0 : 1);
+			}
+		}
+		/*
+		 * two lanes as a rule. A third only for something to be had there, where
+		 * the place itself is wide, and now and then
+		 */
+		if (late && !t.third && !law?.open) {
+			n = gifts.length + (leads ? 1 : 0) > 1 || next(w) < RHYTHM.third ? 3 : 2;
+		}
+		if (s.setup.lanes === "fewer") {
+			n = 2;
 		}
 		const was = p.ideas.length;
-		const arm = !s.setup.quiet && could("cell:arm", 0.28);
+		const arm = !s.setup.quiet && could("cell:arm", late ? RHYTHM.arm : 0.28);
 		if (arm) {
 			this.meet("cell:arm");
 		}
-		const hole = could("cell:hole", 0.25);
+		const hole = could("cell:hole", late ? RHYTHM.hole : 0.25);
 		if (hole) {
 			this.meet("cell:hole");
 		}
@@ -2883,7 +2995,9 @@ export class Ride {
 				cast,
 				said: said && said.who === "thing" ? said : null,
 				...(gifts.length ? { gifts } : {}),
-				...(leads ? { door: leads } : {}),
+				...(leads
+					? { door: leads, ...(late ? { doorway: LANE.door } : {}) }
+					: {}),
 				...(t.wants?.length
 					? {
 							wants: t.wants.map((x) =>
@@ -3502,6 +3616,9 @@ export class Ride {
 		for (const x of all) {
 			if (x.off) {
 				this.meet(`off:${x.off}`);
+				if (x.place !== s.where) {
+					p.away++;
+				}
 			}
 		}
 		all.forEach((x, k) => {
@@ -3659,7 +3776,9 @@ export class Ride {
 			} else if (nb.kind === "boss") {
 				const b = BOSSES.find((x) => x.id === nb.boss) as (typeof BOSSES)[0];
 				p.scene = `boss: ${b.id}`;
-				p.queue = b.beats
+				p.queue = (
+					s.slow && s.run >= RHYTHM.into && b.short ? b.short : b.beats
+				)
 					.filter((x) => !(x.long && s.slow))
 					.map((x) => ({ ...x }));
 				p.node = { ...p.node, level: 0, lane: 0 };
@@ -3765,6 +3884,7 @@ export class Ride {
 			heat:
 				road *
 				this.line().heat *
+				pressed(s.setup.pressure ?? "even", s.cps * 12) *
 				(near + (far - near) * Math.min(1, Math.max(0, lead(g) / g.cap))),
 			...(this.line().rest ? { rest: true } : {}),
 		});

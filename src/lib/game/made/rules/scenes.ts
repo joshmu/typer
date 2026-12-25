@@ -364,6 +364,8 @@ export const TURN: Beat[] = [
 ];
 
 export interface Boss {
+	/** For slow hands, once they know him: one neighbour, not two. */
+	short?: Beat[];
 	id: "hill" | "editor" | "end";
 	title: string;
 	test: string;
@@ -396,6 +398,11 @@ export const BOSSES: Boss[] = [
 			{ set: "editor.next", brings: ["M"], on: ["M"] },
 			{ meet: ["N", "editor"], set: "next", on: ["M"] },
 			{ meet: ["M"], set: "end", on: ["end"] },
+		],
+		short: [
+			{ set: "editor.one", brings: ["editor"], on: ["editor"], undone: true },
+			{ set: "editor.by", brings: ["N"], before: "editor", on: ["N"] },
+			{ meet: ["N", "editor"], set: "end", on: ["end"] },
 		],
 	},
 	{

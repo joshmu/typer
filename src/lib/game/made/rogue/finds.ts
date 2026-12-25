@@ -73,8 +73,8 @@ f(
 	"long word",
 	"seal",
 	"a wax seal",
-	"a long word is worth a comma",
-	{ rules: [on("long", comma())] },
+	"every other long word is worth a comma",
+	{ rules: [nth("long", 2, comma())] },
 );
 f(
 	"long",
@@ -138,9 +138,9 @@ f(
 	"an endless scroll",
 	"every long word carries me on",
 	{
-		curse: "the road uses longer words, and a mistake costs two letters more",
-		rules: [on("long", push(4))],
-		bend: { wordy: true, slip: 2 },
+		curse: "the road uses longer words, and a mistake costs one letter more",
+		rules: [on("long", push(5))],
+		bend: { wordy: true, slip: 1 },
 	},
 );
 f(
@@ -170,7 +170,7 @@ f(
 	"watch",
 	"a stopped watch",
 	"three even words, and the end misses a step",
-	{ rules: [on("beat", hold(1.3))] },
+	{ rules: [on("beat", hold(0.8))] },
 );
 f(
 	"beat",
@@ -232,8 +232,8 @@ f(
 	"even road",
 	"drum",
 	"a war drum",
-	"every other beat plays the next word for me",
-	{ rules: [nth("beat", 2, { do: "write", n: 1 })] },
+	"every third beat plays the next word for me",
+	{ rules: [nth("beat", 3, { do: "write", n: 1 })] },
 );
 f(
 	"beat",
@@ -242,7 +242,7 @@ f(
 	"clock",
 	"a water clock",
 	"while my hands are even, the end can only walk",
-	{ bend: { calm: 0.94 } },
+	{ bend: { calm: 0.96 } },
 );
 f(
 	"beat",
@@ -262,7 +262,7 @@ f(
 	"two even words are a beat, and a beat rings in its ears",
 	{
 		curse: "a mistake rings as well: one letter more",
-		rules: [on("beat", hold(0.8))],
+		rules: [on("beat", hold(0.5))],
 		bend: { beat: 2, slip: 1 },
 	},
 );
@@ -273,7 +273,7 @@ f(
 	"tide",
 	"a tide table",
 	"every beat, the water falls and i am carried out",
-	{ home: "harbour", rules: [on("beat", push(1.2))] },
+	{ home: "harbour", rules: [on("beat", push(0.8))] },
 );
 f(
 	"beat",
@@ -285,7 +285,7 @@ f(
 	{
 		home: "circus",
 		rules: [
-			{ on: "beat", when: "near", fx: [hold(6.5)] },
+			{ on: "beat", when: "near", fx: [hold(4.5)] },
 			nth("beat", 4, comma()),
 		],
 	},
@@ -366,8 +366,8 @@ f(
 	"fire",
 	"fireflies",
 	"a jar of fireflies",
-	"every fire shows me a dropped comma",
-	{ rules: [on("fire", comma())] },
+	"every other fire shows me a dropped comma",
+	{ rules: [nth("fire", 2, comma())] },
 );
 f(
 	"weather",
@@ -469,8 +469,8 @@ f(
 	"kind",
 	"crest",
 	"a family crest",
-	"nobody joins me empty handed",
-	{ rules: [on("friend", comma())] },
+	"every other friend brings me a comma",
+	{ rules: [nth("friend", 2, comma())] },
 );
 f(
 	"herd",
@@ -575,7 +575,7 @@ f(
 	"hook",
 	"a chain hook",
 	"i pull the lane i leave from under the end",
-	{ rules: [on("hop", hold(6))] },
+	{ rules: [on("hop", hold(9))] },
 );
 f(
 	"lanes",
@@ -620,7 +620,7 @@ f(
 	"boots",
 	"heavy boots",
 	"i land, and the end loses its footing",
-	{ rules: [on("leap", hold(4.5))] },
+	{ rules: [on("leap", hold(6.5))] },
 );
 f(
 	"lanes",
@@ -658,7 +658,7 @@ f(
 	"a change of lane carries me on",
 	{
 		curse: "standing still burns: two letters for each step in the same lane",
-		rules: [on("hop", push(5))],
+		rules: [on("hop", push(7))],
 		bend: { still: 2 },
 	},
 );
@@ -669,7 +669,7 @@ f(
 	"scythe",
 	"a scythe",
 	"every other change of lane cuts me a way through",
-	{ home: "field", rules: [nth("hop", 2, safe, push(4))] },
+	{ home: "field", rules: [nth("hop", 2, safe, push(7))] },
 );
 
 // ---- tempting the end

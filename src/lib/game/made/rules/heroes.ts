@@ -64,7 +64,7 @@ export const TRAITS: Record<HeroId, Trait> = {
 		},
 	},
 	machine: {
-		pace: 1.048,
+		pace: 1.035,
 		letter: (h) => {
 			h.power = clamp(h.power + 0.022);
 			return [];
@@ -115,7 +115,7 @@ export const TRAITS: Record<HeroId, Trait> = {
 		start: { power: 1 },
 	},
 	fox: {
-		pace: 0.95,
+		pace: 0.928,
 		word: (h, w, quick) => {
 			if (w.length < 2) {
 				return [];
@@ -137,7 +137,7 @@ export const TRAITS: Record<HeroId, Trait> = {
 		},
 	},
 	puppet: {
-		pace: 1.015,
+		pace: 0.997,
 		start: { count: 3, power: 1 },
 		letter: (h, beat, uneven) => {
 			const off = Math.abs(Math.log(beat));
@@ -162,7 +162,7 @@ export const TRAITS: Record<HeroId, Trait> = {
 		},
 	},
 	ink: { pace: 0.995, meets: 0.5, slip: () => f("lost", 0.5, -1) },
-	deep: { pace: 1.018, listens: 0.45, start: { power: 1 } },
+	deep: { pace: 1.022, listens: 0.45, start: { power: 1 } },
 	ione: {
 		pace: 1.08,
 		chose: (h, w) => {

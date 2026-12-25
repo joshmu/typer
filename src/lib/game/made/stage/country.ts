@@ -1466,7 +1466,8 @@ export class Country {
 			!p.here ||
 			!within(k.along, s.n * k.step) ||
 			this.placeAt(p.x) !== row.place ||
-			(row.place.id !== this.seen && !row.place.hall)
+			(row.place.id !== this.seen &&
+				!(row.place.hall && this.here === row.place))
 		) {
 			/* what belongs to a place is seen in it, and from nowhere else */
 			this.drop(row, i);

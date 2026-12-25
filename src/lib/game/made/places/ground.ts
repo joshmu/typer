@@ -91,7 +91,7 @@ export const GROUND_PARS = /* glsl */ `
 				float ak = min( 1.0, dot( gAns, vec3( 0.7 ) ) );
 				gGlow = mix( gGlow, gAns * ( 1.5 * cr + 1.2 * deep * smoothstep( 0.30, 0.7, skinK ) ), ak );
 			}
-			/* it goes down while somebody stands before it */ gGlow *= ( 0.50 - 0.34 * uAir[ 61 ].y ) * mix( 0.55, 1.0, gOpen );
+			/* it goes down while somebody stands before it */ gGlow *= ( 0.50 - 0.34 * uAir[ 61 ].y ) * mix( 0.55, 1.0, gOpen ) * ( 1.0 - 0.55 * deep );
 			gEdge += ( g - 0.5 ) * 0.4 + ( w - 0.5 ) * 0.3;
 		}
 		else if ( s < 5.5 ) {

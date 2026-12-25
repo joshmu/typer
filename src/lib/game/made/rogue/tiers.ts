@@ -4,10 +4,14 @@
  * and adds one thing that can be said in a line. Only the first is about speed;
  * every other takes away something I had come to count on.
  */
+type Three = [slow: number, usual: number, quick: number];
 export interface Tier {
 	line: string;
-	/** Times the end's speed. */
-	press?: number;
+	/**
+	 * Times the end's speed, at 40, 70 and 110 words a minute: what forgives
+	 * quick hands does not forgive slow ones as much.
+	 */
+	press?: Three;
 	/** Commas that buy a hat. */
 	hat?: number;
 	/** Letters a mistake costs, on top. */
@@ -28,18 +32,18 @@ export interface Tier {
 	sight?: number;
 }
 export const TIERS: Tier[] = [
-	{ line: "the end does not know me yet", press: 0.962 },
-	{ line: "the end has learnt how fast i am", press: 1 },
+	{ line: "the end does not know me yet", press: [0.98, 0.96, 0.966] },
+	{ line: "the end has learnt how fast i am", press: [1, 1, 0.996] },
 	{
 		line: "road signs show one stop, not two, and what it took costs fifteen commas to win back",
 		sight: 1,
 		hat: 15,
 	},
-	{ line: "the end never falls so far behind", cap: 30 },
-	{ line: "a mistake costs one letter more", slip: 1 },
+	{ line: "the end never falls so far behind", cap: 31 },
+	{ line: "a mistake costs more", slip: 0.7 },
 	{ line: "everything costs two commas more", price: 2 },
-	{ line: "what hurts on a lane hurts twice as much", hurts: 2 },
-	{ line: "the editor strikes out three things, not one", strikes: 3 },
+	{ line: "what hurts on a lane hurts three times as much", hurts: 3 },
+	{ line: "the editor strikes out four things, not one", strikes: 4 },
 	{
 		line: "when it takes something of mine, it takes something i found as well",
 		takes: true,
@@ -48,7 +52,7 @@ export const TIERS: Tier[] = [
 ];
 export function rulesOf(tier: number) {
 	const o = {
-		press: TIERS[0].press ?? 1,
+		press: TIERS[0].press as Three,
 		hat: 10,
 		slip: 0,
 		cap: 34,
