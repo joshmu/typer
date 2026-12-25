@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
+import { askedAfter } from "./port.mjs";
 import { firstDifference } from "./same.mjs";
 import { layShaders } from "./shader.mjs";
 import { reword, spread, wrapComments } from "./spread.mjs";
@@ -48,6 +49,21 @@ describe("reword", () => {
 		const text = '/* see lane */ const a = "lane"; // lane';
 		const said = reword("a.ts", text, (words) => words.replace("lane", "road"));
 		expect(said).toBe('/* see road */ const a = "lane"; // road');
+	});
+});
+
+describe("askedAfter", () => {
+	const drafted =
+		'import { Hill } from "../heavy/hill"; import { Wolf } from "../heavy/wolf"; const a = t?.body instanceof Hill || !(b instanceof Wolf);';
+
+	it("asks who somebody is without his code", () => {
+		expect(askedAfter("stage/a.ts", drafted)).toBe(
+			'import { isHill, isWolf } from "./cast";  const a = isHill(t?.body) || !(isWolf(b));',
+		);
+	});
+
+	it("leaves whoever makes one alone", () => {
+		expect(askedAfter("heavy/own.ts", drafted)).toBe(drafted);
 	});
 });
 

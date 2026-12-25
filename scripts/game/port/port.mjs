@@ -131,6 +131,34 @@ function inOurWords(comment) {
 	});
 }
 
+const { in: ASKING, from: ANSWERING, classes: CLASSES } = plan.ASKED_AFTER;
+const names = Object.keys(CLASSES).join("|");
+const ITS_IMPORT = new RegExp(
+	String.raw`import \{ (?:${names}) \} from "[^"]+";`,
+	"g",
+);
+const ASKED = new RegExp(String.raw`([\w.?]+) instanceof (${names})\b`, "g");
+
+/** `body instanceof Hill` becomes `isHill(body)`, and nothing of the hill has to
+ * be there to ask. Where a class is used for anything else, its name is missing
+ * now, and typecheck says so. */
+export function askedAfter(file, text) {
+	if (!file.startsWith(ASKING) || !text.match(ASKED)) return text;
+	const used = new Set();
+	const asked = text.replace(ASKED, (_, who, name) => {
+		used.add(CLASSES[name]);
+		return `${CLASSES[name]}(${who})`;
+	});
+	const path = relative(dirname(file), ANSWERING).replace(/\.ts$/, "");
+	const imported = `import { ${[...used].sort().join(", ")} } from "./${path}";`;
+	let isThere = false;
+	return asked.replace(ITS_IMPORT, () => {
+		if (isThere) return "";
+		isThere = true;
+		return imported;
+	});
+}
+
 function edited(file, text) {
 	for (const [was, is] of plan.EDITS[file] ?? []) {
 		if (text.split(was).length !== 2) {
@@ -138,7 +166,7 @@ function edited(file, text) {
 		}
 		text = text.replace(was, () => is);
 	}
-	return text
+	return askedAfter(file, text)
 		.replaceAll("\u200b", "")
 		.replace(
 			/Number\(new URLSearchParams\(location\.search\)\.get\("\w+"\) \?\? ([\d.]+)\)/g,

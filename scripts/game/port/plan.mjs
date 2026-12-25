@@ -206,6 +206,8 @@ export const LEFT_OUT = {
 	"rogue/real.ts": "scripts/game/play.ts does this",
 	"sound/hands.ts": "types for recordings of the sound",
 	"sound/render.ts": "records the sound",
+	"sound/sounds.ts": "sound/packs.json has it, with the names of our files",
+	"sound/switch.ts": "the site has a switch",
 	"stage/feet.gen.ts": "measures the storybook bodies",
 	"stage/handle.ts": "testing/handle.ts does this",
 	"stage/recorder.ts": "the page's own recorder does this",
@@ -219,6 +221,14 @@ export const LEFT_OUT = {
  * Keys are files of the draft.
  */
 export const EDITS = {
+	"stage/early.ts": [
+		// and there each of these would hold up the page until its shader is made,
+		// so they are waited for all together
+		[
+			"let done = false; void all.then(() => { done = true; });",
+			'if (!r.extensions.has("KHR_parallel_shader_compile")) return all; let done = false; void all.then(() => { done = true; });',
+		],
+	],
 	"stage/send.ts": [
 		// and there a frame isn't over after twelve milliseconds: whoever draws
 		// says when the next piece may come
@@ -263,6 +273,22 @@ export const EDITS = {
 			"leave() { this.off = 0; this.names.hear.delete(this.show); this.dispose(); } private dispose() { for (const f of this.figures) f.who.dispose();",
 		],
 	],
+};
+
+/**
+ * Bodies that the stage asks after by their class, and the question in
+ * scene/cast.ts that stands in for it. The class would bring all of their code
+ * into the first download, long before anybody meets them.
+ */
+export const ASKED_AFTER = {
+	in: "stage/",
+	from: "stage/cast.ts",
+	classes: {
+		Bridge: "isBridge",
+		Editor: "isEditor",
+		Hill: "isHill",
+		Wolf: "isWolf",
+	},
 };
 
 /** Words in comments that only make sense where the game is drafted. The names
