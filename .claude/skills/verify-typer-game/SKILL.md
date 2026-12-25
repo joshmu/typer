@@ -1,4 +1,5 @@
 ---
+
 name: verify-typer-game
 description: Verify Come True, the three.js typing game at /game in typer, in a real browser with real keys. Ride it, measure it (readable letters, flashing, sliding feet, frame time, a cold first visit), film it, and make a blind packet for an independent review. Use for any change to src/lib/game, src/components/game or the /game page. Not for the typing view, books or settings (verify-typer-site), and not for a deploy (verify-typer-release).
 ---
