@@ -19,6 +19,7 @@ const score = vi.hoisted(() => ({
 	danger: vi.fn(),
 	look: vi.fn(),
 	advance: vi.fn(),
+	end: vi.fn(),
 }));
 const openScore = vi.hoisted(() => vi.fn());
 vi.mock("./open", () => ({ openScore }));
@@ -147,6 +148,33 @@ describe("RideSound", () => {
 		build.commas = 1;
 		sound.advance(0.016, 0, {}, { run: { build } });
 		expect(score.ui).toHaveBeenLastCalledWith("comma", undefined);
+	});
+
+	it("tries again when it could not be fetched, and holds on to nothing", async () => {
+		const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+		openScore.mockImplementationOnce(() => {
+			throw new Error("no connection");
+		});
+		const { sound, context } = await playing();
+		expect(context.state).toBe("closed");
+		expect(warned).toHaveBeenCalledOnce();
+		// not at every key
+		sound.wake();
+		await settled();
+		expect(openScore).toHaveBeenCalledOnce();
+		await vi.advanceTimersByTimeAsync(10_000);
+		sound.wake();
+		await settled();
+		expect(openScore).toHaveBeenCalledTimes(2);
+		expect(score.volume).toHaveBeenLastCalledWith(1);
+		expect(Context.made[1].state).toBe("running");
+	});
+
+	it("ends the worker that draws the sounds when the page is left", async () => {
+		const { sound } = await playing();
+		sound.close();
+		await settled();
+		expect(score.end).toHaveBeenCalledOnce();
 	});
 
 	it("leaves nothing behind when the page is left while it is fetched", async () => {

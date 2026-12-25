@@ -8,6 +8,8 @@ const TEMPO = 96;
  * clicks. */
 const QUIET_MS = 100;
 const ENDED_MS = 300;
+/** The code of the sound didn't come. It isn't asked for at each key. */
+const ASKED_AGAIN_MS = 10_000;
 
 type Scene = "choosing" | "riding";
 type Carried = Parameters<Pockets["look"]>[0];
@@ -40,6 +42,7 @@ export class RideSound {
 	private scene: Scene = "riding";
 	private making: ReturnType<typeof setTimeout> | undefined;
 	private suspending: ReturnType<typeof setTimeout> | undefined;
+	private notBefore = 0;
 
 	/** Whether there is any sound, and how it is mixed. */
 	set(isOn: boolean, options: Options["sound"], isCalm = false) {
@@ -71,6 +74,7 @@ export class RideSound {
 			if (this.context.state === "suspended") this.settle();
 			return;
 		}
+		if (performance.now() < this.notBefore) return;
 		this.making ??= setTimeout(() => void this.make());
 	}
 
@@ -139,16 +143,18 @@ export class RideSound {
 	close() {
 		clearTimeout(this.making);
 		clearTimeout(this.suspending);
-		this.score?.stop();
 		const { context } = this;
+		this.score?.stop();
+		this.score?.end();
 		this.score = null;
 		this.context = null;
 		if (context) setTimeout(() => void context.close(), ENDED_MS);
 	}
 
 	private async make() {
+		let context: AudioContext | undefined;
 		try {
-			const context = new AudioContext({ latencyHint: "interactive" });
+			context = new AudioContext({ latencyHint: "interactive" });
 			this.context = context;
 			const { openScore } = await import("./open");
 			// the page may have been left meanwhile
@@ -160,10 +166,16 @@ export class RideSound {
 			if (this.asked) this.score.sample(this.asked);
 			this.asked = null;
 		} catch (error) {
-			console.warn("Come True has no sound here:", error);
+			// the page may have been left meanwhile, and that has closed it
+			if (this.context !== (context ?? null)) return;
+			console.warn("Come True has no sound for now:", error);
+			this.score?.end();
 			this.score = null;
 			this.context = null;
-			this.isOn = false;
+			void context?.close();
+			this.notBefore = performance.now() + ASKED_AGAIN_MS;
+		} finally {
+			this.making = undefined;
 		}
 	}
 
