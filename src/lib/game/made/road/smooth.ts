@@ -17,7 +17,7 @@ export const LEVELS: Record<
 		crowd: number;
 	}
 > = {
-	high: { dpr: 2, shadow: 2048, every: 1, crowd: 1 },
+	high: { dpr: 1.75, shadow: 2048, every: 1, crowd: 1 },
 	middle: { dpr: 1.35, shadow: 1024, every: 1, crowd: 0.7 },
 	low: { dpr: 0.85, shadow: 0, every: 0, crowd: 0.35 },
 };
@@ -25,7 +25,10 @@ export const LEVELS: Record<
  * What the high level gives up first, before anything is taken out of the
  * picture: how finely it is drawn. Nobody sees one of these steps happen.
  */
-const FINE = [2, 1.7, 1.5];
+const FINE = [
+	/* not 2: next to it hardly to be told apart, and a sixth dearer */ 1.75, 1.6,
+	1.5,
+];
 const ORDER: Level[] = ["high", "middle", "low"];
 
 /**
@@ -143,7 +146,7 @@ export class Quality {
 	}
 	/**
 	 * During play: a step down when a second had too many frames that came late.
-	 * First only the resolution, 2 to 1.7 to 1.5; then shadows and how much
+	 * First only the resolution, 1.75 to 1.6 to 1.5; then shadows and how much
 	 * stands about. It goes by missed frames, because the time between frames
 	 * says nothing else. It never steps back up by itself, so the picture does
 	 * not flicker between levels.

@@ -57,7 +57,8 @@ export class Lie {
 	private n = 0;
 	private a = new Float64Array(400 * 6);
 	private b = new Map<number, number[]>();
-	private out: Near = { away: 0, y: 0, w: 0 };
+	/** What was last asked. */
+	readonly out: Near = { away: 0, y: 0, w: 0 };
 	private endX = 0;
 	private endZ = 0;
 	private endY = 0;
@@ -102,21 +103,36 @@ export class Lie {
 		}
 	}
 	near(x: number, z: number): Near {
-		let best = 1e9;
+		/*
+		 * asked for some ten thousand times when the land changes: so squares, and
+		 * nothing made on the way
+		 */
+		let best = 1e18;
 		let bi = -1;
 		const c = Math.floor(x / 2);
 		const { a } = this;
-		for (let r = 0; r < 30 && (r - 1) * 2 < Math.min(best, 60); r++) {
-			for (const k of r ? [c - r, c + r] : [c]) {
-				for (const i of this.b.get(k) ?? []) {
-					const d = Math.hypot(x - a[i], z - a[i + 2]);
-					if (d < best) {
-						best = d;
-						bi = i;
+		for (let r = 0; r < 30; r++) {
+			const q = (r - 1) * 2;
+			if (q > 0 && q * q >= best) {
+				break;
+			}
+			for (let e = r ? 0 : 1; e < 2; e++) {
+				const l = this.b.get(e ? c + r : c - r);
+				if (l) {
+					for (let j = 0; j < l.length; j++) {
+						const i = l[j];
+						const dx = x - a[i];
+						const dz = z - a[i + 2];
+						const d = dx * dx + dz * dz;
+						if (d < best) {
+							best = d;
+							bi = i;
+						}
 					}
 				}
 			}
 		}
+		best = Math.sqrt(best);
 		const o = this.out;
 		if (bi < 0) {
 			o.away = z >= 0 ? 60 : -60;
@@ -1458,6 +1474,8 @@ export class Country {
 					? (lz - this.now.tz) * (1 - Math.abs(ROWS[r]) / 20)
 					: 0);
 			const l = this.at(x, z, true);
+			const away = Math.abs(this.lie.out.away);
+			const under_ = this.lie.out.w;
 			const e = 0.6;
 			const hx = this.at(x + e, z, true).y;
 			const hz = this.at(x, z + e, true).y;
@@ -1466,10 +1484,8 @@ export class Country {
 			const k = 1 / Math.hypot(nx, 1, nz);
 			const j = slot + r;
 			// The blocks shade the ground they stand on.
-			const n0 = this.lie.near(x, z);
-			const away = Math.abs(n0.away);
 			const under =
-				1 - (0.5 * smooth(1.6 - away) + 0.12 * smooth((4 - away) / 3)) * n0.w;
+				1 - (0.5 * smooth(1.6 - away) + 0.12 * smooth((4 - away) / 3)) * under_;
 			pos.setXYZ(j, x, l.y, z);
 			nor.setXYZ(j, nx * k, k, nz * k);
 			tint.setXYZW(
