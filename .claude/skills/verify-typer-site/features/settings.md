@@ -146,4 +146,4 @@ Preconditions:
 - Custom mode is not remembered, as its text is not kept: `/` opens a time test instead.
 - Contrast in every theme is measured, not judged by eye: `measure.mjs contrast`.
 - The Key sound step counts sounds started, not sound heard. Nobody has listened to it.
-- Known to fail: `measure.mjs contrast` finds the worst upcoming letter in Lamplight, the default theme, at 4.49 to 1, a hair under 4.5. It sits where the pool of light is brightest. The unit test passes, as it works from the theme's colours and not from the painted page.
+- Lamplight, the default theme, lights the page behind the text. Its worst letter sits where the pool of light is brightest, and should measure 4.6 to 1 or more. The unit test works out that light from `app.css`, so a change to the pool or the grain needs both: `themes.test.ts` and `measure.mjs contrast`.
