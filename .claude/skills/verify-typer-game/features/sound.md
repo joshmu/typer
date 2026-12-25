@@ -22,7 +22,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
 - **Off by default.** Ride a while without touching the switch. No audio context is ever made.
 
   ```js
-  const page = await open("seed=7");
+  const page = await open("");
   await page.evaluate(() => {
     window.__made = 0;
     const Real = window.AudioContext;
@@ -34,6 +34,8 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
     };
   });
   await expect(page.getByTestId("game-sound")).toHaveText("sound off");
+  await press("Enter");
+  await phase("waiting");
   await ride(({ view }) => view.ground > 60);
   expect(await page.evaluate(() => window.__made)).toBe(0);
   await shot("silent");
@@ -42,7 +44,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
 - **On, waiting, and kept.** Switch it on and ride: something is heard. Press Esc: nothing is. Go on: it is back. After a reload the switch is still on.
 
   ```js
-  const page = await open("seed=7");
+  const page = await open("");
   await page.evaluate(() => {
     const connect = AudioNode.prototype.connect;
     AudioNode.prototype.connect = function (to, ...rest) {
@@ -69,6 +71,10 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   await expect(sound).toHaveText("sound on");
   await page.getByRole("slider", { name: "Volume" }).fill("0.8");
   await shot("switched-on");
+  await sound.blur();
+  await page.getByRole("slider", { name: "Volume" }).blur();
+  await press("Enter");
+  await phase("waiting");
   await ride(({ view }) => view.ground > 40);
   const state = () => page.evaluate(() => window.__ear.context.state);
   expect(await state()).toBe("running");
@@ -85,7 +91,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   expect(riding).toBeLessThanOrEqual(1);
   expect(again).toBeGreaterThan(0.01);
   await page.reload();
-  await phase("waiting");
+  await phase("choosing");
   await expect(sound).toHaveText("sound on");
   await expect(page.getByRole("slider", { name: "Volume" })).toHaveValue("0.8");
   await shot("after-a-reload");
