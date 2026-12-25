@@ -46,4 +46,7 @@ async function load(file: string): Promise<ArrayBuffer> {
 	}
 }
 
-export const PACKS = { index: index as Record<string, Pack[]>, load };
+export const PACKS = {
+	index: index as unknown as Record<string, Pack[]>,
+	load,
+};

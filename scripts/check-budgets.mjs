@@ -31,7 +31,7 @@ const LIMITS = {
 /** Recorded sounds, which come beside a ride and are never waited for: they
  * begin once there is something to type, for whoever plays with sound. */
 const SOUND_LIMITS = {
-	/** What every place needs, and the first place. */
+	/** What every place needs, the first place, and whoever rides. */
 	"first sounds": 500 * KB,
 	/** The most that any other place adds. */
 	"a place's sounds": 700 * KB,
@@ -159,8 +159,11 @@ const heard = new Map(
 	]),
 );
 const everySound = [...heard.values()].reduce((sum, bytes) => sum + bytes, 0);
+const heardOf = (names) =>
+	Math.max(0, ...names.map((name) => heard.get(name) ?? 0));
+const riders = [...heard.keys()].filter((name) => name.startsWith("hero "));
 const soundSizes = {
-	"first sounds": (heard.get("all") ?? 0) + (heard.get("field") ?? 0),
+	"first sounds": heardOf(["all"]) + heardOf(["field"]) + heardOf(riders),
 	"a place's sounds": Math.max(
 		0,
 		...[...heard].filter(([name]) => name !== "all").map(([, bytes]) => bytes),

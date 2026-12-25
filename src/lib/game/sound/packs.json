@@ -1,1 +1,1487 @@
-{}
+{
+	"blow": [
+		{
+			"file": "blow.6ad860c302.mp3",
+			"rate": 24000,
+			"sounds": {
+				"stroke far 0": [2688, 120000, 0, 0.1762],
+				"stroke far 1": [2688, 120000, 1, 0.1957],
+				"stroke fall 1": [123264, 115200, 0, 0.1726],
+				"stroke fall 2": [123264, 115200, 1, 0.1563],
+				"stroke fall 0": [239040, 110400, 0, 0.1565],
+				"note choir 48": [239040, 86400, 1, 0.1592],
+				"note cello 45": [326016, 76800, 1, 0.1414],
+				"note braam 36": [350016, 74400, 0, 0.1417]
+			},
+			"bytes": 248421
+		}
+	],
+	"steps": [
+		{
+			"file": "steps.10b59c991e.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|step huge|0|all": [8000, 120053, 0, 0.1537],
+				"f|step huge|1|all": [129919, 117353, 0, 0.1564],
+				"f|step huge|2|all": [248960, 117432, 0, 0.1568],
+				"f|step large|0|all": [368000, 54602, 0, 0.1401],
+				"f|step large|1|all": [424320, 49360, 0, 0.1392],
+				"f|step large|2|all": [475520, 42413, 0, 0.1593],
+				"f|step small|0|all": [519679, 5672, 0, 0.0959],
+				"f|step small|1|all": [527040, 5129, 0, 0.0978],
+				"f|step small|2|all": [534080, 7065, 0, 0.0954],
+				"f|step small|3|all": [543040, 5382, 0, 0.1003]
+			},
+			"bytes": 121005
+		}
+	],
+	"ui": [
+		{
+			"file": "ui.2894135b41.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|ui look|0|all": [8000, 18343, 0, 0.0649],
+				"f|ui look|1|all": [28160, 7104, 0, 0.0611],
+				"f|ui look|2|all": [37120, 21126, 0, 0.0573],
+				"f|ui page|0|all": [60160, 4160, 0, 0.0964],
+				"f|ui page|1|all": [65920, 7360, 0, 0.1069],
+				"f|ui page|2|all": [74880, 6592, 0, 0.112],
+				"f|ui map|0|all": [83200, 30400, 0, 0.0893],
+				"f|ui map|1|all": [115200, 22531, 0, 0.0761],
+				"f|ui map|2|all": [139520, 21852, 0, 0.0868],
+				"f|ui choose|0|all": [163200, 13550, 0, 0.0865],
+				"f|ui choose|1|all": [178560, 8183, 0, 0.0889],
+				"f|ui choose|2|all": [188480, 22094, 0, 0.0776],
+				"f|ui took|0|all": [212480, 5382, 0, 0.0732],
+				"f|ui took|1|all": [219520, 6103, 0, 0.0737],
+				"f|ui took|2|all": [227520, 6046, 0, 0.0666],
+				"f|ui back|0|all": [235200, 11255, 0, 0.0669],
+				"f|ui back|1|all": [248320, 21428, 0, 0.0735],
+				"f|ui back|2|all": [271360, 9976, 0, 0.0704],
+				"f|ui pause|0|all": [283200, 7768, 0, 0.0977],
+				"f|ui pause|1|all": [292800, 19068, 0, 0.0901],
+				"f|ui pause|2|all": [313600, 7892, 0, 0.1006],
+				"f|ui on|0|all": [323200, 15761, 0, 0.0689],
+				"f|ui on|1|all": [340800, 10178, 0, 0.0752],
+				"f|ui on|2|all": [352640, 10672, 0, 0.0656],
+				"f|ui find|0|all": [365120, 6714, 0, 0.0907],
+				"f|ui find|1|all": [373440, 5864, 0, 0.0804],
+				"f|ui find|2|all": [381120, 10654, 0, 0.0717],
+				"f|ui comma|0|all": [393600, 8000, 0, 0.0821],
+				"f|ui comma|1|all": [403200, 8000, 0, 0.1035],
+				"f|ui comma|2|all": [412800, 8000, 0, 0.1038],
+				"f|ui trade|0|all": [422400, 14459, 0, 0.0956],
+				"f|ui trade|1|all": [438720, 15062, 0, 0.0977],
+				"f|ui trade|2|all": [455680, 15004, 0, 0.0938],
+				"f|ui fork|0|all": [472320, 28601, 0, 0.1134],
+				"f|ui fork|1|all": [502720, 24721, 0, 0.1041],
+				"f|ui fork|2|all": [529280, 21452, 0, 0.1052],
+				"f|ui wrote|0|all": [552640, 7322, 0, 0.077],
+				"f|ui wrote|1|all": [561600, 11792, 0, 0.0965],
+				"f|ui wrote|2|all": [575040, 11664, 0, 0.0817]
+			},
+			"bytes": 92517
+		}
+	],
+	"moves": [
+		{
+			"file": "moves.5678011c85.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|way run land|0|all": [8000, 4224, 0, 0.1398],
+				"f|way run land|1|all": [14080, 37198, 0, 0.1221],
+				"f|way leap land|0|all": [53120, 4224, 0, 0.1287],
+				"f|way leap land|1|all": [59200, 37106, 0, 0.1152],
+				"f|way climb land|0|all": [97920, 4224, 0, 0.1161],
+				"f|way climb land|1|all": [104000, 36972, 0, 0.107],
+				"f|way climb do|0|all": [142720, 4874, 0, 0.1156],
+				"f|way climb do|1|all": [149440, 11713, 0, 0.0839],
+				"f|way climb do|2|all": [162880, 5312, 0, 0.1003],
+				"f|way climb do|3|all": [169920, 6016, 0, 0.1012],
+				"f|way swing do|0|all": [177600, 4608, 0, 0.1964],
+				"f|way swing do|1|all": [184000, 21958, 0, 0.2007],
+				"f|way swing do|2|all": [207680, 21918, 0, 0.1863],
+				"f|way swing do|3|all": [231360, 12032, 0, 0.1981],
+				"f|way slide do|0|all": [245120, 8512, 0, 0.1423],
+				"f|way slide do|1|all": [255360, 19200, 0, 0.1253],
+				"f|way slide do|2|all": [276160, 6720, 0, 0.1697],
+				"f|way slide do|3|all": [284480, 16000, 0, 0.1641],
+				"f|way slide fail|0|all": [302080, 8512, 0, 0.1005],
+				"f|way slide fail|1|all": [312320, 15725, 0, 0.0746],
+				"f|way slide fail|2|all": [329920, 6261, 0, 0.1009],
+				"f|way swim land|0|all": [337920, 4672, 0, 0.1446],
+				"f|way swim land|1|all": [344320, 44735, 0, 0.1489],
+				"f|lane hop|0|all": [390720, 4224, 0, 0.2113],
+				"f|lane hop|1|all": [396800, 37614, 0, 0.1505],
+				"f|lane hop|2|all": [436160, 5184, 0, 0.1553],
+				"f|lane hop|3|all": [443200, 13376, 0, 0.1794],
+				"f|lane hop|4|all": [458240, 6400, 0, 0.2104]
+			},
+			"bytes": 87957
+		}
+	],
+	"coats": [
+		{
+			"file": "coats.e03980b95b.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|word iron grip|0|all": [8000, 6548, 0, 0.0815],
+				"f|word iron grip|1|all": [16320, 6758, 0, 0.079],
+				"f|word iron grip|2|all": [24960, 6272, 0, 0.0829],
+				"f|word iron grip|3|all": [32960, 6736, 0, 0.0828],
+				"f|word wet grip|0|all": [41600, 4224, 0, 0.1352],
+				"f|word wet grip|1|all": [47680, 8896, 0, 0.145],
+				"f|word wet grip|2|all": [58240, 9600, 0, 0.1395],
+				"f|word wet grip|3|all": [69440, 9600, 0, 0.1606],
+				"f|word frozen grip|0|all": [80640, 4416, 0, 0.1113],
+				"f|word frozen grip|1|all": [86720, 6400, 0, 0.1098],
+				"f|word frozen grip|2|all": [94720, 6400, 0, 0.0966],
+				"f|word frozen grip|3|all": [102720, 6400, 0, 0.1095],
+				"f|word dry grip|0|all": [110720, 6144, 0, 0.0869],
+				"f|word dry grip|1|all": [118720, 6400, 0, 0.0963],
+				"f|word dry grip|2|all": [126720, 5376, 0, 0.0843],
+				"f|word dry grip|3|all": [133760, 4416, 0, 0.0729],
+				"f|word paper grip|0|all": [139840, 7614, 0, 0.0734],
+				"f|word paper grip|1|all": [149120, 6440, 0, 0.0709],
+				"f|word paper grip|2|all": [157440, 8009, 0, 0.0708],
+				"f|word paper grip|3|all": [167360, 4160, 0, 0.07],
+				"f|word burning grip|0|all": [173120, 9600, 0, 0.1127],
+				"f|word burning grip|1|all": [184320, 9600, 0, 0.1067],
+				"f|word burning grip|2|all": [195520, 9600, 0, 0.1046],
+				"f|word burning grip|3|all": [206720, 9600, 0, 0.106],
+				"f|word iron coat|0|all": [217920, 40956, 0, 0.1126],
+				"f|word iron coat|1|all": [260480, 41102, 0, 0.1175],
+				"f|word iron coat|2|all": [303360, 41484, 0, 0.1032],
+				"f|word wet coat|0|all": [346560, 35557, 0, 0.1762],
+				"f|word wet coat|1|all": [384000, 30009, 0, 0.1513],
+				"f|word wet coat|2|all": [415680, 41600, 0, 0.1462],
+				"f|word frozen coat|0|all": [458880, 38400, 0, 0.0995],
+				"f|word frozen coat|1|all": [498880, 36740, 0, 0.1052],
+				"f|word frozen coat|2|all": [537280, 38313, 0, 0.103],
+				"f|word dry coat|0|all": [577280, 38400, 0, 0.1046],
+				"f|word dry coat|1|all": [617280, 37201, 0, 0.0974],
+				"f|word dry coat|2|all": [656320, 37309, 0, 0.1105],
+				"f|word burning coat|0|all": [695360, 39512, 0, 0.0912],
+				"f|word burning coat|1|all": [736640, 40352, 0, 0.0889],
+				"f|word burning coat|2|all": [778880, 40855, 0, 0.0881]
+			},
+			"bytes": 154701
+		}
+	],
+	"word asleep": [
+		{
+			"file": "word-asleep.bfbd44e6b1.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|word asleep blow|0|all": [8000, 88555, 2, 0.2628],
+				"f|word asleep blow|1|all": [98240, 87716, 2, 0.248]
+			},
+			"bytes": 59343
+		}
+	],
+	"word burning": [
+		{
+			"file": "word-burning.53e1482c38.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|word burning blow|0|all": [8000, 98822, 2, 0.2214],
+				"f|word burning blow|1|all": [108480, 117748, 2, 0.1975]
+			},
+			"bytes": 71882
+		}
+	],
+	"word dry": [
+		{
+			"file": "word-dry.141b0950ae.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|word dry blow|0|all": [8000, 72577, 2, 0.206],
+				"f|word dry blow|1|all": [82240, 85141, 2, 0.2221]
+			},
+			"bytes": 53596
+		}
+	],
+	"word enormous": [
+		{
+			"file": "word-enormous.24cefe07c9.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|word enormous blow|0|all": [8000, 121020, 2, 0.1733],
+				"f|word enormous blow|1|all": [130880, 123829, 2, 0.1819]
+			},
+			"bytes": 80763
+		}
+	],
+	"word frozen": [
+		{
+			"file": "word-frozen.0472c6ffe4.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|word frozen blow|0|all": [8000, 103450, 2, 0.2181],
+				"f|word frozen blow|1|all": [113280, 110179, 2, 0.2364]
+			},
+			"bytes": 71098
+		}
+	],
+	"word hungry": [
+		{
+			"file": "word-hungry.a594c332fc.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|word hungry blow|0|all": [8000, 82732, 2, 0.2923],
+				"f|word hungry blow|1|all": [92480, 83174, 2, 0.2551]
+			},
+			"bytes": 56208
+		}
+	],
+	"word iron": [
+		{
+			"file": "word-iron.b4987f8024.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|word iron blow|0|all": [8000, 81943, 2, 0.2087],
+				"f|word iron blow|1|all": [91840, 88671, 2, 0.1944]
+			},
+			"bytes": 57776
+		}
+	],
+	"word kind": [
+		{
+			"file": "word-kind.e7f35dd82a.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|word kind blow|0|all": [8000, 76969, 2, 0.2581],
+				"f|word kind blow|1|all": [86720, 78517, 2, 0.2907]
+			},
+			"bytes": 52812
+		}
+	],
+	"word loud": [
+		{
+			"file": "word-loud.e99f08e7b7.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|word loud blow|0|all": [8000, 90269, 2, 0.4829],
+				"f|word loud blow|1|all": [100160, 99536, 2, 0.4699]
+			},
+			"bytes": 63784
+		}
+	],
+	"word paper": [
+		{
+			"file": "word-paper.d70b88ae20.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|word paper blow|0|all": [8000, 64522, 2, 0.26],
+				"f|word paper blow|1|all": [74240, 72905, 2, 0.2713]
+			},
+			"bytes": 47327
+		}
+	],
+	"word tiny": [
+		{
+			"file": "word-tiny.fef3bd0667.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|word tiny blow|0|all": [8000, 67026, 2, 0.3587],
+				"f|word tiny blow|1|all": [76800, 65191, 2, 0.365]
+			},
+			"bytes": 45498
+		}
+	],
+	"word wet": [
+		{
+			"file": "word-wet.fe824e6ea1.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|word wet blow|0|all": [8000, 126464, 2, 0.3463],
+				"f|word wet blow|1|all": [136320, 126915, 2, 0.355]
+			},
+			"bytes": 83376
+		}
+	],
+	"ways": [
+		{
+			"file": "ways.f3aac80fbb.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|way glide loop|0|all": [9600, 256000, 2, 0.3768],
+				"f|way dive loop|0|all": [269120, 256000, 2, 0.3636],
+				"f|way slide loop|0|all": [528640, 256000, 2, 0.3655],
+				"f|way swing loop|0|all": [788160, 256000, 2, 0.392],
+				"f|way climb loop|0|all": [1047680, 256000, 2, 0.2366],
+				"f|way run loop|0|all": [1307200, 256000, 2, 0.3033]
+			},
+			"bytes": 293997
+		}
+	],
+	"deeds": [
+		{
+			"file": "deeds.909495f611.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|deed steam|0|all": [8000, 57600, 0, 0.1576],
+				"f|deed steam|1|all": [67200, 57600, 0, 0.1578],
+				"f|deed shatter|0|all": [126400, 54400, 0, 0.0893],
+				"f|deed shatter|1|all": [182400, 50574, 0, 0.0951],
+				"f|deed ash|0|all": [234880, 48000, 0, 0.1013],
+				"f|deed ash|1|all": [284480, 48000, 0, 0.0991],
+				"f|deed catch|0|all": [334080, 51200, 0, 0.1231],
+				"f|deed catch|1|all": [386880, 51200, 0, 0.1226],
+				"f|deed melt|0|all": [439680, 44800, 0, 0.0949],
+				"f|deed melt|1|all": [486080, 44800, 0, 0.0944],
+				"f|deed held|0|all": [532480, 70400, 0, 0.1089],
+				"f|deed held|1|all": [604480, 52360, 0, 0.128],
+				"f|deed chill|0|all": [658560, 44800, 0, 0.1544],
+				"f|deed chill|1|all": [704960, 44800, 0, 0.1373],
+				"f|deed shut|0|all": [751360, 8858, 0, 0.111],
+				"f|deed shut|1|all": [761920, 8066, 0, 0.108]
+			},
+			"bytes": 145197
+		}
+	],
+	"quirks": [
+		{
+			"file": "quirks.ac423faa9f.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|way break wall|0|all": [8000, 93265, 0, 0.1433],
+				"f|way break wall|1|all": [103040, 88966, 0, 0.1326],
+				"f|quirk library shelf|0|all": [193920, 102400, 0, 0.1519],
+				"f|quirk harbour wave|0|all": [297920, 102400, 0, 0.2189],
+				"f|quirk circus jaw|0|all": [401920, 57600, 0, 0.2067],
+				"f|quirk last tear|0|all": [461120, 57600, 0, 0.1683],
+				"f|quirk circus gape|0|all": [520320, 64000, 0, 0.2689]
+			},
+			"bytes": 128817
+		}
+	],
+	"circus": [
+		{
+			"file": "air-circus.20b441b285.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|air circus bed|0|all": [9600, 416000, 2, 0.1601],
+				"f|air circus move|0|all": [429120, 307200, 2, 0.2626],
+				"f|air circus seldom|0|all": [738240, 81680, 2, 0.2338],
+				"f|air circus seldom|1|all": [821760, 77897, 2, 0.2197],
+				"f|air circus seldom|2|all": [901440, 80786, 2, 0.2343]
+			},
+			"bytes": 185133
+		},
+		{
+			"file": "road-circus.d40a9c16fc.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|key circus left|0|all": [8000, 16000, 0, 0.1168],
+				"f|key circus left|1|all": [25600, 10028, 0, 0.1375],
+				"f|key circus left|2|all": [37440, 15072, 0, 0.1437],
+				"f|key circus left|3|all": [54400, 16000, 0, 0.1342],
+				"f|key circus left|4|all": [72000, 9518, 0, 0.1249],
+				"f|key circus left|5|all": [83200, 14540, 0, 0.1395],
+				"f|key circus left|6|all": [99520, 16000, 0, 0.1222],
+				"f|key circus left|7|all": [117120, 16000, 0, 0.1574],
+				"f|key circus left|8|all": [134720, 16000, 0, 0.1259],
+				"f|key circus left|9|all": [152320, 16000, 0, 0.1525],
+				"f|key circus left|10|all": [169920, 16000, 0, 0.1157],
+				"f|key circus right|0|all": [187520, 16000, 0, 0.1427],
+				"f|key circus right|1|all": [205120, 16000, 0, 0.1424],
+				"f|key circus right|2|all": [222720, 15611, 0, 0.1664],
+				"f|key circus right|3|all": [240000, 12848, 0, 0.1249],
+				"f|key circus right|4|all": [254720, 15619, 0, 0.1355],
+				"f|key circus right|5|all": [272000, 13593, 0, 0.1462],
+				"f|key circus right|6|all": [287360, 12564, 0, 0.1277],
+				"f|key circus right|7|all": [301760, 10527, 0, 0.1168],
+				"f|key circus right|8|all": [313920, 11070, 0, 0.1243],
+				"f|key circus right|9|all": [326720, 15118, 0, 0.1409],
+				"f|key circus right|10|all": [343680, 12318, 0, 0.1375],
+				"f|key circus first|0|all": [357760, 13004, 0, 0.1089],
+				"f|key circus first|1|all": [372480, 11939, 0, 0.1084],
+				"f|key circus first|2|all": [386240, 16247, 0, 0.1135],
+				"f|key circus first|3|all": [404160, 15238, 0, 0.1043],
+				"f|key circus first|4|all": [421120, 11758, 0, 0.1065],
+				"f|key circus first|5|all": [434560, 17854, 0, 0.1055],
+				"f|key circus first|6|all": [454080, 17920, 0, 0.1233],
+				"f|key circus space|0|all": [473600, 11520, 0, 0.1208],
+				"f|key circus space|1|all": [486720, 11356, 0, 0.1214],
+				"f|key circus space|2|all": [499840, 11520, 0, 0.1131],
+				"f|key circus space|3|all": [512960, 11520, 0, 0.1278],
+				"f|key circus space|4|all": [526080, 11520, 0, 0.1141],
+				"f|key circus space|5|all": [539200, 9744, 0, 0.1121],
+				"f|key circus space|6|all": [550720, 11520, 0, 0.1123],
+				"f|key circus clean|0|all": [563840, 7436, 0, 0.0991],
+				"f|key circus clean|1|all": [573120, 8304, 0, 0.1124],
+				"f|key circus clean|2|all": [583040, 8320, 0, 0.1207],
+				"f|key circus clean|3|all": [592960, 8320, 0, 0.1178],
+				"f|key circus clean|4|all": [602880, 5155, 0, 0.0936],
+				"f|key circus clean|5|all": [609920, 7989, 0, 0.1137],
+				"f|key circus clean|6|all": [619520, 6547, 0, 0.1209],
+				"f|key circus clean|7|all": [627840, 8320, 0, 0.1025],
+				"f|key circus last|0|all": [637760, 24652, 0, 0.1033],
+				"f|key circus last|1|all": [664320, 19996, 0, 0.1006],
+				"f|key circus last|2|all": [686080, 23646, 0, 0.1047],
+				"f|key circus last|3|all": [711360, 22906, 0, 0.094]
+			},
+			"bytes": 92493
+		},
+		{
+			"file": "circus.4ac3f75deb.mp3",
+			"rate": 24000,
+			"sounds": {
+				"stroke container 0": [2688, 31200, 0, 0.137],
+				"stroke container 1": [2688, 31200, 1, 0.1343],
+				"stroke container 2": [34464, 31200, 0, 0.1366],
+				"stroke barrel 0": [34464, 16800, 1, 0.1293],
+				"stroke barrel 1": [51840, 16800, 1, 0.1289],
+				"stroke barrel 2": [66240, 16800, 0, 0.1281],
+				"stroke rail 0": [69216, 16799, 1, 0.124],
+				"stroke rail 1": [83616, 16799, 0, 0.1238],
+				"stroke rail 2": [86591, 11999, 1, 0.1227],
+				"stroke crunch circus 0": [99166, 7679, 1, 0.1257],
+				"stroke crunch circus 1": [100991, 7679, 0, 0.1266],
+				"stroke crunch circus 2": [107421, 7679, 1, 0.1253],
+				"stroke crunch circus 3": [109246, 7679, 0, 0.1258],
+				"stroke crunch circus 4": [115676, 7679, 1, 0.1274],
+				"stroke crunch circus 5": [117501, 7679, 0, 0.1605],
+				"stroke crunch circus 6": [123931, 7679, 1, 0.1293],
+				"stroke crunch circus 7": [125756, 7679, 0, 0.1258]
+			},
+			"bytes": 74637
+		}
+	],
+	"field": [
+		{
+			"file": "air-field.c7b982b48a.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|air field bed|0|all": [9600, 323200, 2, 0.3774],
+				"f|air field move|0|all": [336320, 233600, 2, 0.1989],
+				"f|air field seldom|0|all": [571840, 79124, 2, 0.4127],
+				"f|air field seldom|1|all": [652800, 84240, 2, 0.4383]
+			},
+			"bytes": 92877
+		},
+		{
+			"file": "road-field.4f74dc45fe.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|key field left|0|all": [8000, 16000, 0, 0.1166],
+				"f|key field left|1|all": [25600, 11745, 0, 0.1252],
+				"f|key field left|2|all": [39040, 11659, 0, 0.1365],
+				"f|key field left|3|all": [52480, 12742, 0, 0.1542],
+				"f|key field left|4|all": [66880, 16000, 0, 0.1253],
+				"f|key field left|5|all": [84480, 11759, 0, 0.1499],
+				"f|key field left|6|all": [97920, 14766, 0, 0.1295],
+				"f|key field left|7|all": [114560, 16000, 0, 0.1382],
+				"f|key field left|8|all": [132160, 16000, 0, 0.1122],
+				"f|key field left|9|all": [149760, 9602, 0, 0.1217],
+				"f|key field left|10|all": [161280, 16000, 0, 0.1161],
+				"f|key field right|0|all": [178880, 15048, 0, 0.1168],
+				"f|key field right|1|all": [195840, 16000, 0, 0.1303],
+				"f|key field right|2|all": [213440, 11452, 0, 0.12],
+				"f|key field right|3|all": [226560, 16000, 0, 0.1136],
+				"f|key field right|4|all": [244160, 11012, 0, 0.1126],
+				"f|key field right|5|all": [256959, 15734, 0, 0.1316],
+				"f|key field right|6|all": [274560, 7514, 0, 0.1258],
+				"f|key field right|7|all": [283840, 16000, 0, 0.1184],
+				"f|key field right|8|all": [301440, 7644, 0, 0.1282],
+				"f|key field right|9|all": [310720, 15066, 0, 0.1429],
+				"f|key field right|10|all": [327680, 15705, 0, 0.1269],
+				"f|key field first|0|all": [345280, 11156, 0, 0.1132],
+				"f|key field first|1|all": [358080, 11192, 0, 0.1061],
+				"f|key field first|2|all": [370880, 15976, 0, 0.1022],
+				"f|key field first|3|all": [388480, 17920, 0, 0.1044],
+				"f|key field first|4|all": [408000, 14599, 0, 0.1074],
+				"f|key field first|5|all": [424320, 17920, 0, 0.1053],
+				"f|key field first|6|all": [443840, 9960, 0, 0.1017],
+				"f|key field space|0|all": [455680, 11520, 0, 0.0845],
+				"f|key field space|1|all": [468800, 10096, 0, 0.0799],
+				"f|key field space|2|all": [480640, 11520, 0, 0.0707],
+				"f|key field space|3|all": [493760, 11520, 0, 0.0718],
+				"f|key field space|4|all": [506880, 11520, 0, 0.0725],
+				"f|key field space|5|all": [520000, 9467, 0, 0.083],
+				"f|key field space|6|all": [531200, 11520, 0, 0.0715],
+				"f|key field clean|0|all": [544320, 7864, 0, 0.0557],
+				"f|key field clean|1|all": [553920, 5739, 0, 0.0806],
+				"f|key field clean|2|all": [561280, 6016, 0, 0.0819],
+				"f|key field clean|3|all": [568960, 8320, 0, 0.0806],
+				"f|key field clean|4|all": [578880, 5604, 0, 0.0792],
+				"f|key field clean|5|all": [586240, 8320, 0, 0.1],
+				"f|key field clean|6|all": [596160, 5782, 0, 0.0746],
+				"f|key field clean|7|all": [603840, 8320, 0, 0.0975],
+				"f|key field last|0|all": [613760, 21293, 0, 0.0993],
+				"f|key field last|1|all": [636800, 23642, 0, 0.0942],
+				"f|key field last|2|all": [662080, 19301, 0, 0.096],
+				"f|key field last|3|all": [683200, 22945, 0, 0.0989]
+			},
+			"bytes": 88941
+		},
+		{
+			"file": "field.51a3291764.mp3",
+			"rate": 24000,
+			"sounds": {
+				"stroke container 0": [2688, 31200, 0, 0.137],
+				"stroke container 1": [2688, 31200, 1, 0.1343],
+				"stroke container 2": [34464, 31200, 0, 0.1366],
+				"stroke crunch field 1": [34464, 7680, 1, 0.0986],
+				"stroke crunch field 3": [42720, 7680, 1, 0.1233],
+				"stroke crunch field 5": [50976, 7680, 1, 0.1309],
+				"stroke crunch field 0": [59232, 7679, 1, 0.1245],
+				"stroke crunch field 2": [66240, 7679, 0, 0.1252],
+				"stroke crunch field 4": [67487, 7679, 1, 0.1225],
+				"stroke crunch field 6": [74495, 7679, 0, 0.1312],
+				"stroke crunch field 7": [75742, 7679, 1, 0.1143]
+			},
+			"bytes": 50901
+		}
+	],
+	"harbour": [
+		{
+			"file": "air-harbour.234bbedf63.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|air harbour bed|0|all": [9600, 419200, 2, 0.3402],
+				"f|air harbour move|0|all": [432320, 316800, 2, 0.4068],
+				"f|air harbour seldom|0|all": [751040, 95718, 2, 0.2869],
+				"f|air harbour seldom|1|all": [848640, 95779, 2, 0.2835],
+				"f|air harbour seldom|2|all": [946240, 96642, 2, 0.2858]
+			},
+			"bytes": 196509
+		},
+		{
+			"file": "road-harbour.4442c83071.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|key harbour left|0|all": [8000, 15737, 0, 0.1436],
+				"f|key harbour left|1|all": [25600, 7662, 0, 0.1201],
+				"f|key harbour left|2|all": [34880, 15490, 0, 0.1444],
+				"f|key harbour left|3|all": [52160, 16000, 0, 0.1166],
+				"f|key harbour left|4|all": [69760, 16000, 0, 0.1463],
+				"f|key harbour left|5|all": [87360, 14032, 0, 0.1118],
+				"f|key harbour left|6|all": [103040, 16000, 0, 0.1359],
+				"f|key harbour left|7|all": [120640, 16000, 0, 0.1322],
+				"f|key harbour left|8|all": [138240, 16000, 0, 0.1169],
+				"f|key harbour left|9|all": [155840, 9326, 0, 0.1205],
+				"f|key harbour left|10|all": [167040, 12963, 0, 0.1136],
+				"f|key harbour right|0|all": [181760, 13446, 0, 0.1291],
+				"f|key harbour right|1|all": [197120, 15925, 0, 0.1213],
+				"f|key harbour right|2|all": [214720, 12966, 0, 0.1259],
+				"f|key harbour right|3|all": [229440, 14292, 0, 0.117],
+				"f|key harbour right|4|all": [245440, 11711, 0, 0.1114],
+				"f|key harbour right|5|all": [258880, 16000, 0, 0.1146],
+				"f|key harbour right|6|all": [276480, 16000, 0, 0.1287],
+				"f|key harbour right|7|all": [294080, 14324, 0, 0.1282],
+				"f|key harbour right|8|all": [310080, 16000, 0, 0.1189],
+				"f|key harbour right|9|all": [327680, 16000, 0, 0.1361],
+				"f|key harbour right|10|all": [345280, 12795, 0, 0.1229],
+				"f|key harbour first|0|all": [359680, 14382, 0, 0.1144],
+				"f|key harbour first|1|all": [375680, 11854, 0, 0.1],
+				"f|key harbour first|2|all": [389440, 14106, 0, 0.1053],
+				"f|key harbour first|3|all": [405440, 12825, 0, 0.1057],
+				"f|key harbour first|4|all": [420160, 14441, 0, 0.1009],
+				"f|key harbour first|5|all": [436480, 16861, 0, 0.0984],
+				"f|key harbour first|6|all": [455040, 14566, 0, 0.1076],
+				"f|key harbour space|0|all": [471360, 11520, 0, 0.099],
+				"f|key harbour space|1|all": [484480, 6593, 0, 0.0915],
+				"f|key harbour space|2|all": [492800, 9505, 0, 0.1074],
+				"f|key harbour space|3|all": [504000, 11520, 0, 0.1078],
+				"f|key harbour space|4|all": [517120, 9902, 0, 0.1],
+				"f|key harbour space|5|all": [528640, 11520, 0, 0.0972],
+				"f|key harbour space|6|all": [541760, 11520, 0, 0.0965],
+				"f|key harbour clean|0|all": [554880, 8081, 0, 0.0948],
+				"f|key harbour clean|1|all": [564800, 5304, 0, 0.0898],
+				"f|key harbour clean|2|all": [571840, 8320, 0, 0.1045],
+				"f|key harbour clean|3|all": [581760, 6201, 0, 0.1006],
+				"f|key harbour clean|4|all": [589760, 8320, 0, 0.0903],
+				"f|key harbour clean|5|all": [599680, 7974, 0, 0.1021],
+				"f|key harbour clean|6|all": [609280, 7552, 0, 0.0941],
+				"f|key harbour clean|7|all": [618560, 8320, 0, 0.1091],
+				"f|key harbour last|0|all": [628480, 24376, 0, 0.101],
+				"f|key harbour last|1|all": [654720, 20277, 0, 0.0854],
+				"f|key harbour last|2|all": [676800, 19668, 0, 0.0927],
+				"f|key harbour last|3|all": [698240, 22515, 0, 0.0972]
+			},
+			"bytes": 90765
+		},
+		{
+			"file": "harbour.55ac68c64b.mp3",
+			"rate": 24000,
+			"sounds": {
+				"stroke tank 0": [2688, 43200, 0, 0.1294],
+				"stroke tank 1": [2688, 43200, 1, 0.1305],
+				"stroke tank 2": [46464, 43200, 0, 0.1339],
+				"stroke barrel 0": [46464, 16800, 1, 0.1293],
+				"stroke barrel 1": [63840, 16800, 1, 0.1289],
+				"stroke barrel 2": [81216, 16800, 1, 0.1281],
+				"stroke crunch harbour 0": [90240, 7679, 0, 0.1256],
+				"stroke crunch harbour 1": [98495, 7679, 0, 0.1247],
+				"stroke crunch harbour 2": [98592, 7679, 1, 0.1322],
+				"stroke crunch harbour 3": [106750, 7679, 0, 0.1213],
+				"stroke crunch harbour 4": [106847, 7679, 1, 0.1251],
+				"stroke crunch harbour 5": [115005, 7679, 0, 0.1211],
+				"stroke crunch harbour 6": [115102, 7679, 1, 0.1033],
+				"stroke crunch harbour 7": [123260, 7679, 0, 0.1257]
+			},
+			"bytes": 62085
+		}
+	],
+	"last": [
+		{
+			"file": "air-last.15b3b30870.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|air last bed|0|all": [9600, 422400, 2, 0.3924],
+				"f|air last move|0|all": [435520, 300800, 2, 0.2276],
+				"f|air last seldom|0|all": [738240, 94755, 2, 0.1817],
+				"f|air last seldom|1|all": [834880, 93824, 2, 0.2056],
+				"f|air last seldom|2|all": [930560, 91264, 2, 0.1998]
+			},
+			"bytes": 192477
+		},
+		{
+			"file": "road-last.0f30c7d63f.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|key last left|0|all": [8000, 16000, 0, 0.1191],
+				"f|key last left|1|all": [25600, 16000, 0, 0.1265],
+				"f|key last left|2|all": [43200, 16000, 0, 0.1227],
+				"f|key last left|3|all": [60800, 14200, 0, 0.1519],
+				"f|key last left|4|all": [76800, 7157, 0, 0.1298],
+				"f|key last left|5|all": [85760, 14432, 0, 0.1226],
+				"f|key last left|6|all": [102080, 16000, 0, 0.1348],
+				"f|key last left|7|all": [119680, 16000, 0, 0.1384],
+				"f|key last left|8|all": [137280, 14327, 0, 0.1436],
+				"f|key last left|9|all": [153280, 13502, 0, 0.1264],
+				"f|key last left|10|all": [168640, 15687, 0, 0.1247],
+				"f|key last right|0|all": [186240, 16000, 0, 0.1295],
+				"f|key last right|1|all": [203840, 15939, 0, 0.1503],
+				"f|key last right|2|all": [221440, 15472, 0, 0.126],
+				"f|key last right|3|all": [238720, 13193, 0, 0.1104],
+				"f|key last right|4|all": [253760, 12259, 0, 0.1312],
+				"f|key last right|5|all": [267840, 14049, 0, 0.1197],
+				"f|key last right|6|all": [283520, 13144, 0, 0.137],
+				"f|key last right|7|all": [298560, 9967, 0, 0.1128],
+				"f|key last right|8|all": [310400, 11403, 0, 0.1155],
+				"f|key last right|9|all": [323520, 16000, 0, 0.1392],
+				"f|key last right|10|all": [341120, 15518, 0, 0.1259],
+				"f|key last first|0|all": [358400, 13465, 0, 0.102],
+				"f|key last first|1|all": [373760, 8832, 0, 0.1121],
+				"f|key last first|2|all": [384320, 15189, 0, 0.1035],
+				"f|key last first|3|all": [401280, 17920, 0, 0.1033],
+				"f|key last first|4|all": [420800, 11534, 0, 0.0982],
+				"f|key last first|5|all": [434240, 8872, 0, 0.1006],
+				"f|key last first|6|all": [444800, 9313, 0, 0.1007],
+				"f|key last space|0|all": [456000, 11520, 0, 0.1177],
+				"f|key last space|1|all": [469120, 11520, 0, 0.1204],
+				"f|key last space|2|all": [482240, 11520, 0, 0.1238],
+				"f|key last space|3|all": [495360, 11143, 0, 0.1133],
+				"f|key last space|4|all": [508160, 11520, 0, 0.1123],
+				"f|key last space|5|all": [521280, 11520, 0, 0.1137],
+				"f|key last space|6|all": [534400, 11520, 0, 0.1212],
+				"f|key last clean|0|all": [547520, 5991, 0, 0.0815],
+				"f|key last clean|1|all": [555200, 7281, 0, 0.0757],
+				"f|key last clean|2|all": [564160, 6731, 0, 0.0797],
+				"f|key last clean|3|all": [572800, 8320, 0, 0.1017],
+				"f|key last clean|4|all": [582720, 7663, 0, 0.0798],
+				"f|key last clean|5|all": [592000, 7368, 0, 0.1005],
+				"f|key last clean|6|all": [601280, 8295, 0, 0.0837],
+				"f|key last clean|7|all": [611200, 5454, 0, 0.0743],
+				"f|key last last|0|all": [618560, 20620, 0, 0.0968],
+				"f|key last last|1|all": [640960, 19022, 0, 0.1076],
+				"f|key last last|2|all": [661760, 22576, 0, 0.0918],
+				"f|key last last|3|all": [686080, 23478, 0, 0.0978]
+			},
+			"bytes": 89421
+		},
+		{
+			"file": "last.505fcffc80.mp3",
+			"rate": 24000,
+			"sounds": {
+				"stroke hull 0": [2688, 52800, 0, 0.1346],
+				"stroke hull 1": [2688, 52800, 1, 0.1342],
+				"stroke plate 0": [56064, 45600, 0, 0.1368],
+				"stroke plate 1": [56064, 45600, 1, 0.135],
+				"stroke plate 2": [102240, 45600, 0, 0.1401],
+				"stroke barrel 0": [102240, 16800, 1, 0.1293],
+				"stroke barrel 1": [119616, 16800, 1, 0.1289],
+				"stroke barrel 2": [136992, 16800, 1, 0.1281],
+				"stroke crunch last 0": [148416, 7679, 0, 0.1387],
+				"stroke crunch last 1": [154368, 7679, 1, 0.1182],
+				"stroke crunch last 2": [156671, 7679, 0, 0.117],
+				"stroke crunch last 3": [162623, 7679, 1, 0.122],
+				"stroke crunch last 4": [164926, 7679, 0, 0.1235],
+				"stroke crunch last 5": [170878, 7679, 1, 0.1225],
+				"stroke crunch last 6": [173181, 7679, 0, 0.1046],
+				"stroke crunch last 7": [179133, 7679, 1, 0.1313]
+			},
+			"bytes": 101733
+		}
+	],
+	"library": [
+		{
+			"file": "air-library.8e8adcebda.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|air library bed|0|all": [9600, 393600, 2, 0.3922],
+				"f|air library move|0|all": [406720, 291200, 2, 0.1848],
+				"f|air library seldom|0|all": [699840, 55564, 2, 0.1494],
+				"f|air library seldom|1|all": [757120, 68593, 2, 0.1587],
+				"f|air library seldom|2|all": [827520, 84843, 2, 0.1628]
+			},
+			"bytes": 172029
+		},
+		{
+			"file": "road-library.2aaa50a757.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|key library left|0|all": [8000, 13032, 0, 0.1227],
+				"f|key library left|1|all": [22720, 16000, 0, 0.1415],
+				"f|key library left|2|all": [40320, 12426, 0, 0.1198],
+				"f|key library left|3|all": [54400, 14677, 0, 0.1362],
+				"f|key library left|4|all": [70720, 16000, 0, 0.1298],
+				"f|key library left|5|all": [88320, 16000, 0, 0.1309],
+				"f|key library left|6|all": [105920, 12549, 0, 0.1238],
+				"f|key library left|7|all": [120320, 9050, 0, 0.1461],
+				"f|key library left|8|all": [131200, 16000, 0, 0.1266],
+				"f|key library left|9|all": [148800, 11907, 0, 0.1252],
+				"f|key library left|10|all": [162560, 14758, 0, 0.1179],
+				"f|key library right|0|all": [179200, 12278, 0, 0.1236],
+				"f|key library right|1|all": [193280, 11385, 0, 0.116],
+				"f|key library right|2|all": [206400, 11112, 0, 0.1438],
+				"f|key library right|3|all": [219200, 14120, 0, 0.1151],
+				"f|key library right|4|all": [235200, 16000, 0, 0.1264],
+				"f|key library right|5|all": [252800, 16000, 0, 0.1163],
+				"f|key library right|6|all": [270400, 10157, 0, 0.1159],
+				"f|key library right|7|all": [282240, 16000, 0, 0.1393],
+				"f|key library right|8|all": [299840, 9183, 0, 0.1199],
+				"f|key library right|9|all": [310720, 16000, 0, 0.1286],
+				"f|key library right|10|all": [328320, 13209, 0, 0.1501],
+				"f|key library first|0|all": [343360, 17920, 0, 0.1303],
+				"f|key library first|1|all": [362880, 14441, 0, 0.1186],
+				"f|key library first|2|all": [379200, 16099, 0, 0.1037],
+				"f|key library first|3|all": [397120, 9509, 0, 0.1061],
+				"f|key library first|4|all": [408320, 14692, 0, 0.1025],
+				"f|key library first|5|all": [424640, 14318, 0, 0.1031],
+				"f|key library first|6|all": [440640, 14525, 0, 0.1089],
+				"f|key library space|0|all": [456960, 7631, 0, 0.1226],
+				"f|key library space|1|all": [466240, 11520, 0, 0.1411],
+				"f|key library space|2|all": [479360, 9915, 0, 0.1329],
+				"f|key library space|3|all": [490880, 11520, 0, 0.1339],
+				"f|key library space|4|all": [504000, 11520, 0, 0.1297],
+				"f|key library space|5|all": [517120, 11520, 0, 0.1428],
+				"f|key library space|6|all": [530240, 11520, 0, 0.1302],
+				"f|key library clean|0|all": [543360, 8074, 0, 0.0678],
+				"f|key library clean|1|all": [553280, 6257, 0, 0.0765],
+				"f|key library clean|2|all": [561280, 7576, 0, 0.0831],
+				"f|key library clean|3|all": [570560, 7753, 0, 0.0738],
+				"f|key library clean|4|all": [580160, 5901, 0, 0.0731],
+				"f|key library clean|5|all": [587840, 7179, 0, 0.0726],
+				"f|key library clean|6|all": [596800, 6940, 0, 0.0736],
+				"f|key library clean|7|all": [605440, 7073, 0, 0.079],
+				"f|key library last|0|all": [614400, 23270, 0, 0.0837],
+				"f|key library last|1|all": [639360, 20471, 0, 0.0943],
+				"f|key library last|2|all": [661440, 21414, 0, 0.0997],
+				"f|key library last|3|all": [684480, 18972, 0, 0.0786]
+			},
+			"bytes": 88653
+		},
+		{
+			"file": "library.93a256a4f1.mp3",
+			"rate": 24000,
+			"sounds": {
+				"stroke crack 0": [2688, 21600, 0, 0.1279],
+				"stroke crack 1": [2688, 16800, 1, 0.1315],
+				"stroke crack 2": [20064, 16800, 1, 0.1424],
+				"stroke crunch library 5": [24864, 7680, 0, 0.1262],
+				"stroke crunch library 0": [33120, 7679, 0, 0.1267],
+				"stroke crunch library 1": [37440, 7679, 1, 0.1256],
+				"stroke crunch library 2": [41375, 7679, 0, 0.132],
+				"stroke crunch library 3": [45695, 7679, 1, 0.1279],
+				"stroke crunch library 4": [49630, 7679, 0, 0.124],
+				"stroke crunch library 6": [53950, 7679, 1, 0.1315],
+				"stroke crunch library 7": [57885, 7679, 0, 0.1278]
+			},
+			"bytes": 40221
+		}
+	],
+	"mirror": [
+		{
+			"file": "air-mirror.958f48c797.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|air mirror move|0|all": [9600, 294399, 2, 0.4062],
+				"f|air mirror seldom|0|all": [305919, 90757, 2, 0.1453],
+				"f|air mirror seldom|1|all": [398399, 81257, 2, 0.1809],
+				"f|air mirror seldom|2|all": [481279, 88730, 2, 0.1467]
+			},
+			"bytes": 107805
+		},
+		{
+			"file": "road-mirror.bfabefb63f.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|key mirror left|0|all": [8000, 16000, 0, 0.1341],
+				"f|key mirror left|1|all": [25600, 16000, 0, 0.105],
+				"f|key mirror left|2|all": [43200, 12882, 0, 0.1075],
+				"f|key mirror left|3|all": [57920, 11446, 0, 0.1147],
+				"f|key mirror left|4|all": [71040, 16000, 0, 0.1083],
+				"f|key mirror left|5|all": [88640, 13112, 0, 0.1048],
+				"f|key mirror left|6|all": [103360, 16000, 0, 0.1317],
+				"f|key mirror left|7|all": [120960, 15778, 0, 0.1104],
+				"f|key mirror left|8|all": [138560, 16000, 0, 0.1021],
+				"f|key mirror left|9|all": [156160, 12900, 0, 0.0815],
+				"f|key mirror left|10|all": [170880, 16000, 0, 0.1052],
+				"f|key mirror right|0|all": [188480, 10628, 0, 0.1155],
+				"f|key mirror right|1|all": [200960, 16000, 0, 0.096],
+				"f|key mirror right|2|all": [218560, 11811, 0, 0.1036],
+				"f|key mirror right|3|all": [232000, 12509, 0, 0.1001],
+				"f|key mirror right|4|all": [246400, 15470, 0, 0.0996],
+				"f|key mirror right|5|all": [263680, 12070, 0, 0.109],
+				"f|key mirror right|6|all": [277440, 14757, 0, 0.1206],
+				"f|key mirror right|7|all": [294080, 16000, 0, 0.1168],
+				"f|key mirror right|8|all": [311680, 14209, 0, 0.0925],
+				"f|key mirror right|9|all": [327680, 16000, 0, 0.1054],
+				"f|key mirror right|10|all": [345280, 16000, 0, 0.1121],
+				"f|key mirror first|0|all": [362880, 17920, 0, 0.0781],
+				"f|key mirror first|1|all": [382400, 10001, 0, 0.1175],
+				"f|key mirror first|2|all": [394240, 14372, 0, 0.0968],
+				"f|key mirror first|3|all": [410240, 17920, 0, 0.1042],
+				"f|key mirror first|4|all": [429760, 10389, 0, 0.0989],
+				"f|key mirror first|5|all": [441920, 12066, 0, 0.095],
+				"f|key mirror first|6|all": [455680, 10364, 0, 0.1077],
+				"f|key mirror space|0|all": [467840, 10574, 0, 0.085],
+				"f|key mirror space|1|all": [480320, 11520, 0, 0.0792],
+				"f|key mirror space|2|all": [493440, 11520, 0, 0.0797],
+				"f|key mirror space|3|all": [506560, 11520, 0, 0.1037],
+				"f|key mirror space|4|all": [519679, 11520, 0, 0.1206],
+				"f|key mirror space|5|all": [532800, 7720, 0, 0.0859],
+				"f|key mirror space|6|all": [542400, 10471, 0, 0.1265],
+				"f|key mirror clean|0|all": [554560, 8320, 0, 0.1643],
+				"f|key mirror clean|1|all": [564480, 7497, 0, 0.1466],
+				"f|key mirror clean|2|all": [573760, 6209, 0, 0.1257],
+				"f|key mirror clean|3|all": [581760, 8320, 0, 0.1596],
+				"f|key mirror clean|4|all": [591680, 8320, 0, 0.1667],
+				"f|key mirror clean|5|all": [601600, 8320, 0, 0.1687],
+				"f|key mirror clean|6|all": [611520, 7524, 0, 0.1386],
+				"f|key mirror clean|7|all": [620800, 8320, 0, 0.1435],
+				"f|key mirror last|0|all": [630720, 21083, 0, 0.0908],
+				"f|key mirror last|1|all": [653440, 21242, 0, 0.1155],
+				"f|key mirror last|2|all": [676480, 21917, 0, 0.1096],
+				"f|key mirror last|3|all": [700160, 22827, 0, 0.1113]
+			},
+			"bytes": 113805
+		},
+		{
+			"file": "mirror.207fb56b07.mp3",
+			"rate": 24000,
+			"sounds": {
+				"stroke glass 0": [2688, 38401, 0, 0.1322],
+				"stroke glass 1": [2688, 38400, 1, 0.1325],
+				"stroke crunch mirror 0": [41664, 7679, 1, 0.1221],
+				"stroke crunch mirror 1": [41665, 7679, 0, 0.1226],
+				"stroke crunch mirror 2": [49919, 7679, 1, 0.123],
+				"stroke crunch mirror 3": [49920, 7679, 0, 0.1174],
+				"stroke crunch mirror 4": [58174, 7679, 1, 0.1289],
+				"stroke crunch mirror 5": [58175, 7679, 0, 0.1236],
+				"stroke crunch mirror 6": [66429, 7679, 1, 0.124],
+				"stroke crunch mirror 7": [66430, 7679, 0, 0.1254]
+			},
+			"bytes": 40821
+		}
+	],
+	"valley": [
+		{
+			"file": "air-valley.6646146db7.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|air valley bed|0|all": [9600, 457600, 2, 0.3459],
+				"f|air valley move|0|all": [470720, 387200, 2, 0.1417],
+				"f|air valley seldom|0|all": [859840, 93960, 2, 0.3215],
+				"f|air valley seldom|1|all": [955520, 94384, 2, 0.2483],
+				"f|air valley seldom|2|all": [1051520, 94654, 2, 0.2291]
+			},
+			"bytes": 179877
+		},
+		{
+			"file": "road-valley.1c57e1eb50.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|key valley left|0|all": [8000, 16000, 0, 0.1197],
+				"f|key valley left|1|all": [25600, 16000, 0, 0.1315],
+				"f|key valley left|2|all": [43200, 12740, 0, 0.1196],
+				"f|key valley left|3|all": [57600, 16000, 0, 0.1296],
+				"f|key valley left|4|all": [75200, 14147, 0, 0.1183],
+				"f|key valley left|5|all": [91200, 16000, 0, 0.1099],
+				"f|key valley left|6|all": [108800, 16000, 0, 0.1255],
+				"f|key valley left|7|all": [126400, 11616, 0, 0.1251],
+				"f|key valley left|8|all": [139840, 16000, 0, 0.1224],
+				"f|key valley left|9|all": [157440, 16000, 0, 0.1224],
+				"f|key valley left|10|all": [175040, 16000, 0, 0.129],
+				"f|key valley right|0|all": [192640, 16000, 0, 0.1384],
+				"f|key valley right|1|all": [210240, 16000, 0, 0.13],
+				"f|key valley right|2|all": [227840, 16000, 0, 0.1354],
+				"f|key valley right|3|all": [245440, 16000, 0, 0.1127],
+				"f|key valley right|4|all": [263040, 8168, 0, 0.1233],
+				"f|key valley right|5|all": [272960, 11179, 0, 0.1333],
+				"f|key valley right|6|all": [285760, 13353, 0, 0.1251],
+				"f|key valley right|7|all": [300800, 11305, 0, 0.1209],
+				"f|key valley right|8|all": [313920, 16000, 0, 0.1118],
+				"f|key valley right|9|all": [331520, 16000, 0, 0.1103],
+				"f|key valley right|10|all": [349120, 12623, 0, 0.1447],
+				"f|key valley first|0|all": [363520, 12663, 0, 0.1101],
+				"f|key valley first|1|all": [377920, 16286, 0, 0.1124],
+				"f|key valley first|2|all": [395840, 9825, 0, 0.1023],
+				"f|key valley first|3|all": [407360, 15567, 0, 0.1045],
+				"f|key valley first|4|all": [424640, 11108, 0, 0.1053],
+				"f|key valley first|5|all": [437440, 9584, 0, 0.1041],
+				"f|key valley first|6|all": [448640, 17920, 0, 0.0912],
+				"f|key valley space|0|all": [468160, 11520, 0, 0.1129],
+				"f|key valley space|1|all": [481280, 8850, 0, 0.1206],
+				"f|key valley space|2|all": [491840, 8558, 0, 0.1075],
+				"f|key valley space|3|all": [502080, 11520, 0, 0.1072],
+				"f|key valley space|4|all": [515200, 11520, 0, 0.1014],
+				"f|key valley space|5|all": [528320, 10225, 0, 0.103],
+				"f|key valley space|6|all": [540160, 11520, 0, 0.1079],
+				"f|key valley clean|0|all": [553280, 8320, 0, 0.1096],
+				"f|key valley clean|1|all": [563200, 8320, 0, 0.114],
+				"f|key valley clean|2|all": [573120, 7931, 0, 0.1306],
+				"f|key valley clean|3|all": [582720, 6820, 0, 0.1173],
+				"f|key valley clean|4|all": [591360, 6086, 0, 0.0908],
+				"f|key valley clean|5|all": [599360, 6680, 0, 0.1004],
+				"f|key valley clean|6|all": [607680, 8195, 0, 0.1274],
+				"f|key valley clean|7|all": [617600, 6329, 0, 0.1029],
+				"f|key valley last|0|all": [625600, 23000, 0, 0.0953],
+				"f|key valley last|1|all": [650240, 22963, 0, 0.1074],
+				"f|key valley last|2|all": [674880, 20063, 0, 0.0874],
+				"f|key valley last|3|all": [696640, 22128, 0, 0.0818]
+			},
+			"bytes": 90573
+		},
+		{
+			"file": "valley.0c8b4d0522.mp3",
+			"rate": 24000,
+			"sounds": {
+				"stroke marble 0": [2688, 21599, 0, 0.119],
+				"stroke marble 1": [2688, 21599, 1, 0.1211],
+				"stroke marble 2": [24863, 21599, 0, 0.1227],
+				"stroke marble 3": [24863, 21599, 1, 0.1259],
+				"stroke crunch valley 0": [47038, 7679, 0, 0.1252],
+				"stroke crunch valley 1": [47038, 7679, 1, 0.1267],
+				"stroke crunch valley 2": [55293, 7679, 0, 0.1258],
+				"stroke crunch valley 3": [55293, 7679, 1, 0.1086],
+				"stroke crunch valley 4": [63548, 7679, 0, 0.1251],
+				"stroke crunch valley 5": [63548, 7679, 1, 0.1256],
+				"stroke crunch valley 6": [71803, 7679, 0, 0.1311],
+				"stroke crunch valley 7": [71803, 7679, 1, 0.1248]
+			},
+			"bytes": 56325
+		}
+	],
+	"winter": [
+		{
+			"file": "air-winter.488e3141de.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|air winter bed|0|all": [9600, 534400, 2, 0.3038],
+				"f|air winter move|0|all": [547520, 348800, 2, 0.2541],
+				"f|air winter seldom|0|all": [898240, 92964, 2, 0.3364],
+				"f|air winter seldom|1|all": [992960, 94438, 2, 0.2781],
+				"f|air winter seldom|2|all": [1089280, 91911, 2, 0.3237]
+			},
+			"bytes": 185397
+		},
+		{
+			"file": "road-winter.9cfa626cb3.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|key winter left|0|all": [8000, 15029, 0, 0.0988],
+				"f|key winter left|1|all": [24640, 8057, 0, 0.1345],
+				"f|key winter left|2|all": [34560, 16000, 0, 0.1178],
+				"f|key winter left|3|all": [52160, 16000, 0, 0.1348],
+				"f|key winter left|4|all": [69760, 16000, 0, 0.1166],
+				"f|key winter left|5|all": [87360, 12245, 0, 0.1418],
+				"f|key winter left|6|all": [101440, 16000, 0, 0.1161],
+				"f|key winter left|7|all": [119040, 16000, 0, 0.1108],
+				"f|key winter left|8|all": [136640, 16000, 0, 0.1084],
+				"f|key winter left|9|all": [154240, 12889, 0, 0.1017],
+				"f|key winter left|10|all": [168960, 16000, 0, 0.0968],
+				"f|key winter right|0|all": [186560, 14281, 0, 0.1153],
+				"f|key winter right|1|all": [202560, 14305, 0, 0.1293],
+				"f|key winter right|2|all": [218560, 14459, 0, 0.1043],
+				"f|key winter right|3|all": [234880, 14130, 0, 0.1472],
+				"f|key winter right|4|all": [250880, 9901, 0, 0.1228],
+				"f|key winter right|5|all": [262400, 16000, 0, 0.1106],
+				"f|key winter right|6|all": [280000, 16000, 0, 0.1096],
+				"f|key winter right|7|all": [297600, 16000, 0, 0.1268],
+				"f|key winter right|8|all": [315200, 16000, 0, 0.1315],
+				"f|key winter right|9|all": [332800, 16000, 0, 0.1316],
+				"f|key winter right|10|all": [350400, 16000, 0, 0.1122],
+				"f|key winter first|0|all": [368000, 9502, 0, 0.0919],
+				"f|key winter first|1|all": [379200, 17920, 0, 0.1302],
+				"f|key winter first|2|all": [398720, 12736, 0, 0.0988],
+				"f|key winter first|3|all": [413120, 13783, 0, 0.1207],
+				"f|key winter first|4|all": [428800, 9424, 0, 0.1214],
+				"f|key winter first|5|all": [440000, 17920, 0, 0.0962],
+				"f|key winter first|6|all": [459520, 17809, 0, 0.1169],
+				"f|key winter space|0|all": [479040, 10793, 0, 0.164],
+				"f|key winter space|1|all": [491520, 11520, 0, 0.1202],
+				"f|key winter space|2|all": [504640, 11520, 0, 0.1274],
+				"f|key winter space|3|all": [517760, 11520, 0, 0.1357],
+				"f|key winter space|4|all": [530880, 11520, 0, 0.1135],
+				"f|key winter space|5|all": [544000, 11520, 0, 0.132],
+				"f|key winter space|6|all": [557120, 11520, 0, 0.1288],
+				"f|key winter clean|0|all": [570240, 8320, 0, 0.0794],
+				"f|key winter clean|1|all": [580160, 6822, 0, 0.0801],
+				"f|key winter clean|2|all": [588800, 6012, 0, 0.0593],
+				"f|key winter clean|3|all": [596480, 6769, 0, 0.0608],
+				"f|key winter clean|4|all": [605120, 8320, 0, 0.0566],
+				"f|key winter clean|5|all": [615040, 7491, 0, 0.081],
+				"f|key winter clean|6|all": [624320, 6966, 0, 0.0685],
+				"f|key winter clean|7|all": [632960, 6328, 0, 0.0645],
+				"f|key winter last|0|all": [640960, 24879, 0, 0.0947],
+				"f|key winter last|1|all": [667520, 18087, 0, 0.1185],
+				"f|key winter last|2|all": [687360, 23494, 0, 0.0972],
+				"f|key winter last|3|all": [712640, 26149, 0, 0.1053]
+			},
+			"bytes": 93069
+		},
+		{
+			"file": "winter.99a1bf0ff6.mp3",
+			"rate": 24000,
+			"sounds": {
+				"stroke crack 0": [2688, 21600, 0, 0.1279],
+				"stroke crack 1": [2688, 16800, 1, 0.1315],
+				"stroke crack 2": [20064, 16800, 1, 0.1424],
+				"stroke crunch winter 3": [24864, 7680, 0, 0.1248],
+				"stroke crunch winter 0": [33120, 7679, 0, 0.137],
+				"stroke crunch winter 1": [37440, 7679, 1, 0.1044],
+				"stroke crunch winter 2": [41375, 7679, 0, 0.1223],
+				"stroke crunch winter 4": [45695, 7679, 1, 0.1244],
+				"stroke crunch winter 5": [49630, 7679, 0, 0.1267],
+				"stroke crunch winter 6": [53950, 7679, 1, 0.1307],
+				"stroke crunch winter 7": [57885, 7679, 0, 0.124]
+			},
+			"bytes": 40221
+		}
+	],
+	"beast ghost": [
+		{
+			"file": "beast-ghost.a6ded35843.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|beast ghost near|0|all": [8000, 132632, 0, 0.2352],
+				"f|beast ghost act|0|all": [142400, 52194, 0, 0.0869],
+				"f|beast ghost act|1|all": [196480, 35801, 0, 0.0912],
+				"f|beast ghost pass|0|all": [233920, 57600, 0, 0.2427]
+			},
+			"bytes": 55557
+		}
+	],
+	"beast lantern": [
+		{
+			"file": "beast-lantern.78a98b20ad.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|beast lantern near|0|all": [8000, 121894, 0, 0.0873],
+				"f|beast lantern act|0|all": [131520, 32877, 0, 0.1837],
+				"f|beast lantern act|1|all": [166080, 50205, 0, 0.1802],
+				"f|beast lantern pass|0|all": [217920, 57600, 0, 0.1884]
+			},
+			"bytes": 52533
+		}
+	],
+	"beast mech": [
+		{
+			"file": "beast-mech.b4a11ed96d.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|beast mech near|0|all": [8000, 123126, 0, 0.1513],
+				"f|beast mech act|0|all": [132800, 78180, 0, 0.1069],
+				"f|beast mech act|1|all": [212800, 77264, 0, 0.0973],
+				"f|beast mech pass|0|all": [291840, 56694, 0, 0.1692]
+			},
+			"bytes": 66357
+		}
+	],
+	"beast moon": [
+		{
+			"file": "beast-moon.3093b416c0.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|beast moon near|0|all": [8000, 123153, 0, 0.2057],
+				"f|beast moon act|0|all": [132800, 54458, 0, 0.0817],
+				"f|beast moon act|1|all": [189120, 65000, 0, 0.0851],
+				"f|beast moon pass|0|all": [256000, 56022, 0, 0.15]
+			},
+			"bytes": 59445
+		}
+	],
+	"beast river": [
+		{
+			"file": "beast-river.d91d9b7e8a.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|beast river near|0|all": [8000, 122550, 0, 0.1669],
+				"f|beast river act|0|all": [132160, 97437, 0, 0.1456],
+				"f|beast river act|1|all": [231360, 96739, 0, 0.1447],
+				"f|beast river pass|0|all": [329920, 57363, 0, 0.195]
+			},
+			"bytes": 73485
+		}
+	],
+	"beast scarecrow": [
+		{
+			"file": "beast-scarecrow.113303f238.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|beast scarecrow near|0|all": [8000, 127079, 0, 0.1944],
+				"f|beast scarecrow act|0|all": [136960, 73167, 0, 0.1309],
+				"f|beast scarecrow act|1|all": [211840, 61329, 0, 0.1287],
+				"f|beast scarecrow pass|0|all": [274880, 56937, 0, 0.1766]
+			},
+			"bytes": 63117
+		}
+	],
+	"beast shrine": [
+		{
+			"file": "beast-shrine.8cfdf0995b.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|beast shrine near|0|all": [8000, 93897, 0, 0.1445],
+				"f|beast shrine act|0|all": [103680, 65110, 0, 0.1531],
+				"f|beast shrine act|1|all": [170560, 64204, 0, 0.158],
+				"f|beast shrine pass|0|all": [236480, 57600, 0, 0.1049]
+			},
+			"bytes": 55989
+		}
+	],
+	"beast spider": [
+		{
+			"file": "beast-spider.a49a4e3f82.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|beast spider near|0|all": [8000, 131639, 0, 0.1344],
+				"f|beast spider act|0|all": [141440, 47643, 0, 0.1104],
+				"f|beast spider act|1|all": [190720, 66686, 0, 0.1134],
+				"f|beast spider pass|0|all": [259200, 56478, 0, 0.1563]
+			},
+			"bytes": 60093
+		}
+	],
+	"beast train": [
+		{
+			"file": "beast-train.4085f4e5a2.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|beast train near|0|all": [8000, 125971, 0, 0.138],
+				"f|beast train act|0|all": [135680, 101060, 0, 0.1464],
+				"f|beast train act|1|all": [238400, 95303, 0, 0.1649],
+				"f|beast train pass|0|all": [335360, 57600, 0, 0.1613],
+				"f|beast train roar|0|all": [394560, 100924, 0, 0.2065]
+			},
+			"bytes": 93789
+		}
+	],
+	"beast tree": [
+		{
+			"file": "beast-tree.cb80c99bb1.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|beast tree near|0|all": [8000, 131336, 0, 0.144],
+				"f|beast tree act|0|all": [141120, 66593, 0, 0.0814],
+				"f|beast tree act|1|all": [209600, 66366, 0, 0.0814],
+				"f|beast tree pass|0|all": [277760, 56411, 0, 0.1927]
+			},
+			"bytes": 63549
+		}
+	],
+	"hand iron": [
+		{
+			"file": "hand-iron.b7b818f357.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|hand iron first|0|all": [8000, 4649, 0, 0.0765],
+				"f|hand iron first|1|all": [14400, 4766, 0, 0.0781],
+				"f|hand iron first|2|all": [20800, 6622, 0, 0.0772],
+				"f|hand iron first|3|all": [29120, 7951, 0, 0.0871],
+				"f|hand iron first|4|all": [38720, 7164, 0, 0.0773],
+				"f|hand iron space|0|all": [47680, 9065, 0, 0.0876],
+				"f|hand iron space|1|all": [58560, 5852, 0, 0.0804],
+				"f|hand iron space|2|all": [66240, 6410, 0, 0.0791],
+				"f|hand iron space|3|all": [74560, 7689, 0, 0.0807],
+				"f|hand iron space|4|all": [84160, 7357, 0, 0.0818],
+				"f|hand iron left|0|all": [93120, 4340, 0, 0.0729],
+				"f|hand iron left|1|all": [99200, 7754, 0, 0.0793],
+				"f|hand iron left|2|all": [108800, 6442, 0, 0.0702],
+				"f|hand iron left|3|all": [117120, 8896, 0, 0.0773],
+				"f|hand iron left|4|all": [127680, 9076, 0, 0.0729],
+				"f|hand iron left|5|all": [138560, 4525, 0, 0.0745],
+				"f|hand iron left|6|all": [144960, 6657, 0, 0.0724],
+				"f|hand iron left|7|all": [153280, 6766, 0, 0.0712],
+				"f|hand iron right|0|all": [161920, 5788, 0, 0.0806],
+				"f|hand iron right|1|all": [169600, 5564, 0, 0.0762],
+				"f|hand iron right|2|all": [176960, 4990, 0, 0.0835],
+				"f|hand iron right|3|all": [183680, 8793, 0, 0.0813],
+				"f|hand iron right|4|all": [194240, 6008, 0, 0.0796],
+				"f|hand iron right|5|all": [201920, 8232, 0, 0.0798],
+				"f|hand iron right|6|all": [211840, 6611, 0, 0.0795],
+				"f|hand iron right|7|all": [220160, 7456, 0, 0.0823]
+			},
+			"bytes": 36405
+		}
+	],
+	"hand soft": [
+		{
+			"file": "hand-soft.e5823c4324.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|hand soft first|0|all": [8000, 6628, 0, 0.1028],
+				"f|hand soft first|1|all": [16320, 4806, 0, 0.1026],
+				"f|hand soft first|2|all": [23040, 4577, 0, 0.111],
+				"f|hand soft first|3|all": [29440, 5213, 0, 0.1039],
+				"f|hand soft first|4|all": [36480, 5308, 0, 0.1153],
+				"f|hand soft space|0|all": [43520, 5401, 0, 0.087],
+				"f|hand soft space|1|all": [50560, 4512, 0, 0.0856],
+				"f|hand soft space|2|all": [56960, 5210, 0, 0.086],
+				"f|hand soft space|3|all": [64000, 4689, 0, 0.0854],
+				"f|hand soft space|4|all": [70400, 4166, 0, 0.091],
+				"f|hand soft left|0|all": [76480, 4681, 0, 0.1087],
+				"f|hand soft left|1|all": [82880, 6237, 0, 0.1035],
+				"f|hand soft left|2|all": [90880, 7296, 0, 0.1025],
+				"f|hand soft left|3|all": [99840, 5312, 0, 0.1067],
+				"f|hand soft left|4|all": [106880, 6817, 0, 0.1031],
+				"f|hand soft left|5|all": [115520, 5802, 0, 0.0972],
+				"f|hand soft left|6|all": [123200, 4974, 0, 0.1066],
+				"f|hand soft left|7|all": [129919, 4704, 0, 0.1044],
+				"f|hand soft right|0|all": [136320, 4790, 0, 0.0963],
+				"f|hand soft right|1|all": [142720, 4907, 0, 0.0988],
+				"f|hand soft right|2|all": [149440, 5338, 0, 0.1007],
+				"f|hand soft right|3|all": [156480, 4589, 0, 0.0985],
+				"f|hand soft right|4|all": [162880, 5063, 0, 0.0955],
+				"f|hand soft right|5|all": [169600, 5298, 0, 0.0988],
+				"f|hand soft right|6|all": [176640, 5461, 0, 0.0996],
+				"f|hand soft right|7|all": [184000, 4738, 0, 0.1018]
+			},
+			"bytes": 30285
+		}
+	],
+	"nursery": [
+		{
+			"file": "road-nursery.22029f51f5.mp3",
+			"rate": 32000,
+			"tick": 0.1,
+			"sounds": {
+				"f|key nursery left|0|all": [8000, 15435, 0, 0.1449],
+				"f|key nursery left|1|all": [25280, 6524, 0, 0.1171],
+				"f|key nursery left|2|all": [33600, 14517, 0, 0.1233],
+				"f|key nursery left|3|all": [49920, 16000, 0, 0.1383],
+				"f|key nursery left|4|all": [67520, 10318, 0, 0.151],
+				"f|key nursery left|5|all": [79680, 12555, 0, 0.1253],
+				"f|key nursery left|6|all": [94080, 16000, 0, 0.1543],
+				"f|key nursery left|7|all": [111680, 16000, 0, 0.1545],
+				"f|key nursery left|8|all": [129280, 16000, 0, 0.1268],
+				"f|key nursery left|9|all": [146880, 11989, 0, 0.1219],
+				"f|key nursery left|10|all": [160640, 9256, 0, 0.1295],
+				"f|key nursery right|0|all": [171520, 12068, 0, 0.147],
+				"f|key nursery right|1|all": [185280, 16000, 0, 0.1332],
+				"f|key nursery right|2|all": [202880, 12745, 0, 0.1257],
+				"f|key nursery right|3|all": [217280, 11422, 0, 0.1094],
+				"f|key nursery right|4|all": [230400, 9257, 0, 0.1184],
+				"f|key nursery right|5|all": [241280, 11853, 0, 0.1216],
+				"f|key nursery right|6|all": [255040, 10532, 0, 0.1211],
+				"f|key nursery right|7|all": [267200, 10198, 0, 0.114],
+				"f|key nursery right|8|all": [279040, 12825, 0, 0.1252],
+				"f|key nursery right|9|all": [293760, 16000, 0, 0.1253],
+				"f|key nursery right|10|all": [311360, 7195, 0, 0.1193],
+				"f|key nursery first|0|all": [320320, 13696, 0, 0.1133],
+				"f|key nursery first|1|all": [335680, 9968, 0, 0.1213],
+				"f|key nursery first|2|all": [347520, 12841, 0, 0.1153],
+				"f|key nursery first|3|all": [362240, 8744, 0, 0.1123],
+				"f|key nursery first|4|all": [372800, 9409, 0, 0.1197],
+				"f|key nursery first|5|all": [384000, 7823, 0, 0.1159],
+				"f|key nursery first|6|all": [393600, 9818, 0, 0.1337],
+				"f|key nursery space|0|all": [405120, 6913, 0, 0.1359],
+				"f|key nursery space|1|all": [413760, 11520, 0, 0.1284],
+				"f|key nursery space|2|all": [426880, 11520, 0, 0.139],
+				"f|key nursery space|3|all": [440000, 11520, 0, 0.1329],
+				"f|key nursery space|4|all": [453120, 9880, 0, 0.1322],
+				"f|key nursery space|5|all": [464640, 11520, 0, 0.1418],
+				"f|key nursery space|6|all": [477760, 8688, 0, 0.1246],
+				"f|key nursery clean|0|all": [488320, 4422, 0, 0.0626],
+				"f|key nursery clean|1|all": [494400, 5419, 0, 0.062],
+				"f|key nursery clean|2|all": [501440, 6323, 0, 0.063],
+				"f|key nursery clean|3|all": [509440, 6780, 0, 0.0644],
+				"f|key nursery clean|4|all": [518080, 5067, 0, 0.0618],
+				"f|key nursery clean|5|all": [524800, 4102, 0, 0.064],
+				"f|key nursery clean|6|all": [530560, 5920, 0, 0.0624],
+				"f|key nursery clean|7|all": [538240, 6842, 0, 0.0617],
+				"f|key nursery last|0|all": [546880, 15907, 0, 0.1095],
+				"f|key nursery last|1|all": [564480, 15232, 0, 0.1323],
+				"f|key nursery last|2|all": [581440, 23062, 0, 0.1415],
+				"f|key nursery last|3|all": [606400, 21494, 0, 0.151]
+			},
+			"bytes": 79149
+		}
+	],
+	"all": [
+		{
+			"file": "all.8668dcb617.mp3",
+			"rate": 24000,
+			"sounds": {
+				"note bell 49": [2688, 120000, 0, 0.1573],
+				"note growl 36": [2688, 100800, 1, 0.1456],
+				"note bass 36": [104064, 36000, 1, 0.1377],
+				"stroke odaiko 0": [123264, 36000, 0, 0.133],
+				"stroke odaiko 1": [140640, 36000, 1, 0.137],
+				"stroke odaiko 2": [159840, 36000, 0, 0.1382],
+				"note bass 32": [177216, 36000, 1, 0.1392],
+				"stroke snare 0": [196416, 14400, 0, 0.13],
+				"stroke snare 1": [211392, 14400, 0, 0.1275],
+				"stroke snare 2": [213792, 14400, 1, 0.127],
+				"stroke taiko 1": [226368, 14400, 0, 0.1325],
+				"stroke taiko 2": [228768, 14400, 1, 0.1366],
+				"stroke taiko 0": [241344, 14400, 0, 0.1332],
+				"note spicc 42": [243744, 10800, 1, 0.1298],
+				"note spicc 43": [255120, 8640, 1, 0.1365],
+				"stroke hand 4": [256320, 7200, 0, 0.124],
+				"stroke hand 0": [264096, 7199, 0, 0.1249],
+				"stroke hand 1": [264336, 7199, 1, 0.1247],
+				"stroke hand 2": [271871, 7199, 0, 0.1244],
+				"stroke hand 3": [272111, 7199, 1, 0.1148],
+				"note metal 60": [279886, 105600, 2, 0.1651],
+				"note metal 72": [386062, 76800, 2, 0.1503]
+			},
+			"bytes": 232581
+		}
+	],
+	"hero atrament": [
+		{
+			"file": "hero-atrament.007d37ec3c.mp3",
+			"rate": 24000,
+			"sounds": { "note atrament 42": [2688, 40800, 0, 0.1434] },
+			"bytes": 11757
+		}
+	],
+	"hero benthe": [
+		{
+			"file": "hero-benthe.43a998373f.mp3",
+			"rate": 24000,
+			"sounds": { "note benthe 73": [2688, 48000, 0, 0.143] },
+			"bytes": 15237
+		}
+	],
+	"hero crake": [
+		{
+			"file": "hero-crake.258c570423.mp3",
+			"rate": 24000,
+			"sounds": { "note crake 60": [2688, 40800, 0, 0.1399] },
+			"bytes": 13893
+		}
+	],
+	"hero holt": [
+		{
+			"file": "hero-holt.0693ba4fd5.mp3",
+			"rate": 24000,
+			"sounds": { "note holt 53": [2688, 12000, 0, 0.1245] },
+			"bytes": 5109
+		}
+	],
+	"hero ione": [
+		{
+			"file": "hero-ione.ca151879fd.mp3",
+			"rate": 24000,
+			"sounds": {
+				"note ione 63": [2688, 45600, 0, 0.1522],
+				"note ione 75": [2688, 43200, 1, 0.1495]
+			},
+			"bytes": 27309
+		}
+	],
+	"hero juno": [
+		{
+			"file": "hero-juno.2a267f1d44.mp3",
+			"rate": 24000,
+			"sounds": { "note juno 53": [2688, 21600, 0, 0.1252] },
+			"bytes": 7389
+		}
+	],
+	"hero nobody": [
+		{
+			"file": "hero-nobody.1cf5daade2.mp3",
+			"rate": 24000,
+			"sounds": { "note nobody 74": [2688, 33600, 0, 0.1263] },
+			"bytes": 9909
+		}
+	],
+	"hero pavane": [
+		{
+			"file": "hero-pavane.09de006f43.mp3",
+			"rate": 24000,
+			"sounds": { "note pavane 55": [2688, 36000, 0, 0.1283] },
+			"bytes": 10749
+		}
+	],
+	"hero toll": [
+		{
+			"file": "hero-toll.ecff89daef.mp3",
+			"rate": 24000,
+			"sounds": { "note toll 61": [2688, 62400, 0, 0.1339] },
+			"bytes": 15813
+		}
+	],
+	"hero vellum": [
+		{
+			"file": "hero-vellum.ffa2abf2db.mp3",
+			"rate": 24000,
+			"sounds": { "note vellum 71": [2688, 38400, 0, 0.144] },
+			"bytes": 13317
+		}
+	]
+}
