@@ -19,6 +19,7 @@ test.describe.configure({ retries: 0 });
 declare global {
 	interface Window {
 		__giveBack?: () => void;
+		__ear?: AnalyserNode;
 	}
 }
 
@@ -33,6 +34,34 @@ function setHidden(page: Page, hidden: boolean) {
 		});
 		document.dispatchEvent(new Event("visibilitychange"));
 	}, hidden);
+}
+
+/** Listens in on what the page sends to the speakers. Call it before opening. */
+function listenIn(page: Page) {
+	return page.addInitScript(() => {
+		const { connect } = AudioNode.prototype;
+		AudioNode.prototype.connect = function (
+			this: AudioNode,
+			to: AudioNode | AudioParam,
+			...rest: number[]
+		) {
+			if (to instanceof AudioDestinationNode && !window.__ear) {
+				window.__ear = new AnalyserNode(this.context);
+				Reflect.apply(connect, this, [window.__ear]);
+			}
+			return Reflect.apply(connect, this, [to, ...rest]);
+		} as typeof connect;
+	});
+}
+
+/** The loudest of what is heard at this moment, 0 to 1. */
+function loudness(page: Page) {
+	return page.evaluate(() => {
+		if (!window.__ear) return 0;
+		const samples = new Float32Array(window.__ear.fftSize);
+		window.__ear.getFloatTimeDomainData(samples);
+		return Math.max(...samples.map(Math.abs));
+	});
 }
 
 /** As a browser does that is short of memory. `__giveBack` ends it. */
@@ -83,14 +112,20 @@ test.describe("a visit", () => {
 		await page.keyboard.press("t");
 		await page.keyboard.press("Escape");
 		await expect(book).toBeHidden();
-		await expect(page.getByTestId("game-book")).toBeFocused();
 		await expect(ask).toContainText("Type a name.");
 
 		// with nobody behind, nobody is caught
 		const quiet = page.getByTestId("game-quiet");
+		await quiet.focus();
+		await page.keyboard.press("Space");
+		await expect(quiet).toHaveText("nobody is behind you");
+		await page.keyboard.press("Space");
+		await expect(quiet).toHaveText("the end is behind you");
 		await quiet.click();
 		await expect(quiet).toHaveText("nobody is behind you");
-		await quiet.blur();
+		// whoever clicks it has the keys for the road again
+		await page.keyboard.press("Space");
+		await expect(quiet).toHaveText("nobody is behind you");
 		await page.keyboard.press("Enter");
 		await expectPhase(page, "waiting");
 		await typeUntil(page, (now) => now.view.ground > 3);
@@ -124,6 +159,14 @@ test.describe("a visit", () => {
 			waits.getByRole("button", { name: "Ride on" }),
 		).toBeFocused();
 		await eventually(page.locator("header")).toHaveCSS("opacity", "1");
+		// Tab goes round in the panel, and not away under it
+		for (let i = 0; i < 9; i++) {
+			await page.keyboard.press("Tab");
+			const isAway = await page.evaluate(
+				() => !!document.activeElement?.closest("header, nav, main > div"),
+			);
+			expect(isAway).toBe(false);
+		}
 		const { time, ground } = (await inspect(page)).view;
 		await page.waitForTimeout(500);
 		expect((await inspect(page)).view.time).toBe(time);
@@ -172,7 +215,17 @@ test.describe("a visit", () => {
 			"on the road now",
 		);
 		await expect(heard(page)).toContainText("The end caught you.");
+		await expect(heard(page)).toContainText("To ride again, type:");
 		await expect(page.locator("header")).toHaveCSS("opacity", "1");
+		// the first space of the last gap is no button's, though one was clicked
+		await page
+			.getByTestId("game-ended")
+			.getByRole("button", { name: "the book" })
+			.click();
+		const book = page.getByRole("dialog", { name: "the book" });
+		await expect(book).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(book).toBeHidden();
 
 		const first = (await inspect(page)).view.run;
 		await typeUntil(page, (now) => now.view.run > first);
@@ -191,6 +244,7 @@ test("the front door says that there is sound, until somebody has answered", asy
 }) => {
 	test.setTimeout(3 * PATIENCE);
 	await withoutPainting(page);
+	await listenIn(page);
 	await page.goto("/game");
 	const offer = page.getByTestId("game-sound-offer");
 	await expect(offer).toBeVisible();
@@ -206,9 +260,12 @@ test("the front door says that there is sound, until somebody has answered", asy
 	await expect(page.getByTestId("game-ask")).toBeVisible();
 	await expect(offer).toBeHidden();
 
-	// switched on by the key, and off again: that is an answer too
+	// switched on by the key, and off again: that is an answer too. With ctrl it
+	// is the browser's own key
 	await page.evaluate(() => localStorage.clear());
 	await page.reload();
+	await expect(offer).toBeVisible();
+	await page.keyboard.press("Control+0");
 	await expect(offer).toBeVisible();
 	await page.keyboard.press("0");
 	await expect(offer).toBeHidden();
@@ -223,6 +280,36 @@ test("the front door says that there is sound, until somebody has answered", asy
 	await expectPicture(page);
 	await expectPhase(page, "choosing");
 	await expect(page.getByTestId("game-sound")).toHaveText("sound on");
+	// it was asked for before there was a game, and nothing was typed since
+	await expect
+		.poll(() => loudness(page), { timeout: PATIENCE })
+		.toBeGreaterThan(0.001);
+});
+
+test("a page that is left while it opens takes nothing from the next one", async ({
+	page,
+}) => {
+	test.setTimeout(3 * PATIENCE);
+	await withoutPainting(page);
+	// nobody gets a body until both have asked
+	const asked = Promise.withResolvers<void>();
+	const both = Promise.withResolvers<void>();
+	await page.route("**/scene/shapes/maker*", async (route) => {
+		asked.resolve();
+		await both.promise;
+		await route.continue();
+	});
+	await page.goto("/");
+	await page.getByRole("link", { name: "come true" }).click();
+	await asked.promise;
+	await page.goBack();
+	await expect(page.getByTestId("typing-test")).toBeVisible();
+	await page.goForward();
+	await expect(page.getByTestId("game-ask")).toBeVisible();
+	await page.waitForTimeout(500);
+	both.resolve();
+	await expectPicture(page);
+	await expect(page.getByTestId("game-world").locator("canvas")).toBeVisible();
 });
 
 test("its settings are set by typing their names, and are kept", async ({

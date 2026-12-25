@@ -1,4 +1,4 @@
-import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { createSignal, For, onMount, Show } from "solid-js";
 import { BOOK_SERIF } from "@/components/books/typography";
 import type { Page } from "@/lib/game/made/rules/ride";
 import type { RideRecord } from "@/lib/game/recorder";
@@ -31,13 +31,9 @@ export default function BookPanel(props: BookPanelProps) {
 	};
 
 	onMount(() => {
-		const before = document.activeElement;
 		// A click outside closes it, in browsers that know how.
 		dialog?.setAttribute("closedby", "any");
 		dialog?.showModal();
-		onCleanup(() => {
-			if (before instanceof HTMLElement) before.focus({ preventScroll: true });
-		});
 	});
 
 	return (

@@ -1,5 +1,6 @@
 import {
 	createEffect,
+	createMemo,
 	createSignal,
 	ErrorBoundary,
 	lazy,
@@ -19,7 +20,7 @@ import type { Pockets } from "@/lib/game/pockets";
 import type { RideProgress } from "@/lib/game/progress";
 import type { RideRecord } from "@/lib/game/recorder";
 import type { LastLine, RideSetup } from "@/lib/game/scene/ride-brain";
-import { typedLetter } from "@/lib/game/typed-letter";
+import { isShortcut, typedLetter } from "@/lib/game/typed-letter";
 import { setOverWorld, setRideLive } from "@/lib/game-chrome";
 import { optionsFrom } from "@/lib/game-options";
 import { usePreferences } from "@/lib/preferences-context";
@@ -27,6 +28,7 @@ import { createRideStore } from "@/lib/ride-store";
 import { useReducedMotion } from "@/lib/utils/reduced-motion";
 import LastPage from "./LastPage";
 import LoadingScreen, { Gone, Wait } from "./LoadingScreen";
+import { nextRideBegins } from "./last-line";
 import Notice from "./Notice";
 import PausePanel from "./PausePanel";
 import Question from "./Question";
@@ -63,10 +65,13 @@ const properName = ({ id }: { id: string }) =>
  * means, when the ride waits, and what is kept.
  */
 export default function GameShell() {
+	let mainRef: HTMLElement | undefined;
 	let hostRef: HTMLDivElement | undefined;
 	let code: GameModule | undefined;
 	let game: Game | undefined;
 	let closed = false;
+	/** There has been a key or a click, so the browser allows sound. */
+	let mayBeHeard = false;
 	const store = createRideStore();
 
 	const [prefs, setPrefs] = usePreferences();
@@ -128,6 +133,10 @@ export default function GameShell() {
 		if (calm === "system") now.picture.calm = isSystemCalm() ? "on" : "off";
 		return now;
 	};
+	function wake() {
+		mayBeHeard = true;
+		game?.wake();
+	}
 	const tune = () => game?.setOptions(options(), prefs.keySound);
 	createEffect(on([options, () => prefs.keySound], tune, { defer: true }));
 	createEffect(() => {
@@ -233,6 +242,7 @@ export default function GameShell() {
 				place: testMode ? (params.get("place") ?? undefined) : undefined,
 				options: options(),
 				isAloud: prefs.keySound,
+				isLeft: () => closed,
 				listener: {
 					phase: setPhase,
 					asking: (_, text) => setAside(text),
@@ -247,10 +257,14 @@ export default function GameShell() {
 					picture: (state) => setPictureLost(state === "lost"),
 				},
 			});
-			if (closed) return opened.close();
+			if (closed) return opened?.close();
+			if (!opened) return;
 			game = opened;
+			// all that was set, opened or typed while it was on its way
+			tune();
+			if (document.hidden || waits()) game.pause(document.hidden);
+			if (mayBeHeard) game.wake();
 			if (handsOff()) game.demonstrate();
-			if (document.hidden) game.pause(true);
 			if (testMode) {
 				const { createTestHandle } = await import("@/lib/game/testing/handle");
 				window.__comeTrue = createTestHandle(opened);
@@ -356,7 +370,7 @@ export default function GameShell() {
 	/** On the key or the click itself, which is when a browser allows sound. */
 	function setSound(isOn: boolean) {
 		setPrefs({ keySound: isOn, soundAnswered: true });
-		if (isOn) game?.wake();
+		if (isOn) wake();
 	}
 
 	function setQuiet(quiet: boolean) {
@@ -399,8 +413,27 @@ export default function GameShell() {
 
 	// ---- keys
 
+	/** The keys mean the road, and not whatever was chosen last. */
+	const takeKeys = () => mainRef?.focus({ preventScroll: true });
+	createEffect(
+		on(waits, (now, before) => {
+			if (before && !now) takeKeys();
+		}),
+	);
+
+	/** A button that is clicked keeps the focus, and with it the next space.
+	 * Whoever went to it with Tab stays there: such a click has no count. */
+	function onClick({ detail, target }: MouseEvent) {
+		const isOnButton =
+			target instanceof Element &&
+			target.closest("button") &&
+			!target.closest("dialog");
+		if (detail > 0 && isOnButton) takeKeys();
+	}
+
 	function onKeyDown(event: KeyboardEvent) {
 		if (bookOpen() || optionsOpen() || pictureLost()) return;
+		if (isShortcut(event)) return;
 		if (event.code === "Digit0" || event.code === "Numpad0") {
 			// nobody's letter, so it can mean this everywhere
 			if (!event.repeat) setSound(!prefs.keySound);
@@ -413,7 +446,7 @@ export default function GameShell() {
 		// Space and Enter press a button somebody has moved to; letters mean the
 		// road.
 		const focused = document.activeElement;
-		const onControl = focused?.closest("button, a, input, [role=dialog]");
+		const onControl = focused?.closest("button, a, input, dialog");
 		if ((letter === " " || isEnter) && onControl) return;
 
 		if (making() === "loading" && !names() && !isPinned) {
@@ -423,7 +456,7 @@ export default function GameShell() {
 		const who = asking();
 		if (who) {
 			event.preventDefault();
-			game?.wake();
+			wake();
 			if (letter !== " ") who.key(letter);
 			return;
 		}
@@ -441,6 +474,8 @@ export default function GameShell() {
 	}
 
 	function onEscape(event: KeyboardEvent) {
+		// held down it would go back and forth
+		if (event.repeat) return event.preventDefault();
 		if (paused()) resume();
 		else if (underWay()) pause();
 		else return;
@@ -452,6 +487,7 @@ export default function GameShell() {
 		// from the site's own settings
 		if (params.has("settings")) openOptions();
 		window.addEventListener("keydown", onKeyDown);
+		mainRef?.addEventListener("click", onClick);
 		document.addEventListener("visibilitychange", onVisibility);
 		window.addEventListener("blur", onAway);
 		window.addEventListener("focus", onVisibility);
@@ -489,6 +525,9 @@ export default function GameShell() {
 	};
 	/** Nobody would look for sound in a game that is silent. */
 	const isSoundOffered = () => !prefs.keySound && !prefs.soundAnswered;
+	const toBeginAgain = createMemo(() =>
+		phase() === "ended" ? nextRideBegins(lastLine()) : "",
+	);
 	const roster = () => {
 		const all = names()?.open.map(properName) ?? [];
 		const sound = isSoundOffered() ? " The key 0 turns the sound on." : "";
@@ -497,7 +536,9 @@ export default function GameShell() {
 
 	return (
 		<main
-			class="relative h-dvh w-full overflow-hidden bg-bg text-text"
+			ref={mainRef}
+			tabindex={-1}
+			class="relative h-dvh w-full overflow-hidden bg-bg text-text outline-none"
 			data-testid="game-shell"
 			data-phase={making() === "ready" || asking() ? phase() : making()}
 			data-picture={making() === "ready" ? "here" : "coming"}
@@ -527,7 +568,7 @@ export default function GameShell() {
 					{(end) => (
 						<>
 							{end().won ? "You got away." : "The end caught you."}{" "}
-							{end().page?.title}. {end().page?.why}
+							{end().page?.title}. {end().page?.why} {toBeginAgain()}
 						</>
 					)}
 				</Show>
@@ -681,7 +722,9 @@ export default function GameShell() {
 						onClose={closeOptions}
 					/>
 				</Show>
-				<Show when={paused() && !bookOpen() && !optionsOpen()}>
+				<Show
+					when={paused() && !bookOpen() && !optionsOpen() && !pictureLost()}
+				>
 					<PausePanel
 						pockets={pockets()}
 						sound={prefs.keySound}

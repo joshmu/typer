@@ -15,9 +15,13 @@ export interface GameOptions {
 	options: Options;
 	isAloud: boolean;
 	listener: Listener;
+	/** Whether the page has been left while all this was fetched. */
+	isLeft?: () => boolean;
 }
 
 let kept: Promise<World> | undefined;
+/** Whoever has the world now. */
+let visit: Game | undefined;
 
 /**
  * Opens the game inside an element. This is the only way in: the page loads
@@ -25,12 +29,12 @@ let kept: Promise<World> | undefined;
  *
  * The world is made once and kept. Its shaders and shapes take seconds to
  * prepare, so leaving the page only takes the picture out of it, and coming
- * back puts the same one in again.
+ * back puts the same one in again. Null when the page was left meanwhile.
  */
 export async function openGame(
 	host: HTMLElement,
-	{ first, names, place, options, isAloud, listener }: GameOptions,
-): Promise<Game> {
+	{ first, names, place, options, isAloud, listener, isLeft }: GameOptions,
+): Promise<Game | null> {
 	const size = (): [number, number] => [host.clientWidth, host.clientHeight];
 	const brain = new RideBrain(first, place);
 	const before = await kept?.catch(() => undefined);
@@ -45,8 +49,12 @@ export async function openGame(
 		});
 	}
 	const world = await (kept as Promise<World>);
+	if (isLeft?.()) return null;
+	// there is one world, and only one page may have its hands on it
+	visit?.close();
 	world.enter(host, size);
 	const game = new Game(world, brain, listener);
+	visit = game;
 	game.setOptions(options, isAloud);
 	if (names) await game.ask(first, names);
 	else if (before) await game.begin(first);

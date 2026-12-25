@@ -1,6 +1,6 @@
-import { createSignal, For, onCleanup, onMount } from "solid-js";
+import { createSignal, For, onMount } from "solid-js";
 import type { Bus } from "@/lib/game/sound/ride-sound";
-import { typedLetter } from "@/lib/game/typed-letter";
+import { isShortcut, typedLetter } from "@/lib/game/typed-letter";
 import { DEFAULT_OPTIONS, type Options } from "@/lib/game-options";
 import Stones from "../Stones";
 import Control, { type Value } from "./Control";
@@ -49,12 +49,8 @@ export default function OptionsMenu(props: OptionsMenuProps) {
 		typed().name === name ? typed().typed.length : 0;
 
 	onMount(() => {
-		const before = document.activeElement;
 		dialog?.showModal();
 		goTo(0);
-		onCleanup(() => {
-			if (before instanceof HTMLElement) before.focus({ preventScroll: true });
-		});
 	});
 
 	// ---- what is set
@@ -107,6 +103,7 @@ export default function OptionsMenu(props: OptionsMenuProps) {
 	function onKeyDown(event: KeyboardEvent) {
 		// the ride behind hears none of this
 		event.stopPropagation();
+		if (isShortcut(event)) return;
 		const { key, target } = event;
 		const isSwitch =
 			target instanceof HTMLInputElement && target.type === "checkbox";

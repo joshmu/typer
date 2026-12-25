@@ -114,6 +114,11 @@ export class Game {
 	private paused = false;
 	private lost = false;
 	private held = false;
+	private closed = false;
+	/** Which ride was asked for last. */
+	private request = 0;
+	/** Seconds that a key has already moved the picture by. */
+	private early = 0;
 	private place = "";
 	private roadNow = "";
 	/** The last word, once somebody has begun to type it. */
@@ -146,14 +151,14 @@ export class Game {
 
 	/** Lays a ride and waits for its first letter. */
 	async begin(setup: RideSetup) {
-		await this.lay(setup);
+		if (!(await this.lay(setup))) return;
 		this.enter("waiting");
 		this.redraw();
 	}
 
 	/** Lays a ride and asks who rides it. Whoever types is told to `names`. */
 	async ask(setup: RideSetup, names: Names) {
-		await this.lay(setup);
+		if (!(await this.lay(setup))) return;
 		// whoever is asked has keys
 		this.demonstration = null;
 		this.names = names;
@@ -179,6 +184,7 @@ export class Game {
 		// answers sooner than the next screen refresh.
 		if (this.world.quality.eager) {
 			this.world.stage.update(KEY_STEP);
+			this.early += KEY_STEP;
 			this.world.draw();
 		}
 		return true;
@@ -271,6 +277,9 @@ export class Game {
 
 	/** Leaves the page. The world is kept, so coming back is immediate. */
 	close() {
+		if (this.closed) return;
+		this.closed = true;
+		this.request++;
 		this.leave();
 		this.stopAsking();
 		cancelAnimationFrame(this.frame);
@@ -297,7 +306,10 @@ export class Game {
 		if (this.phase === "choosing") return this.moveQuestion(seconds);
 		const { stage } = this.world;
 		if (this.demonstration) this.demonstrateFor(seconds);
-		stage.update(seconds);
+		// a key may have been drawn already, and that was a part of this time
+		const early = Math.min(this.early, seconds - SHORTEST_STEP);
+		this.early -= early;
+		stage.update(seconds - early);
 		// whoever was chosen is still on the way over to the road
 		if (this.choose && !this.choose.after(seconds)) this.choose = null;
 		this.notices.tick(seconds, this.brain.rogue, stage.priced);
@@ -309,10 +321,14 @@ export class Game {
 		for (const { run } of due) run();
 	}
 
-	private async lay(setup: RideSetup) {
+	/** False when another ride was asked for before whoever rides this one had
+	 * come, or the page was left. */
+	private async lay(setup: RideSetup): Promise<boolean> {
+		const request = ++this.request;
 		this.leave();
 		this.stopAsking();
 		await this.world.ride(idOfRule(setup.hero));
+		if (request !== this.request) return false;
 		const brain = new RideBrain(setup, this.brain.stays);
 		this.later = [];
 		this.next = null;
@@ -322,6 +338,7 @@ export class Game {
 		this.take(brain);
 		this.world.invite(brain.company);
 		this.sound.restart(setup.hero ?? "", brain.view().place);
+		return true;
 	}
 
 	/** It is decided, and there is nothing to type until the page has come. */
@@ -533,7 +550,7 @@ export class Game {
 	}
 
 	private run() {
-		if (this.paused || this.lost || this.held) return;
+		if (this.closed || this.paused || this.lost || this.held) return;
 		this.last = performance.now();
 		const tick = (now: number) => {
 			this.frame = requestAnimationFrame(tick);

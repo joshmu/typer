@@ -8,6 +8,11 @@ export interface KeyPress {
 	altKey: boolean;
 }
 
+/** The browser's own, as ctrl and 0 is, or a letter of another kind. */
+export const isShortcut = (
+	press: Pick<KeyPress, "ctrlKey" | "metaKey" | "altKey">,
+) => press.ctrlKey || press.metaKey || press.altKey;
+
 /**
  * The letter a key press means to the road: "a" to "z", a space, or null.
  * The character wins, so Dvorak and AZERTY type what their keys say. A layout
@@ -15,9 +20,7 @@ export interface KeyPress {
  * character) falls back to where the key sits on the board.
  */
 export function typedLetter(press: KeyPress): string | null {
-	if (press.repeat || press.ctrlKey || press.metaKey || press.altKey) {
-		return null;
-	}
+	if (press.repeat || isShortcut(press)) return null;
 	if (press.key === " ") return " ";
 	const letter = press.key.toLowerCase();
 	if (/^[a-z]$/.test(letter)) return letter;

@@ -179,6 +179,8 @@ export class World {
 	private drawn = -1;
 	/** Whoever is on the road. */
 	private rider: string;
+	/** Who was sent for last. */
+	private wantedRider: string;
 	/** A frame that the card is still at, and how long the ones before took. */
 	private sent: { fence: WebGLSync; at: number } | null = null;
 	private took: number[] = [];
@@ -198,6 +200,7 @@ export class World {
 	) {
 		this.canvas = renderer.domElement;
 		this.rider = rider;
+		this.wantedRider = rider;
 	}
 
 	static async open(opening: Opening): Promise<World> {
@@ -343,6 +346,7 @@ export class World {
 
 	/** Puts somebody else on the road, once they are here. */
 	async ride(id: string) {
+		this.wantedRider = id;
 		if (id === this.rider) return;
 		try {
 			await within(COMES, want(`me ${id}`, true), id);
@@ -351,6 +355,8 @@ export class World {
 			console.warn(`${id} could not come:`, error);
 			return;
 		}
+		// somebody else was sent for meanwhile
+		if (this.wantedRider !== id) return;
 		this.rider = id;
 		this.stage.become_(makeRider(id));
 	}
@@ -367,6 +373,7 @@ export class World {
 	/** Whoever was chosen has gone over to the road by himself. */
 	chosen(id: string) {
 		this.rider = id;
+		this.wantedRider = id;
 	}
 
 	/** The browser took the graphics memory and gave back an empty one. */
@@ -450,6 +457,11 @@ export class World {
 			.catch((error) =>
 				console.warn("Come True could not make a body:", error),
 			);
+	}
+
+	/** Once everybody who was sent for until now is on the card. */
+	settled(): Promise<void> {
+		return this.coming;
 	}
 
 	/** Whatever the opening picture could do without, while somebody rides. */

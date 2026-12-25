@@ -18,18 +18,22 @@ interface PausePanelProps {
 /** The ride waits, and there is time to look at the road and at what I carry.
  * Esc or the next letter goes on; leaving is one step away. */
 export default function PausePanel(props: PausePanelProps) {
+	let dialog: HTMLDialogElement | undefined;
 	let resumeRef: HTMLButtonElement | undefined;
-	onMount(() => resumeRef?.focus());
+	onMount(() => {
+		dialog?.showModal();
+		resumeRef?.focus();
+	});
 	const quietButton =
 		"rounded-md px-2 py-1 outline-none hover:text-text hover:underline hover:underline-offset-4 focus-visible:ring-2 focus-visible:ring-primary";
 
 	return (
-		<div
+		<dialog
+			ref={dialog}
 			data-testid="game-paused"
-			role="dialog"
-			aria-modal="true"
 			aria-labelledby="game-paused-title"
-			class="absolute inset-0 z-20 grid place-items-center overflow-y-auto bg-[#1d1714]/55 p-4 backdrop-blur-[3px]"
+			class="m-0 grid size-full max-h-none max-w-none place-items-center overflow-y-auto bg-[#1d1714]/55 p-4 outline-none backdrop-blur-[3px] backdrop:bg-transparent"
+			onClose={() => props.onResume()}
 		>
 			<div class="flex w-full max-w-4xl flex-col gap-6 rounded-2xl bg-bg px-8 py-7 font-display shadow-2xl ring-1 ring-text/10">
 				<div>
@@ -103,7 +107,7 @@ export default function PausePanel(props: PausePanelProps) {
 					/>
 				</div>
 			</div>
-		</div>
+		</dialog>
 	);
 }
 

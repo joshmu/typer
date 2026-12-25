@@ -47,6 +47,8 @@ test("a key does a small, steady amount of work", async ({ page }) => {
 	});
 	await openRide(page);
 	await typeUntil(page, (now) => now.view.ground > 20);
+	// what the first picture could do without still comes at the start
+	await page.evaluate(() => window.__comeTrue?.game.world.settled());
 	await page.evaluate(() => {
 		const road = window.__comeTrue?.game.world.stage.road;
 		if (!road) throw new Error("no road");
@@ -92,6 +94,10 @@ test("a key does a small, steady amount of work", async ({ page }) => {
 	expect(end.geometries - start.geometries).toBeLessThanOrEqual(
 		MOST_NEW_BODIES * GEOMETRIES_FOR_A_BODY,
 	);
+	// a count of nothing would be under any limit
+	expect(most.letter).toBeGreaterThan(0);
+	expect(most.choice).toBeGreaterThan(0);
+	expect(end.drawCalls).toBeGreaterThan(0);
 	expect(most.letter).toBeLessThanOrEqual(LETTERS_FOR_A_KEY);
 	expect(most.choice).toBeLessThanOrEqual(LETTERS_FOR_A_CHOICE);
 	console.log("letters touched at most:", JSON.stringify(most));
