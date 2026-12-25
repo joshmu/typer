@@ -127,3 +127,4 @@ Preconditions:
 - A click on the empty page takes the focus away, and that is right: the next typing key brings it back. Test the typing, not the focus.
 - The cue fades in after a short delay so that it doesn't flash as a mode is chosen. Wait for its opacity.
 - For about a second after a test ends, typing keys are swallowed so that Space doesn't scroll the result.
+- Known weakness: choosing `type` in the header while already on `/`, before a test starts, leaves the focus on the link. Typing then does nothing until a click on the text; the cue does say so.
