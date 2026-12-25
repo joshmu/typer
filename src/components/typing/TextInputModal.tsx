@@ -1,4 +1,5 @@
-import { createSignal, onMount } from "solid-js";
+import { createSignal, onCleanup, onMount } from "solid-js";
+import { bindReturn } from "@/lib/typing-focus";
 
 interface TextInputModalProps {
 	onSubmit: (text: string) => void;
@@ -9,7 +10,10 @@ export default function TextInputModal(props: TextInputModalProps) {
 	let inputRef!: HTMLTextAreaElement;
 
 	// The autofocus attribute only works for elements in the page as it loads
-	onMount(() => inputRef.focus());
+	onMount(() => {
+		inputRef.focus();
+		onCleanup(bindReturn(() => inputRef.focus()));
+	});
 
 	function handleSubmit(e: Event) {
 		e.preventDefault();

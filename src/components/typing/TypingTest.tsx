@@ -15,7 +15,7 @@ import type {
 import { keySoundFor } from "@/lib/key-sound";
 import { usePreferences } from "@/lib/preferences-context";
 import { allowStrayKeys, swallowStrayKeys } from "@/lib/stray-keys";
-import { bindEscape, setTypingActive } from "@/lib/typing-focus";
+import { bindReturn, setTypingActive } from "@/lib/typing-focus";
 import StatsBar from "./StatsBar";
 import TextDisplay, { type TextDisplayHandle } from "./TextDisplay";
 import { useKeyFocus } from "./use-key-focus";
@@ -166,12 +166,14 @@ export default function TypingTest(props: TypingTestProps) {
 		}
 	}
 
+	const takeFocus = () => containerRef?.focus({ preventScroll: true });
+
 	onMount(() => {
 		allowStrayKeys();
-		containerRef?.focus({ preventScroll: true });
+		takeFocus();
 		const warm = setTimeout(() => keySound.warm(), 0);
 		onCleanup(() => clearTimeout(warm));
-		onCleanup(bindEscape(escapeTest));
+		onCleanup(bindReturn(() => (running() ? escapeTest() : takeFocus())));
 	});
 
 	const receiving = useKeyFocus(() => containerRef, handleKeydown);

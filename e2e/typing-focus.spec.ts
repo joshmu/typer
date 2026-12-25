@@ -94,3 +94,40 @@ test("the cue shows while another window has the keyboard", async ({
 	await setWindowFocus(true);
 	await expect(cue(page)).toHaveCSS("opacity", "0");
 });
+
+test("the type link on the typing page gives the focus back to typing", async ({
+	page,
+}) => {
+	await startWords(page);
+	const link = page.getByRole("link", { name: "type", exact: true });
+	await link.click();
+	await expect(page.getByTestId("typing-test")).toBeFocused();
+	await page.keyboard.type("x");
+	await expect(typedLetters(page)).toHaveCount(1);
+
+	// the same from the keyboard, and the header can still be reached and used
+	await page.keyboard.press("Escape");
+	await expect(typedLetters(page)).toHaveCount(0);
+	await link.focus();
+	await page.keyboard.press("Enter");
+	await expect(page.getByTestId("typing-test")).toBeFocused();
+	const library = page.getByRole("link", { name: "library", exact: true });
+	for (let i = 0; i < 30; i++) {
+		await page.keyboard.press("Shift+Tab");
+		if (await library.evaluate((el) => el === document.activeElement)) break;
+	}
+	await expect(library).toBeFocused();
+	await page.keyboard.press("Enter");
+	await expect(page).toHaveURL(/\/library$/);
+});
+
+test("the type link gives the focus back to the box for your own text", async ({
+	page,
+}) => {
+	await page.goto("/");
+	await page.getByRole("button", { name: "custom", exact: true }).click();
+	await page.getByTestId("text-input").fill("the quick");
+	await page.getByRole("link", { name: "type", exact: true }).click();
+	await expect(page.getByTestId("text-input")).toBeFocused();
+	await expect(page.getByTestId("text-input")).toHaveValue("the quick");
+});

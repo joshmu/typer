@@ -3,17 +3,20 @@ import { createSignal } from "solid-js";
 /** Module-level signal for immersive typing focus mode */
 export const [isTypingActive, setTypingActive] = createSignal(false);
 
-let onEscape: (() => void) | null = null;
+let onReturn: (() => void) | null = null;
 
-/** Registers what Esc does in the mounted test; returns the unregister. */
-export function bindEscape(run: () => void): () => void {
-	onEscape = run;
+/** Registers what the type link does on the typing page; returns the unregister. */
+export function bindReturn(run: () => void): () => void {
+	onReturn = run;
 	return () => {
-		if (onEscape === run) onEscape = null;
+		if (onReturn === run) onReturn = null;
 	};
 }
 
-/** Restarts or finishes the running test, as its Esc key does. */
-export function escapeRun(): void {
-	onEscape?.();
+/**
+ * Goes back to typing on the page already open: ends a running test as its
+ * Esc key does, and otherwise gives the focus back to what is typed in.
+ */
+export function returnToTyping(): void {
+	onReturn?.();
 }
