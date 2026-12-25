@@ -82,8 +82,7 @@ export class World {
 			size,
 		);
 		quality.set(isPlain ? "low" : "high");
-		// Whoever is met first walks in a moment later: nobody waits for him.
-		void load(brain.company);
+		// Whoever is met first walks in once the first picture is there.
 		const rested = Promise.withResolvers<void>();
 		holdBack(rested.promise);
 		await Promise.all([
@@ -92,6 +91,7 @@ export class World {
 			want("end"),
 			want(`place ${place}`),
 		]);
+		void load(brain.company);
 
 		const start = performance.now();
 		const stage = new Stage({ calm, early, first: place });
