@@ -14,11 +14,9 @@
 		"lint": "biome lint .",
 		"format": "biome format . --write",
 		"check": "biome check .",
-		"gen:assets": "node --experimental-strip-types scripts/gen-assets.ts",
 		"prepare": "husky"
 	},
 	"dependencies": {
-		"@babylonjs/core": "9.40.0",
 		"@fontsource-variable/roboto-mono": "^5.3.1",
 		"@fontsource-variable/urbanist": "^5.3.1",
 		"@solid-primitives/storage": "^4.4.0",
