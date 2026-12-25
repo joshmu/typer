@@ -163,9 +163,10 @@ function renamed(draft, file) {
 	return { text: reword(file, splice(text, changes), inOurWords), needs };
 }
 
-/** What a made file is, said at its top, or an error that nobody has said it. */
+/** What a made file is, said at its top or right after its imports, or an error
+ * that nobody has said it. */
 function checkTop(file, text) {
-	if (/^\s*(\/\*|\/\/)/.test(text)) return;
+	if (/^\s*(import [^\n]*\s+)*(\/\*|\/\/)/.test(text)) return;
 	throw new Error(`${file} doesn't say at its top what it is`);
 }
 
