@@ -31,7 +31,17 @@ export function toTypingResult(
 	};
 }
 
-/** Each book has one progress record. */
+type Place = Pick<BookProgress, "chapterIndex" | "wordOffset">;
+const isBehind = (a: Place, b: Place) =>
+	a.chapterIndex === b.chapterIndex
+		? a.wordOffset < b.wordOffset
+		: a.chapterIndex < b.chapterIndex;
+
+/**
+ * Each book has one progress record. A reading that began at another time than
+ * the stored one never saw it: the book was opened while the database was
+ * closed, or in another tab. It may not take the reader back.
+ */
 async function putProgress(
 	progress: Omit<BookProgress, "id">,
 	database: TyperDB,
@@ -40,6 +50,12 @@ async function putProgress(
 		.where("bookId")
 		.equals(progress.bookId)
 		.first();
+	if (
+		existing &&
+		existing.startedAt !== progress.startedAt &&
+		isBehind(progress, existing)
+	)
+		return;
 	await database.bookProgress.put({ ...progress, id: existing?.id });
 }
 

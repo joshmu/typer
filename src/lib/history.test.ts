@@ -189,6 +189,32 @@ describe("toTypingResult", () => {
 });
 
 describe("saveBookProgress", () => {
+	it("keeps a place further on that this reading never saw", async () => {
+		const db = new TyperDB(`Unseen_${Date.now()}_${Math.random()}`);
+		const stored = makeProgress({
+			chapterIndex: 1,
+			wordOffset: 3,
+			startedAt: 1_000,
+		});
+		await saveBookProgress(stored, db);
+
+		// opened while the database was closed, so from the first word
+		await saveBookProgress(
+			makeProgress({ wordOffset: 5, startedAt: 9_000 }),
+			db,
+		);
+		expect(await db.bookProgress.toArray()).toMatchObject([stored]);
+
+		// the same reading may move either way, and another may go further
+		const back = makeProgress({ wordOffset: 2, startedAt: 1_000 });
+		await saveBookProgress(back, db);
+		expect(await db.bookProgress.toArray()).toMatchObject([back]);
+		const past = makeProgress({ wordOffset: 8, startedAt: 9_000 });
+		await saveBookProgress(past, db);
+		expect(await db.bookProgress.toArray()).toMatchObject([past]);
+		await db.delete();
+	});
+
 	it("moves a book's one progress record on without a result", async () => {
 		const db = new TyperDB(`Progress_${Date.now()}_${Math.random()}`);
 		await saveBookProgress(makeProgress(), db);
