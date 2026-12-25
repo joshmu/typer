@@ -6,7 +6,7 @@ description: Prove how Typer's website behaves in a real browser from this check
 
 # Verify the Typer site
 
-Siblings: `verify-typer-game` proves the game at `/game`; `verify-typer-release` proves <https://typer.joshmu.dev> after a merge. This skill owns the scripts that both of them use.
+Siblings: `verify-typer-game`, which arrives with the next game, proves `/game`; `verify-typer-release` proves <https://typer.joshmu.dev> after a merge. This skill owns the scripts that both of them use.
 
 Typer is a static web app: no server of its own, no login, no seed data. What a person types is kept in their browser, in IndexedDB (`TyperDB`) and `localStorage` (`typer-preferences`). Everything below runs from the root of the checkout, needs `pnpm install` done, and Chromium for Playwright (`pnpm exec playwright install chromium`).
 
