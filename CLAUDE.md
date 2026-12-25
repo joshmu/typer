@@ -122,7 +122,12 @@ GitHub Actions runs on push to `main` and PRs: typecheck, lint, commitlint (PRs)
 
 ## Browser Validation
 
-Use the `agent-browser` skill for any browser-based validation (visual checks, interaction testing, screenshot comparison). Always define a session: `agent-browser --session <name> <command>`.
+Prove behaviour in the real app with the project skills in `.claude/skills/`. Each has a map of features with steps that run as written, and says where the evidence goes.
+
+- `verify-typer-site` — the site from this checkout: typing, books, results, settings, keyboard. Also measures time per keystroke, contrast, layout shift and downloads.
+- `verify-typer-release` — the live site after a merge.
+
+When a feature changes, change its steps in the map in the same pull request.
 
 ## v1 Reference (branch `v1`)
 
