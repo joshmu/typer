@@ -144,7 +144,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   await page.keyboard.type("toll", { delay: 80 });
   await phase("waiting");
   expect(refused).toBeGreaterThan(0);
-  expect((await now()).view.hero).toBe("bell");
+  expect((await now()).view.hero.id).toBe("machine");
   await ride(({ view }) => view.ground > 10);
   await shot("rides");
   ```
