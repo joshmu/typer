@@ -1,6 +1,7 @@
-import { For, Match, Switch } from "solid-js";
-import { CHOICES } from "@/lib/game-options";
+import { For, Match, Show, Switch } from "solid-js";
+import { CHOICES, type Options } from "@/lib/game-options";
 import Stones from "../Stones";
+import Lettering from "./Lettering";
 import type { Line } from "./lines";
 
 export type Value = number | boolean | string;
@@ -96,6 +97,7 @@ export default function Control(props: ControlProps) {
 											text={called[i()]}
 											isChosen={props.value === choice}
 											material={isMaterial ? called[i()] : undefined}
+											face={isFace(key, choice) ? choice : undefined}
 										/>
 									</label>
 								)}
@@ -108,11 +110,18 @@ export default function Control(props: ControlProps) {
 	);
 }
 
+const isFace = (
+	key: string,
+	choice: unknown,
+): choice is Options["words"]["face"] => key === "face";
+
 interface WordProps {
 	text: string;
 	isChosen: boolean;
 	/** Set in this instead, and underlined when it is chosen. */
 	material?: string;
+	/** The same, in letters cut like this. */
+	face?: Options["words"]["face"];
 }
 
 const Word = (props: WordProps) => (
@@ -120,14 +129,22 @@ const Word = (props: WordProps) => (
 		class={props.material ? `made-of-${props.material}` : undefined}
 		classList={{
 			"opacity-45": !props.isChosen,
-			"border-b-2 border-[#ffcf73] pb-1": !!props.material && props.isChosen,
+			"border-b-2 border-[#ffcf73] pb-1":
+				!!(props.material || props.face) && props.isChosen,
 		}}
 	>
-		<Stones
-			text={props.text}
-			size={17}
-			isGold={props.isChosen && !props.material}
-			isSaid
-		/>
+		<Show
+			when={props.face}
+			fallback={
+				<Stones
+					text={props.text}
+					size={17}
+					isGold={props.isChosen && !props.material}
+					isSaid
+				/>
+			}
+		>
+			{(face) => <Lettering text={props.text} face={face()} />}
+		</Show>
 	</span>
 );
