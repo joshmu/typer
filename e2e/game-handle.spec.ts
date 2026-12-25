@@ -2,6 +2,9 @@ import type { Recording } from "../src/lib/game/testing/contract";
 import { inspect, openRide, PATIENCE, typeUntil } from "./fixtures/come-true";
 import { expect, test } from "./fixtures/se-stub";
 
+// a second try would hide a fault, and these are long
+test.describe.configure({ retries: 0 });
+
 /** What the verification scripts rely on. See src/lib/game/testing/contract.ts. */
 test.describe("the test handle", () => {
 	test.setTimeout(3 * PATIENCE);

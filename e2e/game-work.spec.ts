@@ -7,6 +7,9 @@ import {
 } from "./fixtures/come-true";
 import { expect, test } from "./fixtures/se-stub";
 
+// a second try would hide a fault, and these are long
+test.describe.configure({ retries: 0 });
+
 /** Letters looked at closely, once the ride has got going. */
 const KEYS = 60;
 /** The letter itself, the next one to light, and a little room. */

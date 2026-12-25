@@ -12,6 +12,9 @@ import {
 } from "./fixtures/come-true";
 import { expect, test } from "./fixtures/se-stub";
 
+// a second try would hide a fault, and these are long
+test.describe.configure({ retries: 0 });
+
 declare global {
 	interface Window {
 		__giveBack?: () => void;

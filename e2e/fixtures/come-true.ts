@@ -2,8 +2,9 @@ import type { Page } from "@playwright/test";
 import "../../src/lib/game/testing/contract";
 import { expect } from "./se-stub";
 
-/** Drawing without a graphics card takes a while, on a busy machine a long while. */
-export const PATIENCE = 90_000;
+/** Opening the game without a graphics card takes half a minute on a fast
+ * machine, and a good deal more on a shared one. */
+export const PATIENCE = 150_000;
 
 /** Small, so that a machine drawing in software keeps up. */
 const SMALL = { width: 640, height: 400 };
