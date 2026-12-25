@@ -111,20 +111,22 @@ export const waitForPhase = (page, phase) =>
 		.locator(`[data-testid="game-shell"][data-phase="${phase}"]`)
 		.waitFor({ timeout: PATIENCE });
 
-/** While a new version of the game grows beside the one that is played, the
- * query that opens it: `COME_TRUE=new`. */
-export const VERSION = process.env.COME_TRUE ?? "";
+/** More of the address for every script: a rider and a place, such as
+ * `COME_TRUE='rider=toll&place=harbour'`. */
+const EXTRA = process.env.COME_TRUE ?? "";
 
 /** The game with its test handle. */
 export const gameAt = (url, query) =>
-	[`${url}/game?testMode=1`, query, VERSION].filter(Boolean).join("&");
+	[`${url}/game?testMode=1`, query, EXTRA].filter(Boolean).join("&");
 
-/** Opens /game with the test handle and waits until a key would begin a ride. */
+/** Opens /game with the test handle and waits until a key would begin a ride,
+ * or, without a seed, until a name can be typed over the picture. */
 export async function openGame({ url, query = "seed=7", ...how }) {
 	const opened = await openPage(how);
+	const isPinned = /seed=/.test(query) && !/choose/.test(query);
 	try {
 		await opened.page.goto(gameAt(url, query));
-		await waitForPhase(opened.page, "waiting");
+		await waitForPhase(opened.page, isPinned ? "waiting" : "choosing");
 		await opened.page.waitForFunction(() => window.__comeTrue);
 		return opened;
 	} catch (error) {

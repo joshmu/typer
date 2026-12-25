@@ -8,6 +8,9 @@ const LAUNCHES = 5;
 /** Seconds of riding that are watched once a letter can be typed. */
 const WATCHED = 20;
 const WPM = 70;
+/** Who is typed at the question, and what it answers. */
+const NAME = "toll";
+const NAME_TAKEN = /on the way|carry the bell/;
 /** After this many seconds a launch has hung, and that is a failure. */
 const HUNG = 60;
 
@@ -29,7 +32,7 @@ function install({ number, stall }) {
 		return shaderSource.call(this, shader, own);
 	};
 
-	const seen = { ready: null, stalls: [] };
+	const seen = { asks: null, ready: null, stalls: [] };
 	window.__cold = seen;
 	let last = performance.now();
 	const watch = () => {
@@ -37,9 +40,11 @@ function install({ number, stall }) {
 		if (seen.ready !== null && now - last > stall) {
 			seen.stalls.push([last, now - last]);
 		}
-		if (seen.ready === null) {
-			const shell = document.querySelector('[data-testid="game-shell"]');
-			if (shell?.dataset.phase === "waiting") seen.ready = now;
+		const shell = document.querySelector('[data-testid="game-shell"]');
+		const { phase, picture } = shell?.dataset ?? {};
+		if (seen.asks === null && phase === "choosing") seen.asks = now;
+		if (seen.ready === null && picture === "here" && phase === "waiting") {
+			seen.ready = now;
 		}
 		last = now;
 		requestAnimationFrame(watch);
@@ -51,15 +56,25 @@ async function visit({ url }, opened) {
 	const { page } = opened;
 	const stall = LIMITS.cold.stallMs;
 	await page.addInitScript(install, { number: randomInt(1e5, 8e6), stall });
-	await page.goto(gameAt(url, "seed=7"));
+	await page.goto(gameAt(url, "seed=7&choose"), { waitUntil: "commit" });
+	await waitForPhase(page, "choosing");
+	// The name is typed at once, over a picture that isn't there yet.
+	await page.keyboard.type(NAME, { delay: 60 });
+	const ask = page.getByTestId("game-ask");
+	await ask.getByText(NAME_TAKEN).waitFor();
 	await waitForPhase(page, "waiting");
 	await page.waitForFunction(() => window.__comeTrue);
 	// It is only ready when a real key is answered.
 	const hands = new Hands({ wpm: WPM, seed: 7 });
 	const until = Date.now() + WATCHED * 1000;
 	const now = await typeUntil(page, hands, () => Date.now() > until);
-	const { ready, stalls } = await page.evaluate(() => window.__cold);
-	return { ready: ready / 1000, stalls, letters: now.view.ground };
+	const { asks, ready, stalls } = await page.evaluate(() => window.__cold);
+	return {
+		asks: asks / 1000,
+		ready: ready / 1000,
+		stalls,
+		letters: now.view.ground,
+	};
 }
 
 /** One launch, or `{ hung: true }`. */
@@ -92,6 +107,7 @@ async function launches(builds) {
 		const stalls = well.flatMap(({ stalls }) => stalls);
 		return {
 			hung: visits.length - well.length,
+			asks: well.map(({ asks }) => asks).toSorted((a, b) => a - b),
 			ready: well.map(({ ready }) => ready).toSorted((a, b) => a - b),
 			stalls: stalls.length,
 			longest: Math.max(0, ...stalls.map(([, ms]) => ms)),
@@ -104,33 +120,50 @@ export async function judgeCold({ server, beside, doubt }) {
 	const builds = [server, ...(beside ? [beside] : [])];
 	const [own, other] = await launches(builds);
 	const doubts = doubt();
-	const { readySeconds, stallMs } = LIMITS.cold;
-	const slowest = (visits) => visits.ready.at(-1) ?? Number.POSITIVE_INFINITY;
-	const told = (visits) =>
-		visits.ready.map((seconds) => seconds.toFixed(1)).join(", ");
+	const { asksSeconds, readySeconds, stallMs } = LIMITS.cold;
 	const verdict = (holds) => {
 		if (own.hung) return "fails";
 		if (doubts.length) return "not settled";
 		return holds ? "holds" : "fails";
 	};
 	const hung = `${own.hung} of ${LAUNCHES} launches hung`;
-	return [
-		{
-			id: "cold-ready",
-			what: "a first visit can be typed at, with no shader ready",
-			limit: `${readySeconds} s`,
-			value: own.ready.length ? `${slowest(own).toFixed(1)} s` : "never",
-			verdict: verdict(slowest(own) < readySeconds),
+	/** The slowest launch against a limit, in seconds. */
+	const slowest = (id, what, seconds, pick) => {
+		const worst = pick(own).at(-1) ?? Number.POSITIVE_INFINITY;
+		const told = (visits) =>
+			pick(visits)
+				.map((each) => each.toFixed(2))
+				.join(", ");
+		return {
+			id,
+			what,
+			limit: `${seconds} s`,
+			value: own.hung < LAUNCHES ? `${worst.toFixed(2)} s` : "never",
+			verdict: verdict(worst < seconds),
 			at: [],
 			note: [
 				hung,
-				own.ready.length > 0 && `each: ${told(own)}`,
+				told(own) && `each: ${told(own)}`,
 				other && `${beside.name}: ${told(other)}`,
 				...doubts,
 			]
 				.filter(Boolean)
 				.join("; "),
-		},
+		};
+	};
+	return [
+		slowest(
+			"cold-asks",
+			"a first visit takes a name",
+			asksSeconds,
+			({ asks }) => asks,
+		),
+		slowest(
+			"cold-ready",
+			"and rides, with no shader ready",
+			readySeconds,
+			({ ready }) => ready,
+		),
 		{
 			id: "cold-stalls",
 			what: `and nothing stalls in the ${WATCHED} s after that`,

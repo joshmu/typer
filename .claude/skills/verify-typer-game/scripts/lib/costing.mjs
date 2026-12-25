@@ -1,13 +1,6 @@
 /** Speed, weight and how long a key takes, beside another build. */
 import { availableParallelism, loadavg } from "node:os";
-import {
-	ask,
-	gameAt,
-	openGame,
-	openPage,
-	VERSION,
-	waitForPhase,
-} from "./browser.mjs";
+import { ask, openGame, openPage, waitForPhase } from "./browser.mjs";
 import { Hands, typeUntil } from "./hands.mjs";
 import { LIMITS } from "./limits.mjs";
 import { FRAMES_A_SECOND, openReplay } from "./replay.mjs";
@@ -112,8 +105,7 @@ async function weightOf({ url }) {
 		});
 		const asked = [];
 		page.on("request", (request) => asked.push(request.url()));
-		// a version that is still growing is only there with the handle
-		await page.goto(VERSION ? gameAt(url, "seed=7") : `${url}/game?seed=7`);
+		await page.goto(`${url}/game?seed=7`);
 		await waitForPhase(page, "waiting");
 		// whoever is met later is still being fetched
 		await page.waitForLoadState("networkidle");
@@ -207,14 +199,13 @@ export async function judgeCosts({ server, beside, recording, seconds, seed }) {
 			weight.pageMB,
 			`${weight.requests} requests; a local server doesn't compress`,
 		),
-		!VERSION &&
-			counted(
-				"no-handle",
-				"the test handle is only there with testMode",
-				"absent",
-				weight.hasHandle ? "there" : "absent",
-				"",
-				weight.hasHandle,
-			),
-	].filter(Boolean);
+		counted(
+			"no-handle",
+			"the test handle is only there with testMode",
+			"absent",
+			weight.hasHandle ? "there" : "absent",
+			"",
+			weight.hasHandle,
+		),
+	];
 }

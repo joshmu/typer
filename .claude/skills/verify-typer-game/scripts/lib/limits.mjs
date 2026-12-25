@@ -17,7 +17,7 @@ export const LIMITS = {
 	moves: { lit: 12, looks: 0.6, away: 6, perKey: [0.45, 0.9], window: 5 },
 	speed: { slowestMs: 10, drawCalls: 170, pageMB: 12, keyMs: 16 },
 	/** With a new browser and shaders that nobody has compiled. */
-	cold: { readySeconds: 3, stallMs: 50 },
+	cold: { asksSeconds: 0.5, readySeconds: 3, stallMs: 50 },
 	/** In the world's units. A small letter is 0.525 tall, so at 22 px a
 	 * hundredth of a unit is under half a pixel. */
 	bodies: { slides: 0.1, sinks: 0.1, jumps: 0.5 },
