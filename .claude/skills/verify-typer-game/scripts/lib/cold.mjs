@@ -61,7 +61,7 @@ async function visit({ url }, opened) {
 	// The name is typed at once, over a picture that isn't there yet.
 	await page.keyboard.type(NAME, { delay: 60 });
 	const ask = page.getByTestId("game-ask");
-	await ask.getByText(NAME_TAKEN).waitFor();
+	await ask.filter({ hasText: NAME_TAKEN }).waitFor();
 	await waitForPhase(page, "waiting");
 	await page.waitForFunction(() => window.__comeTrue);
 	// It is only ready when a real key is answered.
