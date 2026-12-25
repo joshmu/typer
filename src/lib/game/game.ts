@@ -9,8 +9,8 @@ import { CARDS } from "./made/rules/voice";
 import type { Heard } from "./made/sound/score";
 import type { Choose } from "./made/stage/choose";
 import { company } from "./made/stage/real";
-import { type Notice, noticeOf } from "./notices";
-import { commasOf, type Pockets, pocketsOf } from "./pockets";
+import { type Notice, NoticeBoard } from "./notices";
+import { type Pockets, pocketsOf } from "./pockets";
 import type { Ended } from "./progress";
 import { type RideRecord, RideRecorder } from "./recorder";
 import { type LastLine, RideBrain, type RideSetup } from "./scene/ride-brain";
@@ -39,8 +39,6 @@ export interface Listener {
 	/** What the road says from here to the next choice, or what can be chosen:
 	 * for whoever hears the game and doesn't see it. */
 	road(words: string): void;
-	/** Commas in hand, or null while nobody has been told of them. */
-	commas(count: number | null): void;
 	/** The ride is decided. Its last page is shown a moment later. */
 	ending(ending: Ending): void;
 	/** The last gap, letter by letter, once the ride is over. */
@@ -59,8 +57,6 @@ const LAST_SHOT = { won: 4.4, caught: 2.7 };
 const LAST_WORD = { stands: 5.4, waits: 16 };
 /** Seconds after the page has come until its last words are read out. */
 const READING = { won: 0.4, caught: 1.9 };
-/** Seconds that a notice stands. */
-const SHOWN = { big: 2.6, small: 1.5 };
 /** A breath between typing the last gap and the next ride. */
 const NEXT_RIDE = 0.7;
 /** The longest step of a frame. A slow computer plays slower, not jumpier. */
@@ -104,15 +100,14 @@ export class Game {
 	private lost = false;
 	private held = false;
 	private place = "";
-	private noticeNow: Notice | null = null;
 	private roadNow = "";
-	private commasNow: number | null = null;
 	/** The last word, once somebody has begun to type it. */
 	private sky = "";
 	/** How often each word was said, of this ride. */
 	private said: Record<string, number> = {};
 	private readonly sound = new RideSound();
 	private readonly recorder = new RideRecorder();
+	private readonly notices: NoticeBoard;
 	private demonstration: Demonstration | null = null;
 
 	constructor(
@@ -124,6 +119,7 @@ export class Game {
 		world.canvas.addEventListener("webglcontextlost", this.onLost);
 		world.canvas.addEventListener("webglcontextrestored", this.onRestored);
 		world.stage.hear = (happening) => this.hear(happening);
+		this.notices = new NoticeBoard((notice) => listener.notice(notice));
 		this.take(brain);
 		this.run();
 	}
@@ -253,7 +249,7 @@ export class Game {
 		stage.update(seconds);
 		// whoever was chosen is still on the way over to the road
 		if (this.choose && !this.choose.after(seconds)) this.choose = null;
-		this.tellFinds();
+		this.notices.tick(seconds, this.brain.rogue, false);
 		const shot = stage.director.id;
 		this.recorder.look(shot === "choice" || shot === "fork");
 		const due = this.later.filter(({ at }) => at <= stage.clock);
@@ -270,8 +266,7 @@ export class Game {
 		this.later = [];
 		this.next = null;
 		this.place = "";
-		this.noticeNow = null;
-		this.listener.notice(null);
+		this.notices.clear();
 		this.world.stage.start(brain);
 		this.take(brain);
 		this.world.invite(brain.company);
@@ -318,7 +313,6 @@ export class Game {
 	private take(brain: RideBrain) {
 		this.brain = brain;
 		this.said = {};
-		this.setCommas(null);
 		this.recorder.begin(brain, this.runNumber, this.world.quality.level);
 		brain.told = (event) => this.listen(brain, event);
 		this.roadNow = "";
@@ -341,7 +335,7 @@ export class Game {
 				break;
 			case "learnt": {
 				const { say, text } = UPGRADES[event.up];
-				this.notify({ title: say, text, big: true });
+				this.notices.say(say, text);
 				break;
 			}
 			case "over":
@@ -369,22 +363,6 @@ export class Game {
 			run: setup.mode === "daily" ? null : (rogue?.run ?? null),
 			said,
 		};
-	}
-
-	private tellFinds() {
-		const { rogue } = this.brain;
-		if (!rogue) return;
-		this.setCommas(commasOf(rogue));
-		for (const told of rogue.shown().top) {
-			const notice = noticeOf(told);
-			if (notice) this.notify(notice);
-		}
-	}
-
-	private setCommas(count: number | null) {
-		if (count === this.commasNow) return;
-		this.commasNow = count;
-		this.listener.commas(count);
 	}
 
 	/** The last word of a ride that got away is written on the sky. */
@@ -439,20 +417,8 @@ export class Game {
 		this.place = id;
 		if (id in PLACES) {
 			const { name } = PLACES[id as PlaceId];
-			this.notify({ title: name, text: CARDS[id] ?? "", big: true });
+			this.notices.say(name, CARDS[id]);
 		}
-	}
-
-	/** One at a time: a small one never takes the place of a big one. */
-	private notify(notice: Notice) {
-		if (this.noticeNow?.big && !notice.big) return;
-		this.noticeNow = notice;
-		this.listener.notice(notice);
-		this.after(notice.big ? SHOWN.big : SHOWN.small, () => {
-			if (this.noticeNow !== notice) return;
-			this.noticeNow = null;
-			this.listener.notice(null);
-		});
 	}
 
 	/** Says the road once for each stretch of it, and not at every letter. */

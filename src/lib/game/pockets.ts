@@ -59,10 +59,6 @@ export function pocketsOf({ run }: Rogue): Pockets {
 	};
 }
 
-/** Commas in hand, or null while nobody has been told of them. */
-export const commasOf = ({ run }: Rogue): number | null =>
-	run.build.purse ? run.build.commas : null;
-
 function mapOf(run: Run): Pick<Pockets, "stops" | "roads"> {
 	const { nodes } = run.map;
 	const been = new Set(run.been);

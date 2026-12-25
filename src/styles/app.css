@@ -243,17 +243,53 @@ html:is(:not([data-theme]), [data-theme="lamplight"])
 	}
 }
 /* Come True: a caption comes and goes over the world */
-@keyframes caption-in {
-	0%,
-	100% {
-		opacity: 0;
-		transform: translateY(-8px);
+@keyframes notice-in {
+	0% {
+		transform: translateY(-3rem);
 	}
-	18%,
-	80% {
-		opacity: 1;
-		transform: none;
-	}
+}
+/* Words over Come True, set as its road is: a stone for each letter, with its lit
+   upper edge, and a little out of line. */
+.stones {
+	display: inline-flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.3em 0.34em;
+	font-weight: 700;
+	line-height: 1;
+}
+.stones > span:not(.sr-only) {
+	display: inline-flex;
+	gap: 1.5px;
+}
+.stones i {
+	min-width: 0.34em;
+	padding: 0.13em 0.1em 0.16em;
+	font-style: normal;
+	text-align: center;
+	color: #f6f1e4;
+	background: linear-gradient(
+		#a7aba8 0 0.11em,
+		#5d6364 0.11em 0.15em,
+		#0c0d0e 0.15em
+	);
+	box-shadow:
+		0 0.1em 0 #4b5051,
+		0 0.2em 0.3em #0007;
+}
+.stones i:nth-child(3n + 1) {
+	transform: translateY(-0.035em);
+}
+.stones i:nth-child(4n + 2) {
+	transform: translateY(0.03em) rotate(0.6deg);
+}
+.stones.gold i {
+	color: #1c1309;
+	background: linear-gradient(
+		#e6c98a 0 0.11em,
+		#8a6a30 0.11em 0.15em,
+		#ffcf73 0.15em
+	);
 }
 @keyframes ember-breath {
 	0%,

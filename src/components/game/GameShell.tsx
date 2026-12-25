@@ -25,7 +25,7 @@ import { useReducedMotion } from "@/lib/utils/reduced-motion";
 import BookPanel from "./BookPanel";
 import LastPage from "./LastPage";
 import LoadingScreen from "./LoadingScreen";
-import Notice, { Commas } from "./Notice";
+import Notice from "./Notice";
 import PausePanel from "./PausePanel";
 import Question from "./Question";
 import Shelf from "./Shelf";
@@ -64,7 +64,6 @@ export default function GameShell() {
 	const [paused, setPaused] = createSignal(false);
 	const [bookOpen, setBookOpen] = createSignal(false);
 	const [notice, setNotice] = createSignal<Told | null>(null);
-	const [commas, setCommas] = createSignal<number | null>(null);
 	const [road, setRoad] = createSignal("");
 	const [pockets, setPockets] = createSignal<Pockets | null>(null);
 	const [ending, setEnding] = createSignal<Ending>();
@@ -177,7 +176,6 @@ export default function GameShell() {
 						void keep((was) => ({ ...was, hero, next: undefined })),
 					notice: setNotice,
 					road: setRoad,
-					commas: setCommas,
 					ending: finish,
 					lastLine: setLastLine,
 					chosen: chooseNext,
@@ -446,7 +444,6 @@ export default function GameShell() {
 
 			<Show when={!asking()}>
 				<Notice now={notice()} />
-				<Commas count={commas()} />
 			</Show>
 
 			<Switch>
