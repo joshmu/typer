@@ -5,7 +5,8 @@ import { expect, test } from "./fixtures/se-stub";
 async function removeCode(page: Page, file: RegExp, times?: number) {
 	await page.route(
 		file,
-		(route) => route.fulfill({ contentType: "text/html", body: "<html>" }),
+		(route) =>
+			route.fulfill({ status: 404, contentType: "text/plain", body: "gone" }),
 		{ times },
 	);
 }

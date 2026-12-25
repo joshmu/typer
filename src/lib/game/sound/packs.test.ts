@@ -11,10 +11,15 @@ describe("the way to the store", () => {
 			source: `${SOUNDS}/:path*`,
 			destination: `${STORE}/:path*`,
 		});
-		expect(rewrites.at(-1)).toEqual({
-			source: "/(.*)",
-			destination: "/index.html",
-		});
+		expect(rewrites.at(-1).destination).toBe("/index.html");
+	});
+
+	it("leaves code that is gone out of what that page answers for", () => {
+		const page = new RegExp(`^${rewrites.at(-1).source}$`);
+		for (const path of ["/", "/game", "/no/such-page", "/assets"]) {
+			expect(path).toMatch(page);
+		}
+		expect("/assets/GameShell-gone.js").not.toMatch(page);
 	});
 });
 
