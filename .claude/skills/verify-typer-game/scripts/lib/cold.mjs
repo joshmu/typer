@@ -20,11 +20,18 @@ const HUNG = 60;
  * has compiled: a number of its own in every one, in a line that does nothing.
  */
 function install({ number, stall }) {
-	const { shaderSource } = WebGL2RenderingContext.prototype;
+	const { createShader, shaderSource } = WebGL2RenderingContext.prototype;
+	// Remembered, because asking the browser for it waits until the card has done
+	// all it was given: up to a second, and a stall that only this script makes.
+	const types = new WeakMap();
+	WebGL2RenderingContext.prototype.createShader = function (type) {
+		const shader = createShader.call(this, type);
+		if (shader) types.set(shader, type);
+		return shader;
+	};
 	WebGL2RenderingContext.prototype.shaderSource = function (shader, text) {
 		const end = text.lastIndexOf("}");
-		const isVertex =
-			this.getShaderParameter(shader, this.SHADER_TYPE) === this.VERTEX_SHADER;
+		const isVertex = types.get(shader) === this.VERTEX_SHADER;
 		const line = isVertex
 			? `if ( gl_VertexID == ${number} ) gl_Position.x += ${number}.0;\n`
 			: `if ( gl_FragCoord.x == ${number}.5 ) discard;\n`;
