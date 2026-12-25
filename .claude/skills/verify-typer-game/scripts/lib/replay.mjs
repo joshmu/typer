@@ -1,6 +1,6 @@
 /** Plays a recorded ride again, one sixtieth of a second at a time. */
 import { readFileSync } from "node:fs";
-import { inspect, openGame } from "./browser.mjs";
+import { ask, inspect, openGame } from "./browser.mjs";
 
 export const FRAMES_A_SECOND = 60;
 const KIND = "come true recording";
@@ -40,10 +40,10 @@ export async function openReplay({ url, recording, ...how }) {
 	const opened = await openGame({ url, ...how });
 	const { page } = opened;
 	const { setup, keys } = recording;
-	await page.evaluate(
-		([setup, keys]) => __comeTrue.replay(setup, keys),
-		[setup, keys],
-	);
+	await ask(page, ([setup, keys]) => __comeTrue.replay(setup, keys), [
+		setup,
+		keys,
+	]);
 	await page.evaluate(() => {
 		window.__frame = 0;
 		// What is written over the world moves by the browser's clock, so that
@@ -62,15 +62,19 @@ export async function openReplay({ url, recording, ...how }) {
 
 /** Steps to a frame and draws it. It can't go back. */
 export async function stepTo(page, frame) {
-	const at = await page.evaluate(() => window.__frame);
+	const at = await ask(page, () => window.__frame);
 	if (frame < at) throw new Error(`frame ${frame} has gone by, this is ${at}`);
 	for (let next = at; next < frame; ) {
 		next = Math.min(frame, next + 120);
-		await page.evaluate((until) => {
-			while (window.__frame < until) window.__step();
-		}, next);
+		await ask(
+			page,
+			(until) => {
+				while (window.__frame < until) window.__step();
+			},
+			next,
+		);
 	}
-	await page.evaluate(() => {
+	await ask(page, () => {
 		__comeTrue.draw();
 		__comeTrue.gpu();
 	});

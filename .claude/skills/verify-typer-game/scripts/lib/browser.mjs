@@ -18,6 +18,23 @@ const DRAWN_BY = {
 	nothing: ["--disable-3d-apis"],
 };
 
+/** Seconds in which the page has to have done what it was asked to. */
+const ANSWERS = 90;
+
+/** Fails when it takes longer than that: a page that is stuck never says so. */
+export function within(seconds, work) {
+	let timer;
+	const late = new Promise((_, fail) => {
+		const why = `the page has not answered for ${seconds} seconds: it hangs`;
+		timer = setTimeout(() => fail(new Error(why)), seconds * 1000);
+	});
+	return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
+/** Like `page.evaluate`, for work that may never end. */
+export const ask = (page, work, argument) =>
+	within(ANSWERS, page.evaluate(work, argument));
+
 /** The server that `typer.mjs up` started for this checkout, or `url`. */
 export function serverFor(url) {
 	if (url) return { url: url.replace(/\/$/, ""), mode: "unknown" };
@@ -69,12 +86,15 @@ export async function openPage({
 	});
 	const page = await context.newPage();
 	page.setDefaultTimeout(PATIENCE);
+	page.on("crash", () => errors.push("the page crashed"));
 	const errors = [];
 	page.on("pageerror", (error) => errors.push(String(error)));
 	page.on("console", (message) => {
 		if (message.type() === "error") errors.push(message.text());
 	});
-	return { page, context, errors, close: () => browser.close() };
+	// a browser with a page that hangs takes a while to go, and may not say so
+	const close = () => within(20, browser.close()).catch(() => {});
+	return { page, context, errors, close };
 }
 
 export const waitForPhase = (page, phase) =>
@@ -104,7 +124,7 @@ export const rendererOf = (page) =>
 		return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : "unknown";
 	});
 
-export const inspect = (page) => page.evaluate(() => __comeTrue.inspect());
+export const inspect = (page) => ask(page, () => __comeTrue.inspect());
 
 /** Every row of one table of the site's database, read and not changed. */
 export function rowsOf(page, table) {

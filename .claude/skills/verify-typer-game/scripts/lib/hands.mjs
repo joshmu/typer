@@ -5,6 +5,7 @@
  * They are for making a ride that is fair to look at and to measure. They say
  * nothing about whether it is fun, and they choose without understanding.
  */
+import { inspect } from "./browser.mjs";
 import { randomFrom } from "./random.mjs";
 
 /** Seconds a key at one word a minute, a word being five letters. */
@@ -164,7 +165,7 @@ const pause = (seconds) =>
 export async function typeUntil(page, hands, done) {
 	let due = performance.now();
 	for (;;) {
-		const now = await page.evaluate(() => __comeTrue.inspect());
+		const now = await inspect(page);
 		if (done(now)) return now;
 		const press = hands.next(now);
 		if (!press) {

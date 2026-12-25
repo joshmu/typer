@@ -1,4 +1,5 @@
 /** Plays a recording and writes down what the picture and the bodies do. */
+import { ask } from "./browser.mjs";
 import { install } from "./in-page.mjs";
 import { FLASH, LIMITS, STANDS } from "./limits.mjs";
 import { FRAMES_A_SECOND, openReplay, stepTo } from "./replay.mjs";
@@ -64,7 +65,7 @@ export async function lookAt({ url, recording, parts, calm, whole = true }) {
 			const last = Math.round(to * FRAMES_A_SECOND);
 			for (let at = Math.round(from * FRAMES_A_SECOND); at < last; ) {
 				const frames = Math.min(FRAMES_A_SECOND, last - at);
-				const rows = await page.evaluate(lookAtSecond, [
+				const rows = await ask(page, lookAtSecond, [
 					frames,
 					FRAMES_A_SECOND / LOOKS_A_SECOND,
 					whole,
@@ -388,6 +389,7 @@ export function judgeBodies(rows) {
 	const landed = new Map();
 	let before = new Map();
 	let planted = 0;
+	let moved = 0;
 	let limbs = 0;
 	let lastFrame = 0;
 	for (const [frame, bodies] of rows) {
@@ -411,7 +413,9 @@ export function judgeBodies(rows) {
 				}
 				planted++;
 				if (!landed.has(name)) landed.set(name, limb.at);
-				slid.see(flat(landed.get(name), limb.at), frame, name);
+				const drift = flat(landed.get(name), limb.at);
+				if (drift > slides) moved++;
+				slid.see(drift, frame, name);
 			}
 		}
 		for (const name of landed.keys()) {
@@ -422,6 +426,7 @@ export function judgeBodies(rows) {
 		before = now;
 	}
 	const share = limbs ? round((planted / limbs) * 100, 0) : 0;
+	const often = planted ? round((moved / planted) * 100, 0) : 0;
 	return [
 		line(
 			"feet-slide",
@@ -429,7 +434,7 @@ export function judgeBodies(rows) {
 			`${slides} units`,
 			planted ? slid.value : "never planted",
 			planted || !limbs ? slid.at : [0],
-			`${slid.who}; ${share}% of limbs were planted`,
+			`${slid.who}; ${share}% of limbs were planted, and ${often}% of those had slid`,
 			slid.when,
 		),
 		line(

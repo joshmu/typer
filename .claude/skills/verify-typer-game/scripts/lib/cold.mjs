@@ -1,6 +1,6 @@
 /** The very first visit: a new browser, and no shader that it has seen before. */
 import { randomInt } from "node:crypto";
-import { openPage, waitForPhase } from "./browser.mjs";
+import { openPage, waitForPhase, within } from "./browser.mjs";
 import { Hands, typeUntil } from "./hands.mjs";
 import { LIMITS } from "./limits.mjs";
 
@@ -47,15 +47,6 @@ function install({ number, stall }) {
 	requestAnimationFrame(watch);
 }
 
-/** Null when it takes longer than that. The page may be stuck and never say. */
-function within(seconds, work) {
-	let timer;
-	const late = new Promise((done) => {
-		timer = setTimeout(() => done(null), seconds * 1000);
-	});
-	return Promise.race([work, late]).finally(() => clearTimeout(timer));
-}
-
 async function visit({ url }, opened) {
 	const { page } = opened;
 	const stall = LIMITS.cold.stallMs;
@@ -74,13 +65,18 @@ async function visit({ url }, opened) {
 /** One launch, or `{ hung: true }`. */
 async function launch(build) {
 	const opened = await openPage({ scale: 2 });
-	// Whatever is still waiting when the browser closes has nothing to say.
-	const visited = visit(build, opened).catch((error) => ({ error }));
-	const result = await within(HUNG, visited);
-	const how = result ?? { hung: true };
-	await within(10, opened.close());
-	if (how.error) throw how.error;
-	return how.hung || !how.letters ? { hung: true } : how;
+	const visited = visit(build, opened);
+	// whatever is still waiting when the browser closes has nothing to say
+	visited.catch(() => {});
+	try {
+		const how = await within(HUNG, visited);
+		return how.letters ? how : { hung: true };
+	} catch (error) {
+		console.error(error.message.split("\n")[0]);
+		return { hung: true };
+	} finally {
+		await opened.close();
+	}
 }
 
 /** Every launch of every build, taking turns. */

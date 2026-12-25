@@ -1,6 +1,6 @@
 /** Speed, weight and how long a key takes, beside another build. */
 import { availableParallelism, loadavg } from "node:os";
-import { openGame, openPage, waitForPhase } from "./browser.mjs";
+import { ask, openGame, openPage, waitForPhase } from "./browser.mjs";
 import { Hands, typeUntil } from "./hands.mjs";
 import { LIMITS } from "./limits.mjs";
 import { FRAMES_A_SECOND, openReplay } from "./replay.mjs";
@@ -42,7 +42,7 @@ async function costOfFrames(builds, recording, seconds) {
 		for (let second = 0; second < seconds; second += TURN) {
 			for (const [i, { page }] of opened.entries()) {
 				const frames = TURN * FRAMES_A_SECOND;
-				const cost = await page.evaluate(timeFrames, frames);
+				const cost = await ask(page, timeFrames, frames);
 				costs[i].times.push(...cost.times);
 				costs[i].drawCalls = Math.max(costs[i].drawCalls, cost.drawCalls);
 			}
