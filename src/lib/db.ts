@@ -1,6 +1,8 @@
 import Dexie, { type Table } from "dexie";
 import type { BookProgress, CachedBook } from "./core/types/book";
 import { DatabaseError } from "./core/types/errors";
+import type { RideProgress } from "./game/progress";
+import type { RideRecord } from "./game/recorder";
 
 export interface TypingResult {
 	id?: number;
@@ -21,6 +23,11 @@ export interface TypingResult {
 	option?: string;
 }
 
+/**
+ * A run of Horde, the game that was at /game before Come True. Nothing writes
+ * or reads these now. They belong to the people who played them, so the table
+ * stays: leaving it out of the schema would delete it.
+ */
 export interface GameRun {
 	id?: number;
 	score: number;
@@ -38,6 +45,8 @@ export class TyperDB extends Dexie {
 	bookProgress!: Table<BookProgress, number>;
 	cachedBooks!: Table<CachedBook, string>;
 	gameRuns!: Table<GameRun, number>;
+	rideProgress!: Table<RideProgress, string>;
+	rideRecords!: Table<RideRecord & { id?: number }, number>;
 
 	constructor(name = "TyperDB") {
 		super(name);
@@ -61,6 +70,12 @@ export class TyperDB extends Dexie {
 		// for recent-runs ordering. Existing tables carry forward unchanged.
 		this.version(4).stores({
 			gameRuns: "++id, timestamp, score, wave",
+		});
+
+		// v5: Come True. One row of progress, and the last few rides key by key.
+		this.version(5).stores({
+			rideProgress: "&id",
+			rideRecords: "++id, &began",
 		});
 	}
 }

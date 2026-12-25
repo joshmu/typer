@@ -203,3 +203,27 @@ describe("TyperDB gameRuns (v4)", () => {
 		expect(best?.score).toBe(4200);
 	});
 });
+
+describe("TyperDB v5 (Come True)", () => {
+	it("keeps Horde runs saved by an earlier version, and their order", async () => {
+		const name = `TestUpgradeDB_${Math.random()}`;
+		const old = new Dexie(name);
+		old.version(4).stores({
+			results: "++id, timestamp, mode, wpm, [mode+wpm]",
+			bookProgress: "++id, &bookId, lastAccessedAt",
+			cachedBooks: "&bookId, cachedAt",
+			gameRuns: "++id, timestamp, score, wave",
+		});
+		await old
+			.table("gameRuns")
+			.bulkAdd([createGameRun({ score: 800 }), createGameRun({ score: 3200 })]);
+		old.close();
+
+		const db = new TyperDB(name);
+		expect(await db.gameRuns.count()).toBe(2);
+		expect((await db.gameRuns.orderBy("score").last())?.score).toBe(3200);
+		expect(await db.rideProgress.count()).toBe(0);
+		db.close();
+		await db.delete();
+	});
+});
