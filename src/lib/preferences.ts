@@ -13,7 +13,12 @@ export interface UserPreferences {
 	showLiveWpm: boolean;
 	stopOnError: StopOnError;
 	wordListSize: "200" | "1k" | "5k";
+	/** Sound on or off for the whole site: key clicks, and the game's music. */
 	keySound: boolean;
+	/** How loud the game is when sound is on, 0 to 1. */
+	gameVolume: number;
+	/** The game with nobody chasing. */
+	gameQuiet: boolean;
 	/** The mode a visit to "/" restores. Set it with reconcile: a plain set merges. */
 	lastMode: TestMode;
 	/** The book last picked in the library, typed yet or not. */
@@ -30,6 +35,8 @@ export const defaultPreferences: UserPreferences = {
 	stopOnError: "letter",
 	wordListSize: "200",
 	keySound: false,
+	gameVolume: 0.8,
+	gameQuiet: false,
 	lastMode: DEFAULT_MODE,
 	lastBookId: "",
 	smallScreenNoticeDismissed: false,

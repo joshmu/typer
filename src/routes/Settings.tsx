@@ -206,11 +206,11 @@ export default function Settings() {
 
 				<Section title="Sound">
 					<Row
-						label="Key sound"
-						description="A soft click on every keystroke. Try it in the preview."
+						label="Sound"
+						description="A soft click on every keystroke, and music in Come True. Try it in the preview."
 					>
 						<Toggle
-							label="Key sound"
+							label="Sound"
 							value={prefs.keySound}
 							onChange={(v) => setPrefs("keySound", v)}
 						/>

@@ -194,7 +194,7 @@ describe("first paint", () => {
 describe("hint text in components", () => {
 	const src = join(import.meta.dirname, "..");
 	const files = readdirSync(src, { recursive: true, encoding: "utf-8" }).filter(
-		// Horde draws over its own arena, not the theme background.
+		// Come True draws over its own world, not the theme background.
 		(f) => f.endsWith(".tsx") && !f.includes(join("components", "game")),
 	);
 

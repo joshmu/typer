@@ -186,7 +186,7 @@ body::after {
 
 /* Lamplight atmosphere: a warm pool of lamplight behind the text, a deep falloff to the corners and a faint paper grain. One static
    fixed layer behind all content, so nothing is tinted and nothing repaints
-   per frame. Off on the Horde arena, which has its own lighting. */
+   per frame. Off on Come True, whose world has its own light. */
 html:is(:not([data-theme]), [data-theme="lamplight"]):not([data-surface="game"])
 	#root
 	> .bg-bg {
@@ -242,14 +242,17 @@ html:is(:not([data-theme]), [data-theme="lamplight"])
 		animation: ember-halo 2.8s ease-in-out infinite;
 	}
 }
-/* Horde overdrive: the ember edge glow smoulders */
-@keyframes ember-smoulder {
+/* Come True: a caption comes and goes over the world */
+@keyframes caption-in {
 	0%,
 	100% {
-		opacity: 1;
+		opacity: 0;
+		transform: translateY(-8px);
 	}
-	50% {
-		opacity: 0.7;
+	18%,
+	80% {
+		opacity: 1;
+		transform: none;
 	}
 }
 @keyframes ember-breath {

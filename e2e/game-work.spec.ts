@@ -1,0 +1,86 @@
+import { inspect, openRide, PATIENCE, typeUntil } from "./fixtures/come-true";
+import { expect, test } from "./fixtures/se-stub";
+
+/** Letters looked at closely, once the ride has got going. */
+const KEYS = 60;
+/** The letter itself, the next one to light, and a little room. */
+const LETTERS_FOR_A_KEY = 12;
+/** A choice also lays the stretch after it: two clauses and three options. */
+const LETTERS_FOR_A_CHOICE = 160;
+const MOST_DRAW_CALLS = 220;
+const MOST_NEW_BODIES = 6;
+const GEOMETRIES_FOR_A_BODY = 8;
+/** Generous: this catches a key that hangs, not one that is slow. */
+const SLOWEST_KEY_MS = 1500;
+
+declare global {
+	interface Window {
+		__work?: { letters: number; shaders: number };
+	}
+}
+
+/**
+ * How fast a key is depends on the machine, and how much it does doesn't. So
+ * this counts the work: letters touched, things made for the graphics card,
+ * shaders built and draw calls.
+ */
+test("a key does a small, steady amount of work", async ({ page }) => {
+	test.setTimeout(4 * PATIENCE);
+	await page.addInitScript(() => {
+		window.__work = { letters: 0, shaders: 0 };
+		const link = WebGL2RenderingContext.prototype.linkProgram;
+		WebGL2RenderingContext.prototype.linkProgram = function (program) {
+			if (window.__work) window.__work.shaders++;
+			return link.call(this, program);
+		};
+	});
+	await openRide(page);
+	await typeUntil(page, (now) => now.view.ground > 20);
+	await page.evaluate(() => {
+		const road = window.__comeTrue?.world.stage.road;
+		if (!road) throw new Error("no road");
+		for (const change of ["add", "set", "remove"] as const) {
+			const does = road[change].bind(road) as (...args: unknown[]) => unknown;
+			Object.assign(road, {
+				[change]: (...args: unknown[]) => {
+					if (window.__work) window.__work.letters++;
+					return does(...args);
+				},
+			});
+		}
+	});
+	const start = await inspect(page);
+	const shaders = () => page.evaluate(() => window.__work?.shaders ?? 0);
+	const built = await shaders();
+	expect(built).toBeGreaterThan(0);
+	const most = { letter: 0, choice: 0 };
+
+	for (let typed = 0; typed < KEYS; typed++) {
+		const { wants } = await inspect(page);
+		const work = await page.evaluate((letter) => {
+			const count = window.__work;
+			const game = window.__comeTrue;
+			if (!count || !game) throw new Error("nothing to count with");
+			count.letters = 0;
+			const from = performance.now();
+			game.press(letter);
+			return { letters: count.letters, ms: performance.now() - from };
+		}, wants[0]);
+		const kind = wants.length > 1 ? "choice" : "letter";
+		most[kind] = Math.max(most[kind], work.letters);
+		expect(work.ms).toBeLessThan(SLOWEST_KEY_MS);
+	}
+
+	const end = await inspect(page);
+	expect(end.drawCalls).toBeLessThanOrEqual(MOST_DRAW_CALLS);
+	expect(end.programs).toBe(start.programs);
+	expect(await shaders()).toBe(built);
+	// Bodies walk in while this runs. Each brings one texture, for its bones.
+	expect(end.textures - start.textures).toBeLessThanOrEqual(MOST_NEW_BODIES);
+	expect(end.geometries - start.geometries).toBeLessThanOrEqual(
+		MOST_NEW_BODIES * GEOMETRIES_FOR_A_BODY,
+	);
+	expect(most.letter).toBeLessThanOrEqual(LETTERS_FOR_A_KEY);
+	expect(most.choice).toBeLessThanOrEqual(LETTERS_FOR_A_CHOICE);
+	console.log("letters touched at most:", JSON.stringify(most));
+});

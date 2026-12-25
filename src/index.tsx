@@ -29,7 +29,7 @@ render(
 			<Route path="/settings" component={Settings} />
 			<Route path="/library" component={Library} />
 			<Route path="/game" component={Game} />
-			{/* /game stays canonical; /horde keeps its query (?seed, ?testMode) */}
+			{/* An address people have bookmarked, from the game before this one */}
 			<Route
 				path="/horde"
 				component={() => (

@@ -1,13 +1,24 @@
 import { useLocation } from "@solidjs/router";
 import { For, type ParentProps } from "solid-js";
-import { arenaVars, isRunLive } from "@/lib/game-chrome";
+import { isOverWorld, isRideLive } from "@/lib/game-chrome";
 import { escapeRun, isTypingActive } from "@/lib/typing-focus";
 
 const LINKS = [
 	{ href: "/", label: "type" },
 	{ href: "/library", label: "library" },
-	{ href: "/game", label: "horde" },
+	{ href: "/game", label: "come true" },
 ] as const;
+
+/**
+ * The header's colours over Come True, whose light runs from snow to dusk: the
+ * cream of its letters on a dark edge that is part of the header.
+ */
+const OVER_WORLD = {
+	"--text": "#fbf0d6",
+	"--text-sub": "#fbf0d6",
+	"--primary-text": "#ffb35c",
+	background: "linear-gradient(#1d1714e6 20%, #1d171499 62%, transparent)",
+} as const;
 
 function GearIcon() {
 	return (
@@ -32,10 +43,10 @@ export default function RootLayout(props: ParentProps) {
 	const current = (href: string) =>
 		location.pathname === href ? "page" : undefined;
 
-	// /game is full-bleed: the header floats over the arena instead of taking
-	// layout space, and steps away entirely while a run is live
+	// /game is full-bleed: the header floats over the world instead of taking
+	// layout space, and steps away entirely while a ride is under way
 	const isGame = () => location.pathname === "/game";
-	const hidden = () => isGame() && isRunLive();
+	const hidden = () => isGame() && isRideLive();
 	// Mid-test the links stay usable but step back until reached for
 	const quiet =
 		"opacity-30 hover:opacity-100 focus-within:opacity-100 hover:duration-150";
@@ -48,10 +59,7 @@ export default function RootLayout(props: ParentProps) {
 	}
 
 	return (
-		<div
-			class="min-h-screen text-text flex flex-col"
-			classList={{ "bg-black": isGame(), "bg-bg": !isGame() }}
-		>
+		<div class="min-h-screen bg-bg text-text flex flex-col">
 			<header
 				class="flex items-center justify-between px-4 py-4 transition-[opacity,translate] duration-500 motion-reduce:transition-none sm:px-8"
 				classList={{
@@ -59,7 +67,7 @@ export default function RootLayout(props: ParentProps) {
 					[quiet]: isTypingActive(),
 					"absolute inset-x-0 top-0 z-30": isGame(),
 				}}
-				style={arenaVars()}
+				style={isGame() && isOverWorld() ? OVER_WORLD : undefined}
 				inert={hidden()}
 			>
 				<a
