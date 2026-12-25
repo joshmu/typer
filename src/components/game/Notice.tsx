@@ -1,5 +1,6 @@
-import { For, Show } from "solid-js";
+import { Show } from "solid-js";
 import type { Notice as Told } from "@/lib/game/notices";
+import Stones from "./Stones";
 
 /** One thing said over the world, set as the road is set: a stone for each
  * letter. */
@@ -22,26 +23,5 @@ export default function Notice(props: { now: Told | null }) {
 				</p>
 			)}
 		</Show>
-	);
-}
-
-function Stones(props: { text: string; size: number; isGold?: boolean }) {
-	return (
-		<span
-			class="stones"
-			classList={{ gold: props.isGold }}
-			style={{
-				"font-size": `min(${props.size}px, ${(props.size / 9).toFixed(2)}vw)`,
-			}}
-		>
-			<span class="sr-only">{props.text}</span>
-			<For each={props.text.split(" ")}>
-				{(word) => (
-					<span aria-hidden="true">
-						<For each={[...word]}>{(letter) => <i>{letter}</i>}</For>
-					</span>
-				)}
-			</For>
-		</span>
 	);
 }

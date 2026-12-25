@@ -52,13 +52,14 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   await press("Escape");
   const focused = () => page.evaluate(() => document.activeElement?.textContent?.trim());
   const reached = [await focused()];
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 6; i++) {
     await press("Tab");
     reached.push(await focused());
   }
   note("reached with Tab", reached);
-  expect(reached).toEqual(["Ride on", "Leave", "start again", "be somebody else", "the book", "sound off"]);
+  expect(reached).toEqual(["Ride on", "Leave", "start again", "be somebody else", "the book", "sound off", "settings"]);
   await shot("focus");
+  await press("Shift+Tab");
   await press("Shift+Tab");
   await press("Enter");
   await expect(page.getByRole("dialog", { name: "the book" })).toBeVisible();

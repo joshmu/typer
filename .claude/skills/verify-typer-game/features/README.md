@@ -46,6 +46,7 @@ Each file has an H1 with one paragraph, then `Sub-features`, `How to get to it (
 - [caught](./caught.md): losing the hat, the end of a ride, its last page and the gap that begins the next one.
 - [saved](./saved.md): what is still there after a reload, and the book.
 - [pause](./pause.md): Esc, a hidden tab, leaving and coming back.
-- [sound](./sound.md): off until asked for, on, how loud, and silent while the ride waits.
+- [sound](./sound.md): off until asked for, on, and silent while the ride waits.
+- [settings](./settings.md): the menu for sound, picture, words and play, by keyboard, and what is kept of it.
 - [no-keyboard](./no-keyboard.md): a phone, and a keyboard that turns up after all.
 - [no-picture](./no-picture.md): no graphics card, no WebGL, a picture that is lost, a download that fails.

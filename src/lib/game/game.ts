@@ -1,3 +1,4 @@
+import type { Options } from "@/lib/game-options";
 import type { Names } from "./choosing/names";
 import type { Happening } from "./contract";
 import { createDemonstration, type Demonstration } from "./demonstration";
@@ -16,7 +17,7 @@ import { type RideRecord, RideRecorder } from "./recorder";
 import { type LastLine, RideBrain, type RideSetup } from "./scene/ride-brain";
 import { idOfRule } from "./scene/riders";
 import type { World } from "./scene/world";
-import { RideSound } from "./sound/ride-sound";
+import { type Bus, RideSound } from "./sound/ride-sound";
 
 /** choosing: a name is asked for. waiting: laid, and no key yet. ended: the
  * sentence is shown as one page. */
@@ -24,6 +25,13 @@ export type Phase = "choosing" | "waiting" | "riding" | "ended";
 
 export interface Ending extends Ended {
 	page: Page | null;
+}
+
+export interface Pace {
+	/** Words of five letters in a minute, over the whole ride. */
+	wpm: number;
+	/** Right keys of a hundred. */
+	accuracy: number;
 }
 
 /** What the page is told. Everything else it can ask for. */
@@ -59,6 +67,7 @@ const LAST_WORD = { stands: 5.4, waits: 16 };
 const READING = { won: 0.4, caught: 1.9 };
 /** A breath between typing the last gap and the next ride. */
 const NEXT_RIDE = 0.7;
+const LETTERS_A_WORD = 5;
 /** The longest step of a frame. A slow computer plays slower, not jumpier. */
 const LONGEST_STEP = 0.05;
 const SHORTEST_STEP = 0.0005;
@@ -105,6 +114,10 @@ export class Game {
 	private sky = "";
 	/** How often each word was said, of this ride. */
 	private said: Record<string, number> = {};
+	/** New ways to speak are explained. */
+	private hasHints = true;
+	/** Keys of this ride, for the corner. */
+	private keys = { right: 0, wrong: 0 };
 	private readonly sound = new RideSound();
 	private readonly recorder = new RideRecorder();
 	private readonly notices: NoticeBoard;
@@ -178,11 +191,12 @@ export class Game {
 		this.sound.wake();
 	}
 
-	pause() {
+	/** `sounding`: the music goes on without it. */
+	pause(sounding = false) {
 		if (this.paused) return;
 		this.paused = true;
-		cancelAnimationFrame(this.frame);
-		this.sound.wait(true);
+		this.standStill();
+		this.sound.wait(!sounding);
 	}
 
 	resume() {
@@ -192,9 +206,18 @@ export class Game {
 		this.run();
 	}
 
-	/** 0 is silent. */
-	setVolume(volume: number) {
-		this.sound.setVolume(volume);
+	/** What the player wants of all this. Seen and heard at once, also while the
+	 * ride waits. `isAloud` is the site's own switch. */
+	setOptions(options: Options, isAloud: boolean) {
+		this.hasHints = options.words.hints;
+		this.sound.set(isAloud, options.sound);
+		this.world.setOptions(options);
+		this.redraw();
+	}
+
+	/** A little of one part of the sound, for whoever is changing it. */
+	sample(bus: Bus) {
+		this.sound.sample(bus);
 	}
 
 	/** Rides by itself until a key is pressed, for a device without keys. */
@@ -206,6 +229,16 @@ export class Game {
 	pockets(): Pockets | null {
 		const { rogue } = this.brain;
 		return rogue && pocketsOf(rogue);
+	}
+
+	/** How fast and how well this ride is typed. */
+	pace(): Pace {
+		const { right, wrong } = this.keys;
+		const minutes = this.brain.ride.view().time / 60;
+		return {
+			wpm: Math.round(right / LETTERS_A_WORD / (minutes || 1)),
+			accuracy: Math.round((100 * right) / Math.max(1, right + wrong)),
+		};
 	}
 
 	resize() {
@@ -313,6 +346,7 @@ export class Game {
 	private take(brain: RideBrain) {
 		this.brain = brain;
 		this.said = {};
+		this.keys = { right: 0, wrong: 0 };
 		this.recorder.begin(brain, this.runNumber, this.world.quality.level);
 		brain.told = (event) => this.listen(brain, event);
 		this.roadNow = "";
@@ -325,6 +359,9 @@ export class Game {
 		const record = this.recorder.hear(event);
 		if (ONLY_HEARD.has(event.kind)) this.sound.hear(event as Heard);
 		switch (event.kind) {
+			case "key":
+				this.keys[event.good ? "right" : "wrong"]++;
+				break;
 			case "said":
 				if (event.axis) {
 					this.said[event.word] = (this.said[event.word] ?? 0) + 1;
@@ -335,7 +372,7 @@ export class Game {
 				break;
 			case "learnt": {
 				const { say, text } = UPGRADES[event.up];
-				this.notices.say(say, text);
+				if (this.hasHints) this.notices.say(say, text);
 				break;
 			}
 			case "over":
@@ -460,13 +497,23 @@ export class Game {
 			const elapsed = Math.max(0, now - this.last);
 			this.last = Math.max(this.last, now);
 			const seconds = Math.min(LONGEST_STEP, elapsed / 1000);
-			this.world.quality.frame(elapsed);
+			this.world.paced(elapsed);
 			this.move(seconds);
 			this.world.draw();
 			this.sound.advance(seconds, this.brain.danger, this.brain.ride.view());
 		};
 		cancelAnimationFrame(this.frame);
 		this.frame = requestAnimationFrame(tick);
+	}
+
+	/** Nothing moves, and the picture stays. */
+	private standStill() {
+		const look = () => {
+			this.frame = requestAnimationFrame(look);
+			if (!this.lost) this.world.mend();
+		};
+		cancelAnimationFrame(this.frame);
+		this.frame = requestAnimationFrame(look);
 	}
 
 	private redraw() {

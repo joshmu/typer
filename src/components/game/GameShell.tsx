@@ -1,6 +1,7 @@
 import {
 	createEffect,
 	createSignal,
+	lazy,
 	Match,
 	on,
 	onCleanup,
@@ -8,7 +9,7 @@ import {
 	Show,
 	Switch,
 } from "solid-js";
-import type { Ending, Game, Phase } from "@/lib/game";
+import type { Ending, Game, Pace, Phase } from "@/lib/game";
 import { Names } from "@/lib/game/choosing/names";
 import type { HeroId } from "@/lib/game/made/rules/paths";
 import { WHO } from "@/lib/game/made/stage/who";
@@ -19,6 +20,7 @@ import type { RideRecord } from "@/lib/game/recorder";
 import type { LastLine, RideSetup } from "@/lib/game/scene/ride-brain";
 import { typedLetter } from "@/lib/game/typed-letter";
 import { setOverWorld, setRideLive } from "@/lib/game-chrome";
+import { optionsFrom } from "@/lib/game-options";
 import { usePreferences } from "@/lib/preferences-context";
 import { createRideStore } from "@/lib/ride-store";
 import { useReducedMotion } from "@/lib/utils/reduced-motion";
@@ -30,6 +32,11 @@ import PausePanel from "./PausePanel";
 import Question from "./Question";
 import Shelf from "./Shelf";
 import { WORLD_INK } from "./world-ink";
+
+/** Opened by few, and never first. */
+const OptionsMenu = lazy(() => import("./options/OptionsMenu"));
+
+const PACE_MS = 1000;
 
 type GameModule = typeof import("@/lib/game");
 type Making = "loading" | "ready" | "failed" | "no-picture";
@@ -53,7 +60,11 @@ export default function GameShell() {
 	const store = createRideStore();
 
 	const [prefs, setPrefs] = usePreferences();
-	const calm = useReducedMotion();
+	const isSystemCalm = useReducedMotion();
+	const calm = () => {
+		const { calm: wanted } = prefs.gameOptions.picture;
+		return wanted === "system" ? isSystemCalm() : wanted === "on";
+	};
 	const [making, setMaking] = createSignal<Making>("loading");
 	const [phase, setPhase] = createSignal<Phase>("waiting");
 	const [names, setNames] = createSignal<Names>();
@@ -63,6 +74,8 @@ export default function GameShell() {
 	const [aside, setAside] = createSignal("");
 	const [paused, setPaused] = createSignal(false);
 	const [bookOpen, setBookOpen] = createSignal(false);
+	const [optionsOpen, setOptionsOpen] = createSignal(false);
+	const [pace, setPace] = createSignal<Pace>();
 	const [notice, setNotice] = createSignal<Told | null>(null);
 	const [road, setRoad] = createSignal("");
 	const [pockets, setPockets] = createSignal<Pockets | null>(null);
@@ -79,14 +92,15 @@ export default function GameShell() {
 	const testMode = params.get("testMode") === "1";
 	const seedAsked = Number(params.get("seed") ?? Number.NaN);
 	const isPinned = Number.isFinite(seedAsked);
-	const volume = () => (prefs.keySound ? prefs.gameVolume : 0);
 
+	/** Something lies over the ride. */
+	const waits = () => paused() || bookOpen() || optionsOpen();
 	const underWay = () =>
 		making() === "ready" && phase() === "riding" && !handsOff();
 	/** The question is on the page, with or without a picture behind it. */
 	const asking = () =>
 		names() && phase() === "choosing" ? names() : undefined;
-	createEffect(() => setRideLive(underWay() && !paused() && !bookOpen()));
+	createEffect(() => setRideLive(underWay() && !waits()));
 	createEffect(() =>
 		setOverWorld((making() === "ready" || !!asking()) && !pictureLost()),
 	);
@@ -94,7 +108,15 @@ export default function GameShell() {
 		setRideLive(false);
 		setOverWorld(false);
 	});
-	createEffect(on(volume, (level) => game?.setVolume(level), { defer: true }));
+	/** A copy, which reads all of it, so that an effect hears of any change. */
+	const options = () => optionsFrom(prefs.gameOptions);
+	const tune = () => game?.setOptions(options(), prefs.keySound);
+	createEffect(on([options, () => prefs.keySound], tune, { defer: true }));
+	createEffect(() => {
+		if (!underWay() || !prefs.gameOptions.play.wpm) return;
+		const seen = setInterval(() => setPace(game?.pace()), PACE_MS);
+		onCleanup(() => clearInterval(seen));
+	});
 
 	// ---- which ride
 
@@ -185,7 +207,7 @@ export default function GameShell() {
 			});
 			if (closed) return opened.close();
 			game = opened;
-			game.setVolume(volume());
+			tune();
 			if (handsOff()) game.demonstrate();
 			if (document.hidden) game.pause();
 			if (testMode) {
@@ -211,6 +233,7 @@ export default function GameShell() {
 		setLastLine(undefined);
 		setPaused(false);
 		setBookOpen(false);
+		setOptionsOpen(false);
 		game?.resume();
 	}
 
@@ -273,12 +296,12 @@ export default function GameShell() {
 	}
 
 	/** A ride stops for this; a road nobody has started on needs no pause. */
-	function pause() {
+	function pause(sounding = false) {
 		if (underWay()) {
 			setPockets(game?.pockets() ?? null);
 			setPaused(true);
 		}
-		game?.pause();
+		game?.pause(sounding);
 	}
 
 	function resume() {
@@ -291,15 +314,36 @@ export default function GameShell() {
 		if (code) ask(firstRide(code));
 	}
 
+	function openOptions() {
+		pause();
+		setOptionsOpen(true);
+	}
+
+	function closeOptions() {
+		setOptionsOpen(false);
+		if (!waits()) game?.resume();
+	}
+
+	/** Something else is in front. */
+	function onAway() {
+		const { sound, play } = prefs.gameOptions;
+		if (play.pauseAway) pause(sound.away);
+	}
+
 	function onVisibility() {
-		if (document.hidden) pause();
-		else if (!paused() && !bookOpen()) game?.resume();
+		if (document.hidden) onAway();
+		else if (!waits()) game?.resume();
 	}
 
 	// ---- keys
 
 	function onKeyDown(event: KeyboardEvent) {
-		if (bookOpen() || pictureLost()) return;
+		if (bookOpen() || optionsOpen() || pictureLost()) return;
+		if (event.code === "Digit0" || event.code === "Numpad0") {
+			// nobody's letter, so it can mean this everywhere
+			if (!event.repeat) setPrefs("keySound", !prefs.keySound);
+			return;
+		}
 		if (event.key === "Escape") return onEscape(event);
 		const isEnter = event.key === "Enter" && !event.repeat;
 		const letter = isEnter ? "enter" : typedLetter(event);
@@ -342,8 +386,12 @@ export default function GameShell() {
 
 	onMount(() => {
 		void open();
+		// from the site's own settings
+		if (params.has("settings")) setOptionsOpen(true);
 		window.addEventListener("keydown", onKeyDown);
 		document.addEventListener("visibilitychange", onVisibility);
+		window.addEventListener("blur", onAway);
+		window.addEventListener("focus", onVisibility);
 		const leave = () => game?.leave();
 		window.addEventListener("pagehide", leave);
 		const resized = new ResizeObserver(() => game?.resize());
@@ -354,6 +402,8 @@ export default function GameShell() {
 			closed = true;
 			window.removeEventListener("keydown", onKeyDown);
 			document.removeEventListener("visibilitychange", onVisibility);
+			window.removeEventListener("blur", onAway);
+			window.removeEventListener("focus", onVisibility);
 			window.removeEventListener("pagehide", leave);
 			resized.disconnect();
 			delete document.documentElement.dataset.surface;
@@ -476,13 +526,12 @@ export default function GameShell() {
 						pages={progress()?.saved.book.length ?? 0}
 						quiet={prefs.gameQuiet}
 						sound={prefs.keySound}
-						volume={prefs.gameVolume}
 						plain={game?.world.isPlain ?? false}
 						keeping={keeping()}
 						onBook={() => void openBook()}
 						onQuiet={setQuiet}
 						onSound={(on) => setPrefs("keySound", on)}
-						onVolume={(level) => setPrefs("gameVolume", level)}
+						onOptions={openOptions}
 						onSpine={(id) => {
 							const setup = code?.rideFor(id, offer(code));
 							if (setup?.hero) begin(setup);
@@ -509,13 +558,33 @@ export default function GameShell() {
 				</Match>
 			</Switch>
 
-			<Show when={paused() && !bookOpen()}>
+			<Show when={underWay() && prefs.gameOptions.play.wpm && pace()}>
+				{(now) => (
+					<p
+						data-testid="game-pace"
+						class={`pointer-events-none absolute right-5 bottom-4 font-display text-sm font-medium tabular-nums ${WORLD_INK}`}
+					>
+						{now().wpm} words a minute, {now().accuracy}% right
+					</p>
+				)}
+			</Show>
+
+			<Show when={optionsOpen()}>
+				<OptionsMenu
+					options={options()}
+					isAloud={prefs.keySound}
+					onChange={(options) => setPrefs("gameOptions", options)}
+					onAloud={(isAloud) => setPrefs("keySound", isAloud)}
+					onSample={(bus) => game?.sample(bus)}
+					onClose={closeOptions}
+				/>
+			</Show>
+			<Show when={paused() && !bookOpen() && !optionsOpen()}>
 				<PausePanel
 					pockets={pockets()}
 					sound={prefs.keySound}
-					volume={prefs.gameVolume}
 					onSound={(on) => setPrefs("keySound", on)}
-					onVolume={(level) => setPrefs("gameVolume", level)}
+					onOptions={openOptions}
 					onResume={resume}
 					onAgain={() => {
 						const hero = game?.brain.setup.hero;

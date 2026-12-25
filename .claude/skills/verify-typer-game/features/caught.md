@@ -81,7 +81,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   const why = await page.getByTestId("game-why").textContent();
   note("why", why);
   expect(why.length).toBeGreaterThan(5);
-  await expect(page.getByRole("status").first()).toContainText("The end caught you.");
+  await expect(page.getByTestId("game-heard")).toContainText("The end caught you.");
   await shot("last-page");
   await expect.poll(async () => (await rows("rideRecords")).length).toBe(1);
   const [record] = await rows("rideRecords");

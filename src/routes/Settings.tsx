@@ -1,3 +1,4 @@
+import { A } from "@solidjs/router";
 import { createSignal, For, type JSX, onCleanup, Show } from "solid-js";
 import SettingsPreview from "@/components/settings/SettingsPreview";
 import ThemePicker from "@/components/settings/ThemePicker";
@@ -214,6 +215,20 @@ export default function Settings() {
 							value={prefs.keySound}
 							onChange={(v) => setPrefs("keySound", v)}
 						/>
+					</Row>
+				</Section>
+
+				<Section title="Come True">
+					<Row
+						label="The game"
+						description="Its sound, picture, words and pace have settings of their own, in the game."
+					>
+						<A
+							href="/game?settings"
+							class="rounded-md px-3 py-1.5 font-display text-sm font-medium text-text underline underline-offset-4 outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/60"
+						>
+							Open the game's settings
+						</A>
 					</Row>
 				</Section>
 			</div>

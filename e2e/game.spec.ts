@@ -180,6 +180,46 @@ test.describe("a visit", () => {
 	});
 });
 
+test("its settings are set by typing their names, and are kept", async ({
+	page,
+}) => {
+	await page.goto("/settings");
+	await page.getByRole("link", { name: "Open the game's settings" }).click();
+	const menu = page.getByRole("dialog", { name: "settings" });
+	// before there is any picture
+	const aloud = menu.getByRole("switch", { name: "aloud" });
+	await expect(aloud).toBeFocused();
+	await page.keyboard.press("0");
+	await expect(aloud).toBeChecked();
+	await page.keyboard.press("ArrowDown");
+	const loudness = menu.getByRole("slider", { name: "loudness" });
+	await expect(loudness).toBeFocused();
+	await page.keyboard.press("ArrowLeft");
+	await expect(loudness).toHaveValue("0.95");
+
+	await page.keyboard.type("playspeed");
+	const speed = menu.getByRole("switch", { name: "speed" });
+	await expect(speed).toBeFocused();
+	await page.keyboard.press("Enter");
+	await expect(speed).toBeChecked();
+	await page.keyboard.type("pictureq");
+	await page.keyboard.press("Escape");
+	await expect(menu).toBeVisible();
+	await menu.getByRole("radio", { name: "low" }).check();
+	await page.keyboard.press("Escape");
+	await expect(menu).toBeHidden();
+
+	await page.reload();
+	await expect(menu).toBeVisible();
+	await page.keyboard.type("picture");
+	await expect(menu.getByRole("radio", { name: "low" })).toBeChecked();
+	await page.keyboard.type("as it was");
+	await page.keyboard.press("Enter");
+	await expect(menu.getByRole("radio", { name: "auto" })).toBeChecked();
+	await page.keyboard.type("play");
+	await expect(speed).toBeChecked();
+});
+
 test.describe("without what it needs", () => {
 	test("says what to do when the browser can't draw", async ({ page }) => {
 		await page.addInitScript(() => {

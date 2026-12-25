@@ -15,7 +15,6 @@ interface ShelfProps {
 	pages: number;
 	quiet: boolean;
 	sound: boolean;
-	volume: number;
 	/** Drawn without a graphics card. */
 	plain: boolean;
 	/** The browser is keeping what is done here. */
@@ -23,7 +22,7 @@ interface ShelfProps {
 	onBook: () => void;
 	onQuiet: (quiet: boolean) => void;
 	onSound: (on: boolean) => void;
-	onVolume: (volume: number) => void;
+	onOptions: () => void;
 	onSpine: (id: string) => void;
 	friendLink: () => string | null;
 }
@@ -99,9 +98,8 @@ export default function Shelf(props: ShelfProps) {
 					</button>
 					<SoundControl
 						on={props.sound}
-						volume={props.volume}
 						onToggle={props.onSound}
-						onVolume={props.onVolume}
+						onOptions={props.onOptions}
 					/>
 				</div>
 				<Show when={spread()}>

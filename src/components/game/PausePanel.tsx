@@ -6,9 +6,8 @@ import SoundControl from "./SoundControl";
 interface PausePanelProps {
 	pockets: Pockets | null;
 	sound: boolean;
-	volume: number;
 	onSound: (on: boolean) => void;
-	onVolume: (volume: number) => void;
+	onOptions: () => void;
 	onResume: () => void;
 	onAgain: () => void;
 	/** Somebody else rides. */
@@ -99,9 +98,8 @@ export default function PausePanel(props: PausePanelProps) {
 					</button>
 					<SoundControl
 						on={props.sound}
-						volume={props.volume}
 						onToggle={props.onSound}
-						onVolume={props.onVolume}
+						onOptions={props.onOptions}
 					/>
 				</div>
 			</div>

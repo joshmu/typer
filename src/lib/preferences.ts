@@ -1,6 +1,7 @@
 import { makePersisted } from "@solid-primitives/storage";
 import { createStore } from "solid-js/store";
 import type { StopOnError, TestMode } from "@/lib/core/types";
+import { DEFAULT_OPTIONS, type Options, optionsFrom } from "@/lib/game-options";
 import { DEFAULT_MODE, sanitizeMode } from "@/lib/last-mode";
 import { PREFERENCES_KEY } from "@/lib/theme-boot";
 import { DEFAULT_THEME } from "@/lib/themes";
@@ -15,8 +16,8 @@ export interface UserPreferences {
 	wordListSize: "200" | "1k" | "5k";
 	/** Sound on or off for the whole site: key clicks, and the game's music. */
 	keySound: boolean;
-	/** How loud the game is when sound is on, 0 to 1. */
-	gameVolume: number;
+	/** Everything that can be changed about the game: its own menu does that. */
+	gameOptions: Options;
 	/** The game with nobody chasing. */
 	gameQuiet: boolean;
 	/** The mode a visit to "/" restores. Set it with reconcile: a plain set merges. */
@@ -35,7 +36,7 @@ export const defaultPreferences: UserPreferences = {
 	stopOnError: "letter",
 	wordListSize: "200",
 	keySound: false,
-	gameVolume: 0.8,
+	gameOptions: DEFAULT_OPTIONS,
 	gameQuiet: false,
 	lastMode: DEFAULT_MODE,
 	lastBookId: "",
@@ -52,6 +53,7 @@ export function createPreferences(storage?: Storage) {
 		createStore<UserPreferences>({
 			...defaultPreferences,
 			lastMode: { ...defaultPreferences.lastMode },
+			gameOptions: optionsFrom(undefined),
 		}),
 		{
 			name: PREFERENCES_KEY,
@@ -69,6 +71,7 @@ export function createPreferences(storage?: Storage) {
 					...defaultPreferences,
 					...stored,
 					lastMode: sanitizeMode(stored.lastMode),
+					gameOptions: optionsFrom(stored.gameOptions),
 				};
 			},
 		},

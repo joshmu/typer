@@ -4,8 +4,14 @@
  * shaders, which the graphics card compiles, and shapes, which workers make.
  */
 import * as THREE from "three";
+import type { Options } from "@/lib/game-options";
 import type { Names } from "../choosing/names";
-import { drawnBySoftware, Quality, waitForGpu } from "../made/road/smooth";
+import {
+	drawnBySoftware,
+	type Level,
+	Quality,
+	waitForGpu,
+} from "../made/road/smooth";
 import { Choose } from "../made/stage/choose";
 import { Early } from "../made/stage/early";
 import { LOOK } from "../made/stage/look";
@@ -59,12 +65,19 @@ async function drawnBy(renderer: THREE.WebGLRenderer) {
 	gl.deleteSync(fence);
 }
 
+const LEVELS = { low: "low", medium: "middle", high: "high" } as const;
+
 export class World {
 	readonly canvas: HTMLCanvasElement;
 	/** The next to come, once the ones before are on the card. */
 	private coming: Promise<void> = Promise.resolve();
 	/** A script steps the ride: everybody is here, and nobody comes later. */
 	private isHeld = false;
+	/** How it is to be drawn, and what was best when nobody had said so. */
+	private wanted: Options["picture"]["quality"] = "auto";
+	private measured: Level = "high";
+	/** Which of all that was drawn was the picture. */
+	private drawn = -1;
 	/** Whoever is on the road. */
 	private rider: string;
 
@@ -155,6 +168,25 @@ export class World {
 		return world;
 	}
 
+	/** What a player wants of the picture. The scene is told whole, once it
+	 * understands that. */
+	setOptions(options: Options) {
+		const wanted = options.picture.quality;
+		if (wanted !== this.wanted) {
+			if (this.wanted === "auto") this.measured = this.quality.level;
+			this.wanted = wanted;
+			this.quality.set(wanted === "auto" ? this.measured : LEVELS[wanted]);
+		}
+		const scene = this.stage as Stage & { options?(all: Options): void };
+		scene.options?.(options);
+	}
+
+	/** Counts a frame, and draws more simply when they take too long, unless a
+	 * player has said how it is to be. */
+	paced(milliseconds: number) {
+		if (this.wanted === "auto") this.quality.frame(milliseconds);
+	}
+
 	/** Moves the picture into the page, sized for wherever it is now. */
 	enter(host: HTMLElement, size: Opening["size"]) {
 		this.frame.size = size;
@@ -208,6 +240,14 @@ export class World {
 
 	draw() {
 		this.renderer.render(this.stage.scene, this.stage.camera);
+		this.drawn = this.renderer.info.render.frame;
+	}
+
+	/** Draws again if something else has been drawn since. Whoever is still
+	 * being sent to the card is drawn once where nobody sees it, and the browser
+	 * then forgets the picture that was there. */
+	mend() {
+		if (this.renderer.info.render.frame !== this.drawn) this.draw();
 	}
 
 	/** Has somebody made and sent to the card, a little in each frame. */
