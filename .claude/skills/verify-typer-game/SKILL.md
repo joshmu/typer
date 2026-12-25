@@ -1,0 +1,168 @@
+---
+name: verify-typer-game
+description: Verify Come True, the three.js typing game at /game in typer, in a real browser with real keys. Ride it, measure it (readable letters, flashing, sliding feet, frame time, a cold first visit), film it, and make a blind packet for an independent review. Use for any change to src/lib/game, src/components/game or the /game page. Not for the typing view, books or settings (verify-typer-site), and not for a deploy (verify-typer-release).
+---
+
+# Verify Come True
+
+Siblings: `verify-typer-site` proves the rest of the site and owns the script that starts the server; `verify-typer-release` proves what is deployed.
+
+Come True is one long sentence that is ridden by typing it. Every few seconds there is a gap with two or three words, and the one that is typed comes true. Something behind eats the sentence. How it works is in [docs/game-design.md](../../../docs/game-design.md), and what it does for a player is in the [feature map](./features/README.md).
+
+All commands run from the root of the checkout, with these two in every new shell:
+
+```bash
+T=.claude/skills/verify-typer-site/scripts/typer.mjs
+G=.claude/skills/verify-typer-game/scripts
+```
+
+## Launch
+
+```bash
+$T up --built
+```
+
+It builds this checkout, serves it on a free port and prints JSON when a key is answered. Use `--built`: a development server is slower, and speed measured on it is never settled. The scripts below find the server by themselves. After a change to `src`, run `$T down` and `$T up --built` again.
+
+The game itself is ready when `game-shell` has `data-phase="waiting"`. Every script waits for that.
+
+It needs `node_modules` (`pnpm install`), Playwright's Chromium (`pnpm exec playwright install chromium`), and `ffmpeg` for films and packets.
+
+## Doctor
+
+```bash
+$T doctor
+```
+
+Read-only. `"ok": true` means that the server is ours, comes from this checkout and commit, and answers a key. Then see that there is a graphics card behind the browser, and the test handle:
+
+```bash
+$G/drive.mjs start --step "First key"
+```
+
+If it fails there, nothing else is worth running. `ride.mjs` prints `renderer`: with `SwiftShader` in it there is no card, and every number about speed is worthless.
+
+## Drive
+
+**A feature.** The steps are in the feature map, one file each. They use real keys and the real clock.
+
+```bash
+$G/drive.mjs pause                      # every step of features/pause.md
+$G/drive.mjs pause --step "Esc"         # one step
+$G/drive.mjs - <<'JS'                   # steps of your own
+const page = await open("seed=7");
+await ride(({ view }) => view.ground > 30);
+await shot("after-thirty-letters");
+JS
+```
+
+**A ride.** Hands that are as uneven as a person's, with wrong keys, at a speed and on a seed. The ride is kept, and can be played again exactly.
+
+```bash
+$G/ride.mjs --wpm 70 --seed 7            # to the end, up to about ten minutes
+$G/ride.mjs --wpm 40 --seed 3 --for 90   # leave after 90 seconds
+$G/ride.mjs --hands-off 45               # stop typing, and wait to be caught
+$G/ride.mjs --replay <ride.json>         # the same ride again, in seconds
+```
+
+**The limits.** Holds a kept ride to the table below, and takes a still of each line that fails.
+
+```bash
+$G/measure.mjs <ride.json> --beside before=<address>
+$G/measure.mjs <ride.json> --only letters,bodies --parts 0-20,41-60
+```
+
+The other build is one from before the change, started from its own checkout with that checkout's `typer.mjs up --built`. The two take turns, so that whatever else the machine is doing slows both. If there is no older build with the test handle, start a second checkout of the same commit: what the two then differ by is noise.
+
+**Pictures.** On a stepped clock, so no frame is missing however busy the machine is.
+
+```bash
+$G/film.mjs <ride.json> --parts 4-12,30-36   # 60 frames a second, and a quarter speed
+$G/film.mjs <ride.json> --stills 3,8.5,20
+$G/film.mjs <ride.json> --calm               # with less motion
+```
+
+**A packet for people who have not seen it.** Blind, and with two builds as A and B. How to choose judges, what each may see and how to put the answers together is in [references/independent-review.md](./references/independent-review.md).
+
+```bash
+$G/packet.mjs 7
+$G/packet.mjs 7 --against before=<address>
+```
+
+Which to use: a rule or a page changed, drive its feature. A picture or a body changed, `measure.mjs` and `film.mjs`. A look, a new body, place or way to play, or anything big: all of it, and an independent review.
+
+## What the game is held to
+
+The numbers are in `scripts/lib/limits.mjs`. By default `measure.mjs` looks at the first minute of a ride and its last twelve seconds.
+
+| What | Limit | How it is measured | What it can't tell |
+| --- | --- | --- | --- |
+| The next seven letters are big enough | 22 px for an `x`, at 1440x900 | Four times a second, from where the letter is in the world | Whether the shape is easy to read |
+| They stand out | 4.5 to 1 | The lightest against the darkest part of the real picture round each letter | Motion, glare, colour blindness |
+| Nothing is in front of them | Never | Each letter is painted in a colour of its own, and the pixels are read back | A thin veil of mist. That shows as contrast |
+| They are in the picture | Never outside | The middle of each letter | Letters behind the title or a caption |
+| The rider, the pursuer and the thing ahead stand out | Half of the outline, in 9 looks of 10 | Each is left out of the picture to see where it is. Then both sides of its outline are compared: 1.6 to 1, or 22 apart in Lab colour | Whether anybody knows what it is |
+| Flashes over a quarter of the picture | 3 a second | Every frame, in 1440 cells. A cell turns when it changes by a tenth of full brightness. A flash is a quarter of the picture turning one way together and back | Red flashes, small bright ones, and what happens between frames |
+| The same with reduced motion | Fewer, or none | The same ride with the system asking for less motion | Whether it makes somebody seasick |
+| A foot or hand on the road stays put | 0.1 units, 4 px where a letter is 22 px | From where it landed, for as long as the game says it is planted | Feet that the game never calls planted. The note says how many were |
+| No foot or hand goes through the road | 0.1 units | Against the block under it, in every frame | Bodies going through each other, or through anything but the road |
+| Nobody jumps | 0.5 units between two frames | The middle of every body | A pose, a part or a shadow that pops. Look at the film |
+| The same seed and keys give the same ride | Always | Played twice in new browsers, and compared with the recording | Whether another machine draws it the same |
+| The slowest frame in a hundred | 10 ms at double resolution | Every frame waits for the card, over the first minute | Dropped frames in a real window, heat, battery |
+| Draw calls | Under 170 | The most in any of those frames | How heavy each is |
+| What a first visit downloads | Under 12 MB | Everything until the network is quiet, without the test handle | The real transfer size: the local server doesn't compress |
+| A key is dealt with | 16 ms, the slowest of 120 | From the first listener to the last, with real keys | The wait for the screen. The note has the wait before it |
+| A cold first visit can be typed at | 3 s, the slowest of 5 launches | A new browser each time, and shaders that nobody has compiled. A launch that takes a minute has hung and fails | A slow connection, another graphics card |
+| Nothing stalls after that | No gap over 50 ms in 20 s | Between frames, while typing with real keys | Which of the two is at fault, the game or the machine |
+
+A line **holds**, **fails** or is **not settled**. Anything that is a time is not settled when the load of the machine was above its number of cores, when there was no other build beside it, or when it wasn't a production build. That is so whichever way it came out: a good number from a busy machine is luck too. A hang fails always. `measure.mjs` exits 1 when a line fails, and 2 when none does but something isn't settled. Never report the second as a pass.
+
+A failed line is a finding about the game. Report it with its second and its still. Don't change a limit, the parts or the seed to get rid of it.
+
+## Evidence
+
+`$T proof <name>` makes and prints a folder outside the checkout, `$TYPER_PROOF/<name>` or a folder named after the branch. The scripts use `game-<feature>`, `ride`, `measure`, `film` and `packet` by themselves; `--out` puts it somewhere else. Name the folder in your report.
+
+A proof has:
+
+- the real path of a player: real keys in a real browser. The test handle reads, and steps a ride that was played before. It never does anything for the player;
+- the action and what came of it, not only the last picture;
+- what was saved: the rows in the browser's database, and what a reload shows;
+- the commit, which every report has, and the load for anything about speed;
+- what failed, what isn't settled and what wasn't tried.
+
+Look at the pictures yourself before you call it proved. A script can't see that something is ugly.
+
+## Cleanup
+
+```bash
+$T down
+```
+
+It stops the server that `up` started here, and nothing else. Browsers close with the script that opened them. If you started another build to measure beside, run its own `typer.mjs down` from its checkout. The evidence stays where it is.
+
+## The contract
+
+`/game?testMode=1` puts a small handle on `window.__comeTrue`. Its types and what each name means are in [src/lib/game/testing/contract.ts](../../../src/lib/game/testing/contract.ts), and `e2e/game-handle.spec.ts` holds it. Players never load it. These scripts use nothing else of the game's inside, so a new version of the game can be checked with them as they are, if it keeps:
+
+- `/game`, with `?testMode=1` and `?seed=`, and `data-testid="game-shell"` with `data-phase` going `waiting`, `riding`, `ended`; the canvas inside `data-testid="game-world"`
+- `inspect()`: `phase`, `wants`, `text`, `options`, `quality`, `sentence`, and of `view` at least `time`, `wpm`, `ground`, `place`, `chapter`, `run`, `lead`, `danger`, `streak`, `hat`, `over`, `why`, `ahead` and `behind`
+- `recording()`, and `replay(setup, keys)` with `advance(seconds)`: the same keys give the same ride and the same pictures, with every body there from the start and no clock but this one
+- `draw(without?)` for `rider`, `pursuer` and `ahead`, `gpu()` and `info()`
+- `sample()`: the next seven letters, where each is, how big, and whether it is covered
+- `bodies()`: where everybody is, and for each foot or hand its place, the height of the road under it, and whether it is meant to be standing still
+
+Several riders, lanes and forks fit in this: `rider` is whoever the player is, `limbs` may be empty for somebody without feet, and `options` are the words on offer wherever they stand. If a name has to change, change the contract, its test and these scripts in one commit.
+
+## Helpers
+
+| Script | What it does |
+| --- | --- |
+| `$T up`, `doctor`, `down`, `proof` | Owned by `verify-typer-site`, see there |
+| `$G/drive.mjs <feature>` | Runs the steps of a feature file |
+| `$G/ride.mjs` | Rides with real keys, keeps the ride, plays it again |
+| `$G/measure.mjs <ride.json>` | Holds a ride to the limits |
+| `$G/film.mjs <ride.json>` | Films and stills |
+| `$G/packet.mjs <seed>` | A blind packet for reviewers |
+
+Each prints how it is used at the top of its file. `scripts/lib/` is shared by them and is not run by itself.

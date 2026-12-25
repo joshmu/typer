@@ -1,0 +1,126 @@
+/** Opens the running game in a browser of its own, with nothing kept from before. */
+import { chromium } from "@playwright/test";
+import { readState } from "../../../verify-typer-site/scripts/typer.mjs";
+
+/** The size every number in this skill is measured at. */
+export const SIZE = { width: 1440, height: 900 };
+/** Fetching bodies and building shaders takes a while on a busy machine. */
+const PATIENCE = 120_000;
+
+/** With the graphics card, without one, and with no WebGL at all. */
+const DRAWN_BY = {
+	card: [
+		...(process.platform === "darwin" ? ["--use-angle=metal"] : []),
+		"--enable-gpu",
+		"--ignore-gpu-blocklist",
+	],
+	software: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+	nothing: ["--disable-3d-apis"],
+};
+
+/** The server that `typer.mjs up` started for this checkout, or `url`. */
+export function serverFor(url) {
+	if (url) return { url: url.replace(/\/$/, ""), mode: "unknown" };
+	const state = readState();
+	if (!state?.url) {
+		throw new Error("nothing is up for this checkout; run typer.mjs up first");
+	}
+	return state;
+}
+
+/** Another build, given as `name=address`. */
+export function readNamed(text) {
+	if (!text) return null;
+	const [, name, url] = /^([^=]+)=(https?:.+)$/.exec(text) ?? [];
+	if (!url)
+		throw new Error(`${text} is not a name and an address: old=http://…`);
+	return { name, url: url.replace(/\/$/, "") };
+}
+
+/**
+ * Opens a page in a fresh profile and gives back the page, what went wrong in
+ * it so far, and how to close it.
+ *
+ *   drawnBy  "card", "software" or "nothing"
+ *   scale    screen pixels to a CSS pixel
+ *   calm     the system asks for less motion
+ *   touch    a phone: no keyboard, no mouse
+ */
+export async function openPage({
+	drawnBy = "card",
+	size = SIZE,
+	scale = 1,
+	calm = false,
+	touch = false,
+} = {}) {
+	const browser = await chromium.launch({
+		channel: "chromium",
+		args: [
+			...DRAWN_BY[drawnBy],
+			"--autoplay-policy=user-gesture-required",
+			"--mute-audio",
+		],
+	});
+	const context = await browser.newContext({
+		viewport: touch ? { width: 390, height: 780 } : size,
+		deviceScaleFactor: scale,
+		reducedMotion: calm ? "reduce" : "no-preference",
+		...(touch ? { hasTouch: true, isMobile: true } : {}),
+	});
+	const page = await context.newPage();
+	page.setDefaultTimeout(PATIENCE);
+	const errors = [];
+	page.on("pageerror", (error) => errors.push(String(error)));
+	page.on("console", (message) => {
+		if (message.type() === "error") errors.push(message.text());
+	});
+	return { page, context, errors, close: () => browser.close() };
+}
+
+export const waitForPhase = (page, phase) =>
+	page
+		.locator(`[data-testid="game-shell"][data-phase="${phase}"]`)
+		.waitFor({ timeout: PATIENCE });
+
+/** Opens /game with the test handle and waits until a key would begin a ride. */
+export async function openGame({ url, query = "seed=7", ...how }) {
+	const opened = await openPage(how);
+	try {
+		await opened.page.goto(`${url}/game?testMode=1&${query}`);
+		await waitForPhase(opened.page, "waiting");
+		await opened.page.waitForFunction(() => window.__comeTrue);
+		return opened;
+	} catch (error) {
+		await opened.close();
+		throw error;
+	}
+}
+
+/** What is drawing the picture, so that a number can say what it was made on. */
+export const rendererOf = (page) =>
+	page.evaluate(() => {
+		const gl = document.createElement("canvas").getContext("webgl2");
+		const info = gl?.getExtension("WEBGL_debug_renderer_info");
+		return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : "unknown";
+	});
+
+export const inspect = (page) => page.evaluate(() => __comeTrue.inspect());
+
+/** Every row of one table of the site's database, read and not changed. */
+export function rowsOf(page, table) {
+	return page.evaluate(
+		(table) =>
+			new Promise((resolve, reject) => {
+				const open = indexedDB.open("TyperDB");
+				open.onerror = () => reject(open.error);
+				open.onsuccess = () => {
+					const db = open.result;
+					const all = db.transaction(table).objectStore(table).getAll();
+					all.onsuccess = () => resolve(all.result);
+					all.onerror = () => reject(all.error);
+					db.close();
+				};
+			}),
+		table,
+	);
+}
