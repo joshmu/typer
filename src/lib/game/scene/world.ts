@@ -477,6 +477,9 @@ export class World {
 			// the next shaders would hold up the first key
 			await new Promise((done) => setTimeout(done, FIRST_KEY_MS));
 			await early.rest(renderer);
+		} catch (error) {
+			// the picture can go meanwhile, and everybody else is still wanted
+			console.warn("Come True:", error);
 		} finally {
 			rested();
 		}
