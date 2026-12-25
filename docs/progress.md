@@ -63,7 +63,7 @@
 
 ## Come True (the game at `/game`)
 
-Replaces the first game, Horde. Saved Horde runs stay in the database, unread.
+Replaces the first game, Horde.
 
 - [x] Rules, scenes and voice as a pure, seeded module, with recorded rides that must replay exactly
 - [x] Scene, cast and sound behind one lazy entry

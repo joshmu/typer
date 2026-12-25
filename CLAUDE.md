@@ -72,7 +72,6 @@ e2e/                  # Playwright tests
 - **The ride (`src/lib/game/ride/`) is pure and seeded.** `key` and `tick` are the only ways in. No DOM, three.js, clock or `Math.random`; `determinism.test.ts` enforces it and replays recorded rides. A change that shifts those recordings must be meant: record them again in the same commit and say what changed for the player.
 - **Pictures and sound decide nothing.** They listen to `Happening` events and show the state they are given.
 - **Nothing outside `src/lib/game/` imports three.js**, and nothing on other pages loads the game. `pnpm check:budgets` holds this and the download sizes after a build.
-- **Never remove the `gameRuns` table** from `src/lib/db.ts`. It holds people's runs of an earlier game; dropping it from the schema deletes them.
 
 ### Performance Constraint
 

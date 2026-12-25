@@ -60,8 +60,6 @@ Everything stays in the browser (IndexedDB, through `src/lib/db.ts`):
 
 When storage is blocked everything works until the page closes, and the page says so.
 
-`gameRuns` holds runs of Horde, the game that was here before. **Nothing reads or writes it, and it must stay in the schema:** leaving a table out of a Dexie version deletes it, and those runs belong to the people who played them.
-
 ## Determinism
 
 A ride is its setup, its keys and their times. `ride/` therefore uses no clock, no `Math.random` and no browser API: numbers come from `ride/random.ts`, and time only moves in sixtieths of a second through `tick`. `determinism.test.ts` checks the folder for all of these, and replays recorded rides and compares every event.

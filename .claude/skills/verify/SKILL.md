@@ -30,7 +30,7 @@ Route `https://standardebooks.org/**` to the fixtures in `e2e/fixtures/standarde
 - Nobody is caught on page one, nor while the road turns off to a new place. To be caught, ride past them and `skip(60)` until `inspect().view.over`: the first time takes the hat, the second ends the ride (`data-phase="ended"`). `beCaught` in `e2e/fixtures/come-true.ts` does it.
 - Headless Chromium draws without a graphics card, a few frames a second. To see it as people do, launch with `--use-angle=metal` on a Mac, or headed.
 - Without a picture: `bun scripts/game/play.ts`.
-- Progress and records are in IndexedDB `TyperDB` (`rideProgress`, `rideRecords`). Never clear `gameRuns` on a real profile.
+- Progress and records are in IndexedDB `TyperDB` (`rideProgress`, `rideRecords`).
 
 ## Flows worth driving
 
