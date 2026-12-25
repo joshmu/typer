@@ -38,7 +38,9 @@ export const BY_HAND = {
 	"contract.ts": "contract.ts",
 	"../../deep/contract.ts": "contract.ts",
 	"../../core/util.ts": "util.ts",
-	"../../core/font.json": "road/font.ts",
+	"../../core/font.json": "road/letters.ts",
+	"road/glyphs.ts": "road/glyphs.ts",
+	"stage/names.ts": "choosing/names.ts",
 	"heavy/own.ts": "scene/creatures.ts",
 	"heavy/people/index.ts": "scene/people.ts",
 	"road/road.ts": "scene/layers.ts",
@@ -165,7 +167,6 @@ export const TO_TAKE = [
 		part: "page",
 		to: "../../components/game/",
 		files: [
-			"stage/names.ts",
 			"stage/who.ts",
 			"stage/first.ts",
 			"stage/choose.ts",
@@ -217,7 +218,15 @@ export const LEFT_OUT = {
  * run stops: then the draft has changed under it, and somebody has to look.
  * Keys are files of the draft.
  */
-export const EDITS = {};
+export const EDITS = {
+	"stage/choose.ts": [
+		// Enter is whoever went last time
+		[
+			'"Or press Enter, and be Vellum."',
+			'"Or press Enter, and be " + n.usual.name + "."',
+		],
+	],
+};
 
 /** Words in comments that only make sense where the game is drafted. The names
  * of folders and files change by themselves. */

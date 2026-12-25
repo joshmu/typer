@@ -16,8 +16,14 @@
 
 import * as THREE from "three";
 import type { Letter, Road } from "../../contract";
+import {
+	ATLAS,
+	blockWidth,
+	glyphAtlas,
+	glyphOf,
+	UNIT,
+} from "../../road/glyphs";
 import { SHADOW_ONLY } from "../../scene/layers";
-import { ATLAS, blockWidth, glyphAtlas, glyphOf, UNIT } from "../road/glyphs";
 import { dressed, LOOK } from "./look";
 
 export const TONES = {

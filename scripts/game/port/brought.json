@@ -13,10 +13,19 @@
 		"src/lib/come-true/made/bodies/giant.ts": "4989c0bdcadb0ad1ab0bec4b3431f44cc1e73ef4",
 		"src/lib/come-true/made/bodies/harpy.ts": "1ce47fb7b48ba092bd1a9b77760cb75f52c0565d",
 		"src/lib/come-true/made/bodies/heavy.ts": "57f6e332f34a51aadd72f50ee20e86dcb5797e22",
+		"src/lib/come-true/made/bodies/heroes/atrament.ts": "f86e506534a31a44d234612439d921036e6ffbe1",
+		"src/lib/come-true/made/bodies/heroes/benthe.ts": "a7ad97a24cacb675bd2f13cd4bc2b58692a75d90",
+		"src/lib/come-true/made/bodies/heroes/crake.ts": "0bfe680c329e19a6e1c1c89f236233cf1318bf43",
+		"src/lib/come-true/made/bodies/heroes/flex.ts": "f6bdad7ec9afb1cafc1adff9a30bf8bfbabddad2",
+		"src/lib/come-true/made/bodies/heroes/holt.ts": "cfe9c8b50b254862c2a3ace3810850359aef0245",
 		"src/lib/come-true/made/bodies/heroes/kind.ts": "25a57c5cbbec7dee9b938b3ba881e91f1da9510d",
+		"src/lib/come-true/made/bodies/heroes/nobody.ts": "dac11bfce200eadd55ca8b58f8b9d9ef990acffa",
+		"src/lib/come-true/made/bodies/heroes/paced.ts": "ada6d972c6c232602012f32da376940a82405372",
 		"src/lib/come-true/made/bodies/heroes/parts.ts": "ddb41a349da33137d0ac679d4ffda9224dff6717",
+		"src/lib/come-true/made/bodies/heroes/pavane.ts": "f28b62dd00990117e64d68b93c02ec2ec6ba50c3",
 		"src/lib/come-true/made/bodies/heroes/pulled.ts": "b8953318a9b208c904d06255f13c31169fc57a0c",
 		"src/lib/come-true/made/bodies/heroes/stuff.ts": "36e03401e8315708b1842a0be78db1f243082f14",
+		"src/lib/come-true/made/bodies/heroes/toll.ts": "4f7ebcb95de3da41793e4b0ecdfd7385c2b795ba",
 		"src/lib/come-true/made/bodies/heroes/vellum.ts": "8a426eed0daaee29e361dbd7c39dd5c132ca8022",
 		"src/lib/come-true/made/bodies/hornet.ts": "8f7b90e04696072dab6c6bb3a57f4712b385d52e",
 		"src/lib/come-true/made/bodies/kit.ts": "a50db86522495a4e909a73c87ea48672adbf0978",
@@ -27,6 +36,9 @@
 		"src/lib/come-true/made/bodies/moon.ts": "2079fc8f1cdfcb664ddde0e6dd745a9a085d5f21",
 		"src/lib/come-true/made/bodies/moves.ts": "b7b2f0ca721a6994f6df8f4709ad0a5fb7a3bcc7",
 		"src/lib/come-true/made/bodies/odds.ts": "5378d0a35fb6ff0f909341abcf4d2cdb03b461fd",
+		"src/lib/come-true/made/bodies/people/bride.ts": "87f460744d7f674cad12ccd4cb5ef1db88550ab9",
+		"src/lib/come-true/made/bodies/people/moves.ts": "d7f70b20a6a46d038a268c16522a292152bbf516",
+		"src/lib/come-true/made/bodies/people/sprinter.ts": "fba079ad83c247b3bc613982582b185dcbb6d076",
 		"src/lib/come-true/made/bodies/people/who.ts": "3746136b97d898d8af1541dc1166e587fda85d5b",
 		"src/lib/come-true/made/bodies/reduce.ts": "155d9fb2c18ad328b3fe093f1ffb776dfc813953",
 		"src/lib/come-true/made/bodies/rider.ts": "5eae2592f6c4064d12781c05098ae6a7cd54fc3d",
@@ -62,14 +74,14 @@
 		"src/lib/come-true/made/physics/rubble.ts": "13e8ab3a7896f028248408b1d724c4d093e0ce5f",
 		"src/lib/come-true/made/physics/solver.ts": "dd1d76383b2d52d100decb11c073692b8ec9cdbd",
 		"src/lib/come-true/made/physics/water.ts": "76b2db9821de3a15c571657547ed4776e1f052c3",
+		"src/lib/come-true/made/physics/ways.ts": "2dff90ea18d83bdf99d4e4711ca82a9ea6222738",
 		"src/lib/come-true/made/places/forms.ts": "834c2f512945b0569504caf2d202182191ac5a25",
 		"src/lib/come-true/made/places/ground.ts": "4822c2f400a3bdc9dd6f4cbd3e8450f08b2c5bb4",
 		"src/lib/come-true/made/places/land.ts": "1c51d2551861a53ae0c4aae2539061322ccd66ce",
 		"src/lib/come-true/made/places/plan.ts": "da1dc31832530162f7ace74a25ae248db955f85c",
-		"src/lib/come-true/made/places/shapes.ts": "f41835f1ce9307faacd54fffc7814574ad298f9e",
-		"src/lib/come-true/made/places/sleeper.ts": "c6fe2207f37a0b0f06ce41e849f887faa6c8d488",
+		"src/lib/come-true/made/places/shapes.ts": "5ce9bcd0e153f8477bc60662037983e9955c0683",
+		"src/lib/come-true/made/places/sleeper.ts": "b98ca7bd5208feb44e41aa4e247754085bd0cea6",
 		"src/lib/come-true/made/places/surface.ts": "a32c67904eabe72c2315c3dcf1176f215ac779e8",
-		"src/lib/come-true/made/road/glyphs.ts": "bea03d3150b3675847a44f41f98f67e4016e49ef",
 		"src/lib/come-true/made/road/grain.ts": "971d2df8b04f8f1cbe75bf60e284282800a18371",
 		"src/lib/come-true/made/road/kit.ts": "1ab8549f39a0ed6f2e2aaf0df2ae8760163486bb",
 		"src/lib/come-true/made/road/light.ts": "b02042a974fd19e19db3a19f83928b7b772f71d1",
@@ -107,7 +119,7 @@
 		"src/lib/come-true/made/rules/voice.ts": "f96765e8ce3fe72f961359e5374151f13d8668fb",
 		"src/lib/come-true/made/rules/world.ts": "fbc7ab9673fc7261a21cbba495af8c1c4c44447e",
 		"src/lib/come-true/made/stage/bits.ts": "ad294f5b6af56efd2a6632fe74ef844ff61e6973",
-		"src/lib/come-true/made/stage/blocks.ts": "38d23fd310215a3745efff451ffe0e17a6a8cafe",
+		"src/lib/come-true/made/stage/blocks.ts": "35d305071f0a7015652ca14839575759d990fa8d",
 		"src/lib/come-true/made/stage/brain.ts": "fe6603ec3179ca4801adb8ea602051244114d356",
 		"src/lib/come-true/made/stage/camera.ts": "d7ffb3076d2cb82b8b432d905b09815ad37ff73e",
 		"src/lib/come-true/made/stage/country.ts": "8fa50cc66774cea4c2142b53da05bfd2af1800bd",
@@ -127,7 +139,7 @@
 		"src/lib/come-true/made/stage/flavours/types.ts": "f911a64fe25b8ef58aac752922a23e33c424c25a",
 		"src/lib/come-true/made/stage/flavours/valley.ts": "369f28bbd7414bdd960307e0baf6c4ab764229b2",
 		"src/lib/come-true/made/stage/flavours/winter.ts": "0f726cfd366c027d4a77234f99a3621823a49649",
-		"src/lib/come-true/made/stage/fly.ts": "631def03ad6b449e61a976d1a03dbcacc6d51a3b",
+		"src/lib/come-true/made/stage/fly.ts": "f8229c6495a30ab79393ebc0a580d9c0ec736cb6",
 		"src/lib/come-true/made/stage/lamp.ts": "b49c83123fcbdb9138f3870d77e25082a6ad8eef",
 		"src/lib/come-true/made/stage/library/hall.ts": "2031e1a7542ece303030bfb076cbc4e2b60b747a",
 		"src/lib/come-true/made/stage/library/shelves.ts": "931d51078b14f860b542fdd6b818860eae639ed3",
@@ -138,12 +150,13 @@
 		"src/lib/come-true/made/stage/scenery.ts": "1fb3bf2770b1a19e0a82420c58210d1d75d48606",
 		"src/lib/come-true/made/stage/send.ts": "076a7ca8a1c6ac942599e4f8f85a5ec522348933",
 		"src/lib/come-true/made/stage/shots.ts": "55463d66aa31e3aa61db8043767a6efc4ad7e355",
-		"src/lib/come-true/made/stage/stage.ts": "528760ab5297a957430b5c0d3b296f813c0ade82",
+		"src/lib/come-true/made/stage/stage.ts": "01e7b283050e7e312006ddb95fed7c11d91d70a9",
 		"src/lib/come-true/made/stage/strip.ts": "46004e58c59f41f4946e3a7dcd1ec9d873add78d",
 		"src/lib/come-true/made/stage/tear.ts": "ed99b5c31e7e5f3691307d3c4557b5659b72db7b",
 		"src/lib/come-true/made/stage/track.ts": "4b17b9a15f922c90c984fbb733091fb441db20c9",
 		"src/lib/come-true/made/stage/trail.ts": "8e781e045670aa9e1014d43ccc99d16cea8f0eda",
-		"src/lib/come-true/made/stage/ways.ts": "7354f3343430763e90641d98d978396116f90e7d"
+		"src/lib/come-true/made/stage/ways.ts": "7354f3343430763e90641d98d978396116f90e7d",
+		"src/lib/come-true/made/stage/who.ts": "abe4c1d89c3407ead22b24284227baaa5e214701"
 	},
 	"byHand": {
 		"contract.ts": {
@@ -201,6 +214,14 @@
 		"stage/sample.ts": {
 			"source": "3a7655da3850f05a5b52c6d15b664a2c92ab8d97",
 			"laidOut": "294b78a5b01303fce1147c83e299bd08dd379ab1"
+		},
+		"road/glyphs.ts": {
+			"source": "53813589b5d4e87e24d3f72d611233afb2b4aeeb",
+			"laidOut": "884fe64770fe13b5c11d5458733856bfdabbf7f3"
+		},
+		"stage/names.ts": {
+			"source": "6cf682f1a24888e6f0613e77f8f24398e61f6adb",
+			"laidOut": "612e3dcc566b2bc948bf1cc24a41fa876dc0fc79"
 		}
 	}
 }

@@ -7,7 +7,7 @@ import { AXES, NOUNS } from "../made/rules/content";
 import type { Told } from "./bodies";
 import { foot, natural, scaleOf } from "./cast";
 import { CREATURES, NOT_DRAWN } from "./creatures";
-import { RIDERS } from "./riders";
+import { fetchRider, RIDERS } from "./riders";
 
 /**
  * What every body has to do, whoever it is. A new one is held to all of this as
@@ -142,10 +142,11 @@ describe.each(Object.keys(CREATURES))("the %s", (noun) => {
 	});
 });
 
-describe.each(RIDERS)("$name", (kind) => {
+describe.each(RIDERS)("%s", (id) => {
 	it(
 		"can be drawn, hurried, tripped and robbed",
-		() => {
+		async () => {
+			const kind = await fetchRider(id);
 			const rider = kind.make();
 			const mesh = meshOf(rider.root);
 			expectSound(mesh);

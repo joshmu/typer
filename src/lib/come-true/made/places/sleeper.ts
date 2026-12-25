@@ -142,7 +142,7 @@ const head = () => {
 		]),
 		[-4, -4, -12.6],
 		[42, 18.4, 12.6],
-		0.4,
+		0.58,
 	).rotateX(TURN));
 };
 const co = Math.cos(TURN);
@@ -231,7 +231,7 @@ export const sleeper = (m: Model, tint: number) => {
 				true,
 			);
 		}
-		for (let i = 0; i < 190; i++) {
+		for (let i = 0; i < 120; i++) {
 			const t = r();
 			const z = lerp(1.7, 7.4, t);
 			const w = 0.4 * Math.sin(Math.PI * (0.2 + 0.76 * t)) + 0.1;
@@ -256,8 +256,8 @@ export const sleeper = (m: Model, tint: number) => {
 		}
 	}
 	/* and hair, drawn back over the crown and down on to the pillow */
-	for (let i = 0; i < 240; i++) {
-		const a = lerp(-1.6, 1.6, (i + r()) / 240);
+	for (let i = 0; i < 180; i++) {
+		const a = lerp(-1.6, 1.6, (i + r()) / 180);
 		const x0 = 3.6 + 1.9 * Math.abs(a) ** 1.5 + r() * 1.4;
 		const R = (x: number, o: number): V3 => {
 			let d = 14;

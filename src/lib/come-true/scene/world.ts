@@ -16,7 +16,6 @@ import { waysReady } from "../made/stage/ways";
 import { holdBack, load, warm } from "./cast";
 import { CREATURES } from "./creatures";
 import type { RideBrain } from "./ride-brain";
-import { riderBy } from "./riders";
 import { want } from "./shapes/workshop";
 
 /** Nothing here can be drawn: the browser has no WebGL 2 at all. */
@@ -87,7 +86,7 @@ export class World {
 		holdBack(rested.promise);
 		await Promise.all([
 			timed("shaders", early.ready(renderer)),
-			want(`rider ${riderBy().id}`),
+			want("me vellum"),
 			want("end"),
 			want(`place ${place}`),
 		]);

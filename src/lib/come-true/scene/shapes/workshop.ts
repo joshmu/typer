@@ -1,7 +1,7 @@
 /** Has shapes made beside the page, so that the page never waits for one. */
 import { unpack } from "../../made/road/shaped";
 import Maker from "./maker?worker";
-import { type Job, make } from "./making";
+import { fetchFor, type Job, make } from "./making";
 
 /** One processor is left to the page. */
 const MOST = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
@@ -18,11 +18,17 @@ let hired = 0;
 /** A worker failed or could not be had, so the rest is made in the page. */
 let alone = typeof Worker === "undefined";
 
-/** Has a thing's shapes made, if nobody has asked for them before. */
-export function want(job: Job): Promise<void> {
+/** Has a thing's shapes made and its code fetched, if nobody has asked for it
+ * before. `soon` puts it before everything else that is waiting. */
+export function want(job: Job, soon = false): Promise<void> {
+	const at = soon ? line.findIndex((order) => order.job === job) : -1;
+	if (at > 0) line.unshift(...line.splice(at, 1));
 	let promise = asked.get(job);
 	if (!promise) {
-		promise = new Promise((done, failed) => line.push({ job, done, failed }));
+		const shaped = new Promise<void>((done, failed) => {
+			line[soon ? "unshift" : "push"]({ job, done, failed });
+		});
+		promise = Promise.all([shaped, fetchFor(job)]).then(() => {});
 		asked.set(job, promise);
 		handOut();
 	}

@@ -29,6 +29,7 @@ const ease3 = (x: number) => {
 };
 
 import type { Body, Happening, Letter, State } from "../../contract";
+import { blockWidth } from "../../road/glyphs";
 import {
 	type Along,
 	boneOf,
@@ -65,7 +66,6 @@ import {
 	prism,
 	shoulder,
 } from "../physics/index";
-import { blockWidth } from "../road/glyphs";
 import { kitUniforms } from "../road/kit";
 import { AIR, AIR_DATA } from "../road/light";
 import { AXES, wordFor } from "../rules/content";

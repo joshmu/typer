@@ -1014,8 +1014,8 @@ const cover = (m: Model, len: number) => {
 	/* the blanket, drawn up to the neck */
 	m.of(MAT.cloth).raw(
 		sheet(
-			84,
-			56,
+			60,
+			40,
 			(u, v) => {
 				const t = u * len;
 				const a = lerp(-Math.PI / 2 - 0.35, Math.PI / 2 + 0.35, v);

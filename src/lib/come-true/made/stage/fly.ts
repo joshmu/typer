@@ -7,7 +7,7 @@
  */
 import * as THREE from "three";
 import type { Letter } from "../../contract";
-import { blockWidth } from "../road/glyphs";
+import { blockWidth } from "../../road/glyphs";
 import type { BlockRoad } from "./blocks";
 
 type Place = () => THREE.Vector3;
