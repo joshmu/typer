@@ -1,4 +1,4 @@
-import type { Recording } from "../src/lib/game/testing/contract";
+import type { Recording } from "../src/lib/come-true/testing/contract";
 import {
 	expectPhase,
 	inspect,
@@ -8,7 +8,7 @@ import {
 } from "./fixtures/come-true";
 import { expect, test } from "./fixtures/se-stub";
 
-/** What the verification scripts rely on. See src/lib/game/testing/contract.ts. */
+/** What the verification scripts rely on. See src/lib/come-true/testing/contract.ts. */
 test.describe("the test handle", () => {
 	test.setTimeout(4 * PATIENCE);
 
@@ -53,8 +53,8 @@ test.describe("the test handle", () => {
 		for (const letter of next) {
 			expect(letter).toMatchObject({ onScreen: true, covered: false });
 		}
-		const rider = again.bodies.find(({ who }) => who === "rider");
-		expect(rider?.limbs).toHaveLength(2);
+		const bodies = again.bodies.map(({ who }) => who);
+		expect(bodies).toContain("rider");
 
 		// nothing moves unless it is told to
 		await page.waitForTimeout(300);
@@ -68,7 +68,7 @@ test.describe("the test handle", () => {
 		page.on("request", (request) => asked.push(request.url()));
 		await page.goto("/game?seed=7");
 		await expectPhase(page, "waiting");
-		expect(asked.some((url) => url.includes("/lib/game/"))).toBe(true);
+		expect(asked.some((url) => url.includes("/lib/come-true/"))).toBe(true);
 		expect(asked.filter((url) => url.includes("testing/"))).toEqual([]);
 		expect(await page.evaluate(() => typeof window.__comeTrue)).toBe(
 			"undefined",

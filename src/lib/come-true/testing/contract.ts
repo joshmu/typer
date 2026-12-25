@@ -9,8 +9,9 @@
  */
 import type { Game } from "../game";
 
-/** waiting: laid, and no key yet. ended: the sentence is shown as one page. */
-export type Phase = "waiting" | "riding" | "ended";
+/** choosing: a name is asked for, which a pinned `seed` leaves out. waiting:
+ * laid, and no key yet. ended: the sentence is shown as one page. */
+export type Phase = "choosing" | "waiting" | "riding" | "ended";
 /** How finely the picture is drawn. */
 export type Level = "high" | "middle" | "low";
 

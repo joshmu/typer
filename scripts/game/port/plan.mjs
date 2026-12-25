@@ -219,11 +219,31 @@ export const LEFT_OUT = {
  * Keys are files of the draft.
  */
 export const EDITS = {
+	"stage/send.ts": [
+		// without a graphics card each of these waits a second for its shader, and
+		// the page has keys to answer in between
+		[
+			"if (m) asked.add(m); }); for (const m of asked) {",
+			'if (m) asked.add(m); }); const isSlow = !r.extensions.has("KHR_parallel_shader_compile"); for (const m of asked) { if (isSlow) await frame();',
+		],
+	],
+	"biomes/forms.ts": [
+		// it says so in the console each time that there is nothing to do
+		[
+			"const n = g.toNonIndexed();",
+			"const n = g.index ? g.toNonIndexed() : g.clone();",
+		],
+	],
 	"stage/choose.ts": [
 		// Enter is whoever went last time
 		[
 			'"Or press Enter, and be Vellum."',
 			'"Or press Enter, and be " + n.usual.name + "."',
+		],
+		// somebody can leave the page before anybody is chosen
+		[
+			"private dispose() { for (const f of this.figures) f.who.dispose();",
+			"leave() { this.off = 0; this.names.hear.delete(this.show); this.dispose(); } private dispose() { for (const f of this.figures) f.who.dispose();",
 		],
 	],
 };

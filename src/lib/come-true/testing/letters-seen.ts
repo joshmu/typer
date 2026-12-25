@@ -4,8 +4,8 @@
  * it should be are read back.
  */
 import * as THREE from "three";
-import type { LetterSeen } from "../../game/testing/contract";
 import { type Stage, X_HEIGHT } from "../made/stage/stage";
+import type { LetterSeen } from "./contract";
 
 type Reading = ReturnType<Stage["reading"]>["next"][number];
 

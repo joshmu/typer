@@ -1,9 +1,9 @@
 /** Where everybody is, and what they stand on, in the world's own units. */
 import * as THREE from "three";
-import type { BodyNow, Limb, Point } from "../../game/testing/contract";
 import type { End } from "../made/bodies/end";
 import type { Stage } from "../made/stage/stage";
 import { spot } from "../made/stage/track";
+import type { BodyNow, Limb, Point } from "./contract";
 
 /** Letters further along than this are not under anybody. */
 const NEAR = 9;

@@ -8,7 +8,7 @@
  * Sizes are gzipped, which is close to what the host sends. A limit is there to
  * be noticed: raise it in the same commit as whatever needs the room.
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
@@ -17,29 +17,33 @@ const KB = 1024;
 const LIMITS = {
 	/** What "/" loads before anybody types. */
 	home: 90 * KB,
-	/** The game's own code with three.js, on top of what every page has. */
-	game: 330 * KB,
-	/** The page around it. */
-	page: 15 * KB,
-	/** Every body. A first ride fetches a small part: see cast/files.test.ts. */
-	bodies: 4.8 * KB * KB,
-	/** The new game, before the first letter of a first ride: three.js (150),
-	 * the stage with its light, places, physics, rules and first rider (350), and
-	 * a worker's share of it (190), which shapes the bodies. */
-	"new: first ride": 750 * KB,
+	/** The page around it, with the letters and names that it asks who rides
+	 * with, before any of the game is there. */
+	page: 20 * KB,
+	/** The game, before the first letter of a first ride: three.js, the stage
+	 * with its light, places, physics and rules, the heaviest of those who can be
+	 * chosen, and a worker's share of all that, which shapes the bodies. The other
+	 * riders come while the names are asked for, and nobody waits for them. */
+	"first ride": 750 * KB,
 	/** The same with every creature and rider, each fetched when it is needed. */
-	"new: everything": 1.6 * KB * KB,
+	everything: 1.6 * KB * KB,
 };
 const SHELL = "index.html";
-const GAME = "src/lib/game/index.ts";
-/** The game that takes its place, on /game?testMode=1&new until then. */
-const NEW_GAME = "src/lib/come-true/index.ts";
-const NEW_TESTING = "src/lib/come-true/testing/handle.ts";
+const GAME = "src/lib/come-true/index.ts";
 /** What Vite calls the worker that shapes bodies. */
 const NEW_WORKER = /^_worker_assets\/maker-/;
 const PAGE = "src/routes/Game.tsx";
+/** Whoever can be chosen on a first visit. */
+const FIRST_RIDERS = [
+	"heroes/vellum",
+	"heroes/toll",
+	"heroes/holt",
+	"people/sprinter",
+].map((name) => `src/lib/come-true/made/bodies/${name}.ts`);
+/** What makes a person run. */
+const RUNNER = "src/lib/come-true/made/bodies/rider.ts";
 /** Only with ?testMode=1, so no player pays for it. */
-const TESTING = "src/lib/game/testing/handle.ts";
+const TESTING = "src/lib/come-true/testing/handle.ts";
 const OTHER_PAGES = ["Home", "About", "Settings", "Library", "NotFound"].map(
 	(name) => `src/routes/${name}.tsx`,
 );
@@ -69,17 +73,17 @@ function allOf(entry, seen) {
 }
 
 /**
- * Files of the worker: `now` with what it always needs, or everything. The
- * manifest says nothing of what a worker imports, so this reads its files.
+ * Files of the worker, without the bodies that are not wanted. The manifest
+ * says nothing of what a worker imports, so this reads its files.
  */
-function workerFiles(which, file = workerEntry(), seen = new Set()) {
+function workerFiles(isWanted, file = workerEntry(), seen = new Set()) {
 	if (seen.has(file)) return seen;
 	seen.add(file);
 	const code = readFileSync(join(DIST, file), "utf8");
 	for (const [, name] of code.matchAll(/["'`]\.\/([\w-]+\.js)["'`]/g)) {
-		const isBody = /^[a-z]+-/.test(name) && creatures.has(name.split("-")[0]);
-		if (which === "now" && isBody) continue;
-		workerFiles(which, `assets/${name}`, seen);
+		const [body] = name.split("-");
+		if (bodies.has(body) && !isWanted(body)) continue;
+		workerFiles(isWanted, `assets/${name}`, seen);
 	}
 	return seen;
 }
@@ -106,32 +110,35 @@ const gzipped = (chunks) =>
 const shell = chunksOf(SHELL);
 const page = chunksOf(PAGE);
 const home = chunksOf("src/routes/Home.tsx");
-const gameOnly = without(chunksOf(GAME), shell, page);
-const bodies = join(DIST, "game", "cast");
-const newGame = without(chunksOf(NEW_GAME), shell, page);
-const newEverything = without(
-	allOf(NEW_GAME, new Set([...shell, ...page])),
+const game = without(chunksOf(GAME), shell, page);
+const everything = without(
+	allOf(GAME, new Set([...shell, ...page])),
 	shell,
 	page,
 );
-/** Whoever is a chunk of its own in the new game's bodies. */
-const creatures = new Set(
-	[...newEverything]
-		.filter((name) => name.includes("/made/bodies/"))
-		.map((name) => manifest[name].name),
-);
+const isBody = (chunk) => chunk.includes("/made/bodies/");
+const namesOf = (chunks) =>
+	new Set([...chunks].filter(isBody).map((chunk) => manifest[chunk].name));
+/** Whoever is a chunk of its own. */
+const bodies = namesOf(everything);
+
+/** All that a ride with this one needs, in the page and in the worker. */
+function rideWith(rider) {
+	const needed = [rider, RUNNER].filter((chunk) => manifest[chunk]);
+	const chunks = without(
+		needed.reduce((seen, chunk) => chunksOf(chunk, seen), new Set(game)),
+		shell,
+		page,
+	);
+	const here = namesOf(chunks);
+	return gzipped(chunks) + gzippedFiles(workerFiles((body) => here.has(body)));
+}
 
 const sizes = {
 	home: gzipped(new Set([...shell, ...home])),
-	game: gzipped(gameOnly),
 	page: gzipped(without(page, shell, home)),
-	bodies: readdirSync(bodies).reduce(
-		(sum, file) => sum + statSync(join(bodies, file)).size,
-		0,
-	),
-	"new: first ride": gzipped(newGame) + gzippedFiles(workerFiles("now")),
-	"new: everything":
-		gzipped(newEverything) + gzippedFiles(workerFiles("everything")),
+	"first ride": Math.max(...FIRST_RIDERS.map(rideWith)),
+	everything: gzipped(everything) + gzippedFiles(workerFiles(() => true)),
 };
 
 const problems = [];
@@ -143,20 +150,18 @@ for (const [name, limit] of Object.entries(LIMITS)) {
 	);
 	if (over) problems.push(`${name} is over its limit`);
 }
+for (const rider of FIRST_RIDERS) {
+	if (!manifest[rider]) problems.push(`${rider} is not a chunk of its own`);
+}
 for (const entry of [SHELL, PAGE, ...OTHER_PAGES]) {
-	const leaked = [...chunksOf(entry)].filter(
-		(chunk) => gameOnly.has(chunk) || newGame.has(chunk),
-	);
+	const leaked = [...chunksOf(entry)].filter((chunk) => game.has(chunk));
 	if (leaked.length) problems.push(`${entry} loads ${leaked.join(", ")}`);
 }
-for (const testing of [TESTING, NEW_TESTING]) {
-	for (const entry of [GAME, NEW_GAME, PAGE]) {
-		if (chunksOf(entry).has(testing))
-			problems.push(`${entry} loads ${testing}`);
-	}
-	if (!manifest[testing]?.isDynamicEntry) {
-		problems.push(`${testing} is not a chunk of its own any more`);
-	}
+for (const entry of [GAME, PAGE]) {
+	if (chunksOf(entry).has(TESTING)) problems.push(`${entry} loads ${TESTING}`);
+}
+if (!manifest[TESTING]?.isDynamicEntry) {
+	problems.push(`${TESTING} is not a chunk of its own any more`);
 }
 if (problems.length) {
 	console.error(problems.join("\n"));

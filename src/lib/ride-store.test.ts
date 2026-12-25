@@ -1,12 +1,14 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { newProgress, type RideProgress } from "./come-true/progress";
+import type { RideRecord } from "./come-true/recorder";
 import { TyperDB } from "./db";
-import { PROGRESS_VERSION } from "./game/progress";
-import type { RideRecord } from "./game/recorder";
-import { newSaved, type Saved } from "./game/ride/ride";
 import { createRideStore, RECORDS_KEPT } from "./ride-store";
 
-const savedAfter = (runs: number): Saved => ({ ...newSaved(), runs });
+const oneMoreRun = (was: RideProgress | null): RideProgress => {
+	const { saved, ...rest } = was ?? newProgress();
+	return { ...rest, saved: { ...saved, runs: saved.runs + 1 } };
+};
 const record = (began: string): RideRecord =>
 	({ began, seed: 1, sentence: "" }) as RideRecord;
 const minute = (n: number) =>
@@ -24,47 +26,25 @@ describe("ride store", () => {
 	});
 
 	it("starts with nothing, and remembers a ride for the next visit", async () => {
-		const store = createRideStore(newSaved, database);
+		const store = createRideStore(database);
 		expect(await store.progress()).toBeNull();
-		await store.finish({ before: newSaved(), after: savedAfter(1) });
+		await store.change(oneMoreRun);
 
-		const next = createRideStore(newSaved, database);
+		const next = createRideStore(database);
 		expect((await next.progress())?.saved.runs).toBe(1);
 		expect(next.keeping()).toBe(true);
 	});
 
-	it("holds the chosen ride until a ride has ended", async () => {
-		const store = createRideStore(newSaved, database);
-		await store.setNext({ seed: 7 });
-		expect((await store.progress())?.next).toEqual({ seed: 7 });
-		await store.finish({ before: newSaved(), after: savedAfter(1) });
-		expect((await store.progress())?.next).toBeUndefined();
-	});
-
 	it("adds up rides from two open tabs", async () => {
-		const one = createRideStore(newSaved, database);
-		const two = createRideStore(newSaved, database);
+		const one = createRideStore(database);
+		const two = createRideStore(database);
 		await Promise.all([one.progress(), two.progress()]);
-		await one.finish({ before: newSaved(), after: savedAfter(1) });
-		const all = await two.finish({ before: newSaved(), after: savedAfter(1) });
-		expect(all.saved.runs).toBe(2);
-	});
-
-	it("leaves the row of a newer build alone", async () => {
-		const row = { id: "come-true", version: PROGRESS_VERSION + 1, other: 1 };
-		await database.table("rideProgress").put(row);
-		const store = createRideStore(newSaved, database);
-		expect(await store.progress()).toBeNull();
-		const now = await store.finish({
-			before: newSaved(),
-			after: savedAfter(1),
-		});
-		expect(now.saved.runs).toBe(1);
-		expect(await database.table("rideProgress").get("come-true")).toEqual(row);
+		await one.change(oneMoreRun);
+		expect((await two.change(oneMoreRun)).saved.runs).toBe(2);
 	});
 
 	it("keeps the newest rides, once each", async () => {
-		const store = createRideStore(newSaved, database);
+		const store = createRideStore(database);
 		for (let n = 0; n < RECORDS_KEPT + 3; n++) {
 			await store.record(record(minute(n)));
 		}
@@ -82,12 +62,12 @@ describe("ride store", () => {
 		const refuse = () => Promise.reject(new Error("blocked"));
 		vi.spyOn(database.rideProgress, "get").mockImplementation(refuse as never);
 		vi.spyOn(database, "transaction").mockImplementation(refuse as never);
-		const store = createRideStore(newSaved, database);
+		const store = createRideStore(database);
 		expect(await store.progress()).toBeNull();
 		expect(store.keeping()).toBe(false);
 
-		await store.finish({ before: newSaved(), after: savedAfter(1) });
-		await store.finish({ before: savedAfter(1), after: savedAfter(2) });
+		await store.change(oneMoreRun);
+		await store.change(oneMoreRun);
 		await store.record(record(minute(1)));
 		expect((await store.progress())?.saved.runs).toBe(2);
 		expect(await store.records()).toHaveLength(1);

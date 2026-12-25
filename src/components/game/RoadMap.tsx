@@ -1,0 +1,85 @@
+import { For, Show } from "solid-js";
+import type { MapStop, Pockets } from "@/lib/come-true/pockets";
+
+/** Of the drawing, in its own units: a column of stops, a step up or down, the
+ * second of two beside each other, and the first stop from the corner. */
+const COLUMN = 100;
+const LEVEL = 72;
+const BESIDE = 26;
+const LEFT = 60;
+const MIDDLE = 125;
+const HEIGHT = 250;
+/** How far a road bends on its way to the next column. */
+const BEND = 45;
+
+const LOOK = {
+	me: "fill-text stroke-text",
+	gone: "fill-primary stroke-primary",
+	ahead: "fill-text-sub stroke-text-sub",
+	off: "fill-text/15 stroke-text/15",
+};
+
+const placeOf = ({ col, level, lane }: MapStop) => ({
+	x: LEFT + col * COLUMN,
+	y: MIDDLE - level * LEVEL + lane * BESIDE,
+});
+const radius = ({ boss, way }: MapStop) => (boss ? 13 : way === "me" ? 10 : 6);
+
+/** The road behind and ahead, from left to right, with the high road above. */
+export default function RoadMap(props: { pockets: Pockets }) {
+	const stops = () => props.pockets.stops;
+	const width = () =>
+		LEFT * 2 + Math.max(...stops().map(({ col }) => col)) * COLUMN;
+	const line = (from: string, to: string) => {
+		const find = (id: string) => stops().find((stop) => stop.id === id);
+		const [a, b] = [find(from), find(to)].map((stop) => stop && placeOf(stop));
+		if (!a || !b) return "";
+		return `M${a.x} ${a.y}C${a.x + BEND} ${a.y} ${b.x - BEND} ${b.y} ${b.x} ${b.y}`;
+	};
+	/** The same in words, for whoever can't see it. */
+	const told = () => {
+		const signs = stops().flatMap(({ sign }) => (sign ? [sign] : []));
+		return `The road. I am at ${props.pockets.where}. Ahead: ${signs.join(", ")}.`;
+	};
+	return (
+		<svg
+			data-testid="game-map"
+			role="img"
+			aria-label={told()}
+			viewBox={`0 0 ${width()} ${HEIGHT}`}
+			class="h-auto w-full min-w-[36rem] font-display"
+		>
+			<For each={props.pockets.roads}>
+				{({ from, to, way }) => (
+					<path
+						d={line(from, to)}
+						class={LOOK[way]}
+						fill="none"
+						style={{ fill: "none" }}
+						stroke-width={way === "gone" ? 4 : 2.5}
+					/>
+				)}
+			</For>
+			<For each={stops()}>
+				{(stop) => {
+					const { x, y } = placeOf(stop);
+					return (
+						<g data-way={stop.way}>
+							<circle cx={x} cy={y} r={radius(stop)} class={LOOK[stop.way]} />
+							<Show when={stop.sign}>
+								<text
+									x={x}
+									y={y + (stop.boss ? 34 : -14)}
+									text-anchor="middle"
+									class="fill-text text-[15px] font-medium"
+								>
+									{stop.sign}
+								</text>
+							</Show>
+						</g>
+					);
+				}}
+			</For>
+		</svg>
+	);
+}

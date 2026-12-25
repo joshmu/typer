@@ -4,8 +4,6 @@ type State = "loading" | "failed" | "no-picture" | "lost";
 
 interface LoadingScreenProps {
 	state: State;
-	/** 0 to 1. */
-	share: number;
 	onRetry: () => void;
 }
 
@@ -19,30 +17,14 @@ export default function LoadingScreen(props: LoadingScreenProps) {
 		const timer = setTimeout(() => setWaited(true), PATIENCE_MS);
 		onCleanup(() => clearTimeout(timer));
 	});
-	const percent = () => Math.round(props.share * 100);
 
 	const messages: Record<State, () => JSX.Element> = {
 		loading: () => (
-			<>
-				<div
-					role="progressbar"
-					aria-label="Making the world"
-					aria-valuemin={0}
-					aria-valuemax={100}
-					aria-valuenow={percent()}
-					class="h-1.5 w-64 overflow-hidden rounded-full bg-text/10"
-				>
-					<div
-						class="h-full origin-left rounded-full bg-primary transition-transform duration-200 motion-reduce:transition-none"
-						style={{ transform: `scaleX(${Math.max(0.02, props.share)})` }}
-					/>
-				</div>
-				<p class="text-sm text-text-sub">
-					{waited()
-						? "Still coming. It is a whole world."
-						: "type what the road says"}
-				</p>
-			</>
+			<p class="text-sm text-text-sub">
+				{waited()
+					? "Still coming. It is a whole world."
+					: "type what the road says"}
+			</p>
 		),
 		failed: () => (
 			<>

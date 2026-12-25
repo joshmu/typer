@@ -1,16 +1,17 @@
 /** The test handle over the new game. What it promises is in the contract. */
 import type { Object3D } from "three";
+import type { Game } from "../game";
+import { waitForGpu } from "../made/road/smooth";
+import type { Stage, Thing } from "../made/stage/stage";
+import type { RideSetup } from "../scene/ride-brain";
+import { Rng } from "../util";
+import { bodiesNow } from "./bodies-now";
 import type {
 	Recording,
 	Setup as SetupSeen,
 	TestHandle,
 	Who,
-} from "../../game/testing/contract";
-import type { Game, Setup } from "../game";
-import { waitForGpu } from "../made/road/smooth";
-import type { Stage, Thing } from "../made/stage/stage";
-import { Rng } from "../util";
-import { bodiesNow } from "./bodies-now";
+} from "./contract";
 import { LettersSeen } from "./letters-seen";
 
 /** The longest step that a frame of the game itself may take. */
@@ -95,14 +96,13 @@ export function createTestHandle(game: Game): TestHandle<Game> {
 			// Bodies come whenever a worker is done with them. Here everybody is
 			// ready before the first step.
 			await world.gather();
-			world.invite = () => {};
 			world.quality.set(level);
 			// Sparks and dust fly by chance.
 			chance = new Rng(1);
 			Math.random = () => chance.next();
 			keys = recorded;
 			typed = 0;
-			game.begin(setup as Setup);
+			await game.begin(setup as RideSetup);
 		},
 
 		advance(seconds) {

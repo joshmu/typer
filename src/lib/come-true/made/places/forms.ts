@@ -92,7 +92,7 @@ export function sheet(
 /** Hard edges: every face its own corners. */
 export function cut(g: THREE.BufferGeometry): THREE.BufferGeometry {
 	g.deleteAttribute("uv");
-	const n = g.toNonIndexed();
+	const n = g.index ? g.toNonIndexed() : g.clone();
 	n.computeVertexNormals();
 	const c = n.getAttribute("position").count;
 	n.setIndex(Array.from({ length: c }, (_, i) => i));

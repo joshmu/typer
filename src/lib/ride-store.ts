@@ -1,31 +1,19 @@
+import type { RideProgress } from "./come-true/progress";
+import type { RideRecord } from "./come-true/recorder";
 import { db, type TyperDB } from "./db";
-import {
-	addRide,
-	PROGRESS_VERSION,
-	type RideProgress,
-	readProgress,
-} from "./game/progress";
-import type { RideRecord } from "./game/recorder";
-import type { FriendPage, Saved, Setup } from "./game/ride/ride";
 
 /** Rides kept key by key, the newest ones. */
 export const RECORDS_KEPT = 30;
-
-export interface FinishedRide {
-	/** What the ride began from, and what it ended with. */
-	before: Saved;
-	after: Saved;
-	friend?: FriendPage;
-}
 
 export interface RideStore {
 	/** False once the browser has refused to keep something. */
 	keeping(): boolean;
 	progress(): Promise<RideProgress | null>;
-	/** Adds a ride that has ended, and gives back all that is known now. */
-	finish(ride: FinishedRide): Promise<RideProgress>;
-	/** Remembers the ride chosen on the last page until it begins. */
-	setNext(next: Setup | undefined): Promise<void>;
+	/** Changes what is kept. `edit` is given what is there now, which another tab
+	 * may have changed, and gives back what should be. */
+	change(
+		edit: (was: RideProgress | null) => RideProgress,
+	): Promise<RideProgress>;
 	/** Keeps a ride key by key, letting the oldest go. */
 	record(record: RideRecord): Promise<void>;
 	/** The rides still kept, oldest first. */
@@ -39,10 +27,7 @@ const ID = "come-true";
  * or has no room, only makes it forget when the page closes: everything works
  * from memory until then, and `keeping` says so.
  */
-export function createRideStore(
-	empty: () => Saved,
-	database: TyperDB = db,
-): RideStore {
+export function createRideStore(database: TyperDB = db): RideStore {
 	let kept = true;
 	let held: RideProgress | null = null;
 	const heldRecords: RideRecord[] = [];
@@ -61,48 +46,28 @@ export function createRideStore(
 		}
 	}
 
-	/** Reads, changes and writes the one row, so that two tabs can't cross. */
-	async function change(
-		edit: (was: RideProgress) => RideProgress,
-	): Promise<RideProgress> {
-		const fresh = (): RideProgress => ({
-			id: ID,
-			version: PROGRESS_VERSION,
-			saved: empty(),
-		});
-		held = await attempt(
-			() =>
-				database.transaction("rw", database.rideProgress, async () => {
-					const row = await database.rideProgress.get(ID);
-					// A newer build has been here. Play on, and leave its row alone.
-					if (row && !readProgress(row)) return edit(held ?? fresh());
-					const next = edit(readProgress(row) ?? held ?? fresh());
-					await database.rideProgress.put(next);
-					return next;
-				}),
-			() => edit(held ?? fresh()),
-		);
-		return held;
-	}
-
 	return {
 		keeping: () => kept,
 		async progress() {
 			held = await attempt(
-				async () => readProgress(await database.rideProgress.get(ID)) ?? held,
+				async () => (await database.rideProgress.get(ID)) ?? held,
 				() => held,
 			);
 			return held;
 		},
-		finish: ({ before, after, friend }) =>
-			change((was) => ({
-				...was,
-				saved: addRide(was.saved, before, after),
-				...(friend ? { friend } : {}),
-				next: undefined,
-			})),
-		async setNext(next) {
-			await change((was) => ({ ...was, next }));
+		async change(edit) {
+			// read and written in one go, so that two tabs can't cross
+			const now = await attempt(
+				() =>
+					database.transaction("rw", database.rideProgress, async () => {
+						const next = edit((await database.rideProgress.get(ID)) ?? held);
+						await database.rideProgress.put(next);
+						return next;
+					}),
+				() => edit(held),
+			);
+			held = now;
+			return now;
 		},
 		async record(record) {
 			const keep = () => {

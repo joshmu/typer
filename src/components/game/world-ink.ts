@@ -2,6 +2,8 @@
 export const INK = {
 	cream: "#fbf0d6",
 	dark: "#1d1714",
+	/** A letter of a name that has been typed. */
+	typed: "#ff6a1a",
 	/** The next letter, on the road and on a block that offers a word. */
 	lit: "#ffb35c",
 	litOnBlock: "#a83a08",

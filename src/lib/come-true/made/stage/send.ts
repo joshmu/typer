@@ -125,7 +125,11 @@ export async function link(
 			asked.add(m);
 		}
 	});
+	const isSlow = !r.extensions.has("KHR_parallel_shader_compile");
 	for (const m of asked) {
+		if (isSlow) {
+			await frame();
+		}
 		const p = programOf(r, m) as
 			| { getUniforms(): void; getAttributes(): void }
 			| undefined;

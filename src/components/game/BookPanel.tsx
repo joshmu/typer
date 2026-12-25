@@ -1,7 +1,8 @@
 import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import { BOOK_SERIF } from "@/components/books/typography";
-import type { RideRecord } from "@/lib/game/recorder";
-import type { Page, Setup } from "@/lib/game/ride/ride";
+import type { Page } from "@/lib/come-true/made/rules/ride";
+import type { RideRecord } from "@/lib/come-true/recorder";
+import type { RideSetup } from "@/lib/come-true/scene/ride-brain";
 import { copyRecord, recordOf, saveRecords } from "./records";
 
 interface BookPanelProps {
@@ -11,7 +12,7 @@ interface BookPanelProps {
 	keeping: boolean;
 	onClose: () => void;
 	/** Ride a page again, from the setup it had if that is still kept. */
-	onRide: (page: Page, first?: Setup) => void;
+	onRide: (page: Page, first?: RideSetup) => void;
 }
 
 const LINK =

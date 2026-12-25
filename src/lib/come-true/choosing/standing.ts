@@ -138,6 +138,7 @@ const CURVE_STEPS = 5;
 
 /** The outline of a letter with its ink centred, in metres of the road. */
 export function outline(letter: string): Point[][] {
+	if (letter === " ") return [];
 	const rings = contours(letter, CURVE_STEPS);
 	const across = rings.flat().map(([x]) => x);
 	const middle = (Math.min(...across) + Math.max(...across)) / 2;

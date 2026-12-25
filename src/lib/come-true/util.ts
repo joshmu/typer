@@ -25,6 +25,11 @@ export class Rng {
 		return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
 	}
 
+	/** 0 up to, but not including, `count`, in whole numbers. */
+	int(count: number) {
+		return Math.floor(this.next() * count);
+	}
+
 	range(from: number, to: number) {
 		return from + this.next() * (to - from);
 	}

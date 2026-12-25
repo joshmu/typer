@@ -1,15 +1,34 @@
 import type { Page } from "@playwright/test";
-import "../../src/lib/game/testing/contract";
+import "../../src/lib/come-true/testing/contract";
 import { expect } from "./se-stub";
 
 /** Drawing without a graphics card takes a while, on a busy machine a long while. */
 export const PATIENCE = 90_000;
 
-/** Opens the game small, so that a machine drawing in software keeps up. */
+/** Small, so that a machine drawing in software keeps up. */
+const SMALL = { width: 640, height: 400 };
+
+/** Opens a ride of its own, where nobody is asked who rides. */
 export async function openRide(page: Page, query = "seed=7") {
-	await page.setViewportSize({ width: 720, height: 450 });
+	await page.setViewportSize(SMALL);
 	await page.goto(`/game?testMode=1&${query}`);
 	await expectPhase(page, "waiting");
+}
+
+/** Opens the page as a player does, at the question who rides. */
+export async function openQuestion(page: Page) {
+	await page.setViewportSize(SMALL);
+	await page.goto("/game?testMode=1");
+	await expectPhase(page, "choosing");
+}
+
+/** Until the picture is there, and the test handle with it. */
+export async function expectPicture(page: Page) {
+	await expect(page.getByTestId("game-shell")).toHaveAttribute(
+		"data-picture",
+		"here",
+		{ timeout: PATIENCE },
+	);
 }
 
 export async function expectPhase(page: Page, phase: string) {
@@ -59,18 +78,33 @@ export async function typeUntil(
 	throw new Error(`still not there after ${most} letters`);
 }
 
+/** Rides this many letters on without drawing one of them, for a test of what
+ * comes long after. The letters go in where a key's would. */
+function hurry(page: Page, letters: number) {
+	return page.evaluate((count) => {
+		const handle = window.__comeTrue;
+		if (!handle) throw new Error("the game is not open");
+		for (let typed = 0; typed < count; typed++) {
+			const { wants, view } = handle.inspect();
+			if (view.over || !wants.length) return;
+			handle.game.type(wants[0]);
+			handle.game.move(0.1);
+		}
+	}, letters);
+}
+
 /**
- * Stops typing until the end has caught up twice: the first time it only takes
- * the hat. Nobody is caught on page one, nor while the road turns off to a new
- * place, so this rides on a little between tries.
+ * Rides past page one, where nobody is caught, and stops typing until the end
+ * has caught up twice: the first time it only takes the hat. Nobody is caught
+ * either while the road turns off to a new place, so this rides on a little
+ * between tries.
  */
 export async function beCaught(page: Page) {
-	await typeUntil(page, (now) => now.view.chapter > 0);
+	while ((await inspect(page)).view.chapter === 0) await hurry(page, 50);
 	for (let tries = 0; tries < 20; tries++) {
 		await skip(page, 60);
-		const { view } = await inspect(page);
-		if (view.over) return;
-		await typeUntil(page, (now) => now.view.ground > view.ground + 15);
+		if ((await inspect(page)).view.over) return;
+		await hurry(page, 15);
 	}
 	throw new Error("the end never caught up");
 }

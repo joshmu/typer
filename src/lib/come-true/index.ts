@@ -1,31 +1,53 @@
-/**
- * The one way into the new game, while it is put together. It has the new rules
- * and the new stage, one rider, and one body that plays everybody who has not
- * been brought in yet. What is still missing is in docs/game-move.md.
- */
-import { Game, type Phase, type Setup } from "./game";
-import { RideBrain } from "./scene/ride-brain";
+import type { Names } from "./choosing/names";
+import { Game, type Listener } from "./game";
+import { RideBrain, type RideSetup } from "./scene/ride-brain";
+import { idOfRule } from "./scene/riders";
 import { World } from "./scene/world";
 
-export type { Game, Phase } from "./game";
-export { NoPictureError } from "./scene/world";
-
-export interface Opening {
-	first: Setup;
-	/** Stay in this country, whatever the ride says. */
+export interface GameOptions {
+	first: RideSetup;
+	/** Who rides is asked first, unless there are no names. */
+	names?: Names;
+	/** Stay in this country, whatever the ride says. For tests. */
 	place?: string;
 	calm: boolean;
-	onPhase: (phase: Phase) => void;
+	listener: Listener;
 }
 
-/** Opens the game inside an element. */
+let kept: Promise<World> | undefined;
+
+/**
+ * Opens the game inside an element. This is the only way in: the page loads
+ * this module when it is needed, and nothing else on the site ever does.
+ *
+ * The world is made once and kept. Its shaders and shapes take seconds to
+ * prepare, so leaving the page only takes the picture out of it, and coming
+ * back puts the same one in again.
+ */
 export async function openGame(
 	host: HTMLElement,
-	{ first, place, calm, onPhase }: Opening,
+	{ first, names, place, calm, listener }: GameOptions,
 ): Promise<Game> {
-	const brain = new RideBrain(first, place);
 	const size = (): [number, number] => [host.clientWidth, host.clientHeight];
-	const world = await World.open({ brain, calm, size });
-	host.prepend(world.canvas);
-	return new Game(world, brain, onPhase);
+	const brain = new RideBrain(first, place);
+	const before = await kept?.catch(() => undefined);
+	if (before?.isCalm !== calm) {
+		before?.close();
+		const rider = names?.usual.id ?? idOfRule(first.hero);
+		const asked = names?.open.map(({ id }) => id) ?? [];
+		kept = World.open({ brain, rider, asked, calm, size });
+	}
+	const world = await (kept as Promise<World>);
+	world.enter(host, size);
+	const game = new Game(world, brain, listener);
+	if (names) await game.ask(first, names);
+	else if (before) await game.begin(first);
+	return game;
 }
+
+export { freshRide, newSeed, pageAgain, rideFor } from "./choices";
+export { readFriendPage, writeFriendPage } from "./friend-link";
+export type { Ending, Game, Listener, Phase } from "./game";
+export { UNLOCKS } from "./made/rules/scenes";
+export { addEnded, newProgress } from "./progress";
+export { NoPictureError } from "./scene/world";

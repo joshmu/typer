@@ -1,10 +1,12 @@
 import { For, Show } from "solid-js";
 import { BOOK_SERIF } from "@/components/books/typography";
-import type { Ending } from "@/lib/game";
-import type { LastLine } from "@/lib/game/scene/ride-brain";
+import type { Ending } from "@/lib/come-true";
+import type { LastLine } from "@/lib/come-true/scene/ride-brain";
 
 interface LastPageProps {
 	ending: Ending;
+	/** What this ride has opened, in a line, or "". */
+	news: string;
 	line?: LastLine;
 	keeping: boolean;
 	onBook: () => void;
@@ -40,6 +42,14 @@ export default function LastPage(props: LastPageProps) {
 							? "You got away, in the middle of a sentence."
 							: page()?.why}
 					</p>
+					<Show when={props.news}>
+						<p
+							data-testid="game-news"
+							class="mt-1 font-display text-sm font-medium text-text-sub first-letter:uppercase"
+						>
+							{props.news}.
+						</p>
+					</Show>
 					<div
 						class={`${BOOK_SERIF} mt-5 max-h-[32vh] space-y-3 overflow-y-auto pr-2 text-lg leading-relaxed text-text`}
 					>

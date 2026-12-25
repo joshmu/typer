@@ -8,50 +8,67 @@ import {
 	Show,
 	Switch,
 } from "solid-js";
-import type { Caption, Ending, Game, Phase } from "@/lib/game";
-import type { RideProgress } from "@/lib/game/progress";
-import type { RideRecord } from "@/lib/game/recorder";
-import type { Setup } from "@/lib/game/ride/ride";
-import type { LastLine } from "@/lib/game/scene/ride-brain";
-import { typedLetter } from "@/lib/game/typed-letter";
+import type { Ending, Game, Phase } from "@/lib/come-true";
+import { Names } from "@/lib/come-true/choosing/names";
+import type { HeroId } from "@/lib/come-true/made/rules/paths";
+import { WHO } from "@/lib/come-true/made/stage/who";
+import type { Notice as Told } from "@/lib/come-true/notices";
+import type { Pockets } from "@/lib/come-true/pockets";
+import type { RideProgress } from "@/lib/come-true/progress";
+import type { RideRecord } from "@/lib/come-true/recorder";
+import type { LastLine, RideSetup } from "@/lib/come-true/scene/ride-brain";
+import { typedLetter } from "@/lib/come-true/typed-letter";
 import { setOverWorld, setRideLive } from "@/lib/game-chrome";
 import { usePreferences } from "@/lib/preferences-context";
-import { createRideStore, type RideStore } from "@/lib/ride-store";
+import { createRideStore } from "@/lib/ride-store";
 import { useReducedMotion } from "@/lib/utils/reduced-motion";
 import BookPanel from "./BookPanel";
 import LastPage from "./LastPage";
 import LoadingScreen from "./LoadingScreen";
+import Notice, { Commas } from "./Notice";
 import PausePanel from "./PausePanel";
-import TitleScreen from "./TitleScreen";
+import Question from "./Question";
+import Shelf from "./Shelf";
 import { WORLD_INK } from "./world-ink";
 
-type GameModule = typeof import("@/lib/game");
+type GameModule = typeof import("@/lib/come-true");
 type Making = "loading" | "ready" | "failed" | "no-picture";
 
 const isTouchOnly = () =>
 	window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+const properName = ({ id }: { id: string }) =>
+	WHO.find((who) => who.id === id)?.name ?? id;
 
 /**
- * Come True's page: the world fills it, and everything written on top of it is
- * here. The game itself is `@/lib/game`, loaded when this page opens. This
- * decides what a key means, when the ride waits, and what is kept.
+ * Come True's page. It asks who rides, in plain letters that answer before
+ * there is any picture, and then the world fills it. The game itself is
+ * `@/lib/come-true`, loaded when this page opens. This decides what a key
+ * means, when the ride waits, and what is kept.
  */
 export default function GameShell() {
 	let hostRef: HTMLDivElement | undefined;
 	let code: GameModule | undefined;
 	let game: Game | undefined;
-	let store: RideStore | undefined;
 	let closed = false;
+	const store = createRideStore();
 
 	const [prefs, setPrefs] = usePreferences();
 	const calm = useReducedMotion();
 	const [making, setMaking] = createSignal<Making>("loading");
-	const [share, setShare] = createSignal(0);
 	const [phase, setPhase] = createSignal<Phase>("waiting");
+	const [names, setNames] = createSignal<Names>();
+	/** Goes up with each key that is typed at the question. */
+	const [asked, setAsked] = createSignal(0);
+	/** What the picture has to say under the names. */
+	const [aside, setAside] = createSignal("");
 	const [paused, setPaused] = createSignal(false);
 	const [bookOpen, setBookOpen] = createSignal(false);
-	const [caption, setCaption] = createSignal<Caption>();
+	const [notice, setNotice] = createSignal<Told | null>(null);
+	const [commas, setCommas] = createSignal<number | null>(null);
+	const [road, setRoad] = createSignal("");
+	const [pockets, setPockets] = createSignal<Pockets | null>(null);
 	const [ending, setEnding] = createSignal<Ending>();
+	const [news, setNews] = createSignal("");
 	const [lastLine, setLastLine] = createSignal<LastLine>();
 	const [pictureLost, setPictureLost] = createSignal(false);
 	const [progress, setProgress] = createSignal<RideProgress | null>(null);
@@ -61,70 +78,109 @@ export default function GameShell() {
 
 	const params = new URLSearchParams(window.location.search);
 	const testMode = params.get("testMode") === "1";
-	const pinned = Number(params.get("seed") ?? Number.NaN);
+	const seedAsked = Number(params.get("seed") ?? Number.NaN);
+	const isPinned = Number.isFinite(seedAsked);
 	const volume = () => (prefs.keySound ? prefs.gameVolume : 0);
 
-	/** Still at the front door: nothing typed since the page was opened. */
-	const [atDoor, setAtDoor] = createSignal(true);
-	createEffect(() => {
-		if (phase() === "riding") setAtDoor(false);
-	});
 	const underWay = () =>
-		making() === "ready" && !atDoor() && !handsOff() && phase() !== "ended";
+		making() === "ready" && phase() === "riding" && !handsOff();
+	/** The question is on the page, with or without a picture behind it. */
+	const asking = () =>
+		names() && phase() === "choosing" ? names() : undefined;
 	createEffect(() => setRideLive(underWay() && !paused() && !bookOpen()));
-	createEffect(() => setOverWorld(making() === "ready" && !pictureLost()));
+	createEffect(() =>
+		setOverWorld((making() === "ready" || !!asking()) && !pictureLost()),
+	);
 	onCleanup(() => {
 		setRideLive(false);
 		setOverWorld(false);
 	});
 	createEffect(on(volume, (level) => game?.setVolume(level), { defer: true }));
 
+	// ---- which ride
+
 	const offer = (module: GameModule) => ({
 		saved: progress()?.saved,
+		finds: progress()?.finds,
 		quiet: prefs.gameQuiet,
-		seed: Number.isFinite(pinned) ? pinned : module.newSeed(),
+		seed: isPinned ? seedAsked : module.newSeed(),
 	});
 
-	/** The page a friend sent, the ride chosen last time, or a new one. */
-	function firstRide(module: GameModule): Setup {
+	/** The page a friend sent, the ride chosen last time, or a new one. Nobody
+	 * rides it yet, unless the address says who. */
+	function firstRide(module: GameModule): RideSetup {
+		const ride = module.freshRide(offer(module));
 		const page = module.readFriendPage(params.get("page") ?? "");
-		if (page) {
-			return { ...module.freshRide(offer(module)), mode: "friend", page };
-		}
-		const next = Number.isFinite(pinned) ? undefined : progress()?.next;
-		return next ? withSaved(next) : module.freshRide(offer(module));
+		if (page) return { ...ride, mode: "friend", page };
+		if (isPinned) return { ...ride, hero: heroAsked() };
+		const next = progress()?.next;
+		return next ? { ...withSaved(module, next), hero: undefined } : ride;
 	}
 
+	const heroAsked = () =>
+		(WHO.find(({ id }) => id === params.get("rider"))?.rule ??
+			progress()?.hero ??
+			WHO[0].rule) as HeroId;
+
 	/** What is known now goes with every ride, whenever it was chosen. */
-	function withSaved(setup: Setup): Setup {
-		const saved = progress()?.saved;
-		return {
-			...setup,
-			...(saved ? { saved } : {}),
-			quiet: prefs.gameQuiet || undefined,
-		};
+	function withSaved(module: GameModule, setup: RideSetup): RideSetup {
+		return { ...module.freshRide(offer(module)), ...setup, ...known() };
 	}
+	const known = () => {
+		const saved = progress()?.saved;
+		return saved ? { saved } : {};
+	};
+
+	/** Puts the question again, or for the first time. */
+	function newNames() {
+		setAside("");
+		const now = new Names(WHO, {
+			unlocks: progress()?.saved.unlocks,
+			last: progress()?.hero,
+		});
+		now.hear.add(() => {
+			setAside("");
+			setAsked((count) => count + 1);
+		});
+		setNames(now);
+		return now;
+	}
+
+	// ---- opening
+
+	/** Keys that came before the names were there to take them. */
+	const early: string[] = [];
 
 	async function open() {
 		setMaking("loading");
-		setShare(0);
 		try {
-			code = await import("@/lib/game");
-			const { newSaved } = code;
-			store ??= createRideStore(newSaved);
 			setProgress(await store.progress());
 			setKeeping(store.keeping());
+			if (closed) return;
+			const isAsked = !handsOff() && (!isPinned || params.has("choose"));
+			const who = isAsked ? (names() ?? newNames()) : undefined;
+			if (who) {
+				setPhase("choosing");
+				for (const key of early.splice(0)) who.key(key);
+			}
+			code = await import("@/lib/come-true");
 			if (closed || !hostRef) return;
 			const opened = await code.openGame(hostRef, {
 				first: firstRide(code),
+				names: who,
+				place: testMode ? (params.get("place") ?? undefined) : undefined,
 				calm: calm(),
-				onProgress: setShare,
 				listener: {
 					phase: setPhase,
-					caption: (now) => setCaption(now ?? undefined),
+					asking: (_, text) => setAside(text),
+					goes: (hero) =>
+						void keep((was) => ({ ...was, hero, next: undefined })),
+					notice: setNotice,
+					road: setRoad,
+					commas: setCommas,
 					ending: finish,
 					lastLine: setLastLine,
-					chosen: (next) => begin(withSaved(next), next),
+					chosen: chooseNext,
 					record: keepRecord,
 					picture: (state) => setPictureLost(state === "lost"),
 				},
@@ -133,10 +189,14 @@ export default function GameShell() {
 			game = opened;
 			game.setVolume(volume());
 			if (handsOff()) game.demonstrate();
+			if (document.hidden) game.pause();
 			if (testMode) {
-				const { createTestHandle } = await import("@/lib/game/testing/handle");
+				const { createTestHandle } = await import(
+					"@/lib/come-true/testing/handle"
+				);
 				window.__comeTrue = createTestHandle(opened);
 			}
+			setPhase(opened.phase);
 			setMaking("ready");
 		} catch (error) {
 			if (closed) return;
@@ -146,37 +206,69 @@ export default function GameShell() {
 		}
 	}
 
-	/** Lays a ride. `chosen` is one to offer again if it is never begun. */
-	function begin(setup: Setup, chosen?: Setup) {
-		setAtDoor(false);
+	// ---- one ride after another
+
+	/** Everything that belonged to the ride before is put away. */
+	function clear() {
 		setEnding(undefined);
+		setNews("");
 		setLastLine(undefined);
 		setPaused(false);
 		setBookOpen(false);
 		game?.resume();
-		game?.begin(setup);
-		if (chosen && !handsOff()) void store?.setNext(chosen);
 	}
 
-	/** A demonstration is nobody's ride, so nothing of it is kept. */
-	async function finish(now: Ending) {
-		setEnding(now);
-		if (handsOff() || !store) return;
-		setProgress(await store.finish(now));
+	function begin(setup: RideSetup) {
+		clear();
+		void game?.begin(setup);
+	}
+
+	/** Asks who rides this one. */
+	function ask(setup: RideSetup) {
+		clear();
+		void game?.ask({ ...setup, hero: undefined }, newNames());
+	}
+
+	function chooseNext(next: RideSetup) {
+		if (!code) return;
+		if (!handsOff()) void keep((was) => ({ ...was, next }));
+		begin(withSaved(code, next));
+	}
+
+	// ---- what is kept
+
+	async function keep(edit: (was: RideProgress) => RideProgress) {
+		if (handsOff() || !code) return;
+		const { newProgress } = code;
+		setProgress(await store.change((was) => edit(was ?? newProgress())));
 		setKeeping(store.keeping());
 	}
 
+	/** A demonstration is nobody's ride, so nothing of it is kept. */
+	function finish(now: Ending) {
+		setEnding(now);
+		if (!code) return;
+		const { addEnded } = code;
+		void keep((was) => {
+			const added = addEnded(was, now);
+			setNews(added.news);
+			return added.progress;
+		});
+	}
+
 	async function keepRecord(record: RideRecord) {
-		if (handsOff() || !store) return;
+		if (handsOff()) return;
 		await store.record(record);
 		setKeeping(store.keeping());
 		if (bookOpen()) setRecords(await store.records());
 	}
 
+	// ---- waiting
+
 	async function openBook() {
 		pause();
 		setBookOpen(true);
-		setRecords((await store?.records()) ?? []);
+		setRecords(await store.records());
 	}
 
 	function closeBook() {
@@ -186,7 +278,10 @@ export default function GameShell() {
 
 	/** A ride stops for this; a road nobody has started on needs no pause. */
 	function pause() {
-		if (underWay()) setPaused(true);
+		if (underWay()) {
+			setPockets(game?.pockets() ?? null);
+			setPaused(true);
+		}
 		game?.pause();
 	}
 
@@ -197,38 +292,56 @@ export default function GameShell() {
 
 	function setQuiet(quiet: boolean) {
 		setPrefs("gameQuiet", quiet);
-		if (!code) return;
-		begin(firstRide(code));
-		setAtDoor(true);
+		if (code) ask(firstRide(code));
 	}
 
+	function onVisibility() {
+		if (document.hidden) pause();
+		else if (!paused() && !bookOpen()) game?.resume();
+	}
+
+	// ---- keys
+
 	function onKeyDown(event: KeyboardEvent) {
-		if (making() !== "ready" || bookOpen() || pictureLost()) return;
-		if (event.key === "Escape") {
-			if (paused()) resume();
-			else if (underWay()) pause();
-			else return;
-			event.preventDefault();
-			return;
-		}
-		const letter = typedLetter(event);
+		if (bookOpen() || pictureLost()) return;
+		if (event.key === "Escape") return onEscape(event);
+		const isEnter = event.key === "Enter" && !event.repeat;
+		const letter = isEnter ? "enter" : typedLetter(event);
 		if (letter === null) return;
-		// Space presses a button somebody has moved to; letters mean the road.
+		// Space and Enter press a button somebody has moved to; letters mean the
+		// road.
 		const focused = document.activeElement;
 		const onControl = focused?.closest("button, a, input, [role=dialog]");
-		if (letter === " " && onControl) return;
+		if ((letter === " " || isEnter) && onControl) return;
+
+		if (making() === "loading" && !names() && !isPinned) {
+			early.push(letter);
+			return;
+		}
+		const who = asking();
+		if (who) {
+			event.preventDefault();
+			game?.wake();
+			if (letter !== " ") who.key(letter);
+			return;
+		}
+		if (making() !== "ready" || isEnter) return;
 		event.preventDefault();
 		if (paused()) resume();
 		if (handsOff()) {
 			// A keyboard after all: the demonstration makes way for a real ride.
 			setHandsOff(false);
-			if (code) begin(firstRide(code));
+			if (code) ask(firstRide(code));
+			return;
 		}
 		game?.press(letter);
 	}
 
-	function onVisibility() {
-		if (document.hidden && underWay()) pause();
+	function onEscape(event: KeyboardEvent) {
+		if (paused()) resume();
+		else if (underWay()) pause();
+		else return;
+		event.preventDefault();
 	}
 
 	onMount(() => {
@@ -253,28 +366,51 @@ export default function GameShell() {
 		});
 	});
 
+	/** What stands under the names: who is being typed, or how one is won. */
+	const question = () => {
+		asked();
+		const who = names();
+		const typed = who?.who;
+		if (!who || !typed) return { title: "Type a name.", text: aside() };
+		const isComing = !!who.done && making() === "loading";
+		return {
+			title: `“${typed.line}”`,
+			text: isComing ? `${properName(typed)} is on the way.` : typed.how,
+		};
+	};
+	const roster = () => {
+		const all = names()?.open.map(properName) ?? [];
+		return `Type a name to ride as them: ${all.join(", ")}. Enter takes ${names()?.usual.name}.`;
+	};
+
 	return (
 		<main
 			class="relative h-dvh w-full overflow-hidden bg-bg text-text"
 			data-testid="game-shell"
-			data-phase={making() === "ready" ? phase() : making()}
+			data-phase={making() === "ready" || asking() ? phase() : making()}
+			data-picture={making() === "ready" ? "here" : "coming"}
 			aria-label="Come True"
 			aria-describedby="come-true-about"
 		>
+			<h1 class="sr-only">Come True</h1>
 			<p id="come-true-about" class="sr-only">
 				A typing game. The road is a sentence, and you ride along it by typing.
 				Where it leaves a gap you choose a word, and what you say comes true. It
-				is told in moving pictures; each finished sentence is also kept as text
-				in the book.
+				is told in moving pictures; what the road says is read out, and each
+				finished sentence is kept as text in the book.
 			</p>
 			<div
 				ref={hostRef}
 				data-testid="game-world"
 				class="absolute inset-0 [&>canvas]:block [&>canvas]:size-full"
 				role="img"
-				aria-label="A road of letters through a storybook country"
+				aria-label="A road of letters through a dark country"
 			/>
-			<p class="sr-only" role="status">
+			<div class="sr-only" aria-live="polite" data-testid="game-heard">
+				<Show when={asking()}>{roster()}</Show>
+				<Show when={!asking() && !ending() && making() === "ready"}>
+					{road()}
+				</Show>
 				<Show when={ending()}>
 					{(end) => (
 						<>
@@ -283,51 +419,79 @@ export default function GameShell() {
 						</>
 					)}
 				</Show>
-			</p>
+			</div>
 
-			<Show when={caption()} keyed>
-				{(now) => (
-					<p
-						data-testid="game-caption"
-						class={`pointer-events-none absolute inset-x-0 top-[9vh] text-center font-display motion-safe:animate-[caption-in_2.6s_ease-out_both] ${WORLD_INK}`}
-					>
-						<b class="block text-4xl font-extrabold leading-tight">
-							{now.title}
-						</b>
-						<span class="text-xl font-semibold">{now.text}</span>
-					</p>
-				)}
+			<Show when={making() !== "failed" && making() !== "no-picture"}>
+				<Show when={asking()} keyed>
+					{(who) => (
+						<>
+							<Question
+								names={who}
+								keys={asked()}
+								taken={making() === "ready"}
+							/>
+							<div
+								data-testid="game-ask"
+								class={`pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-[#15191d]/85 to-transparent px-[8vw] pt-10 pb-4 text-center font-display ${WORLD_INK}`}
+							>
+								<b class="block text-2xl font-bold leading-tight text-balance">
+									{question().title}
+								</b>
+								<span class="block min-h-6 text-base font-medium">
+									{question().text}
+								</span>
+							</div>
+						</>
+					)}
+				</Show>
+			</Show>
+
+			<Show when={!asking()}>
+				<Notice now={notice()} />
+				<Commas count={commas()} />
 			</Show>
 
 			<Switch>
-				<Match when={making() !== "ready"}>
+				<Match
+					when={making() !== "ready" && (!asking() || making() !== "loading")}
+				>
 					<LoadingScreen
 						state={making() as Exclude<Making, "ready">}
-						share={share()}
 						onRetry={() => void open()}
 					/>
 				</Match>
 				<Match when={pictureLost()}>
-					<LoadingScreen state="lost" share={1} onRetry={() => {}} />
+					<LoadingScreen state="lost" onRetry={() => {}} />
 				</Match>
-				<Match when={atDoor() || handsOff()}>
-					<TitleScreen
+				<Match when={handsOff()}>
+					<div
+						data-testid="game-no-keyboard"
+						class={`pointer-events-none absolute inset-x-0 top-[13vh] flex flex-col items-center gap-2 px-6 text-center font-display ${WORLD_INK}`}
+					>
+						<p class="text-3xl font-extrabold">this one needs a keyboard</p>
+						<p class="max-w-xs text-base font-medium">
+							So here it is, riding by itself. Come back to it on a computer.
+						</p>
+					</div>
+				</Match>
+				<Match when={phase() === "choosing" && making() === "ready"}>
+					<Shelf
 						unlocks={code?.UNLOCKS ?? []}
 						opened={progress()?.saved.unlocks ?? []}
 						pages={progress()?.saved.book.length ?? 0}
 						quiet={prefs.gameQuiet}
 						sound={prefs.keySound}
 						volume={prefs.gameVolume}
-						plain={game?.world.plain ?? false}
+						plain={game?.world.isPlain ?? false}
 						keeping={keeping()}
-						noKeyboard={handsOff()}
 						onBook={() => void openBook()}
 						onQuiet={setQuiet}
 						onSound={(on) => setPrefs("keySound", on)}
 						onVolume={(level) => setPrefs("gameVolume", level)}
 						onSpine={(id) => {
 							const setup = code?.rideFor(id, offer(code));
-							if (setup) begin(setup);
+							if (setup?.hero) begin(setup);
+							else if (setup) ask(setup);
 						}}
 						friendLink={() => {
 							const page = progress()?.friend;
@@ -341,6 +505,7 @@ export default function GameShell() {
 					{(end) => (
 						<LastPage
 							ending={end()}
+							news={news()}
 							line={lastLine()}
 							keeping={keeping()}
 							onBook={() => void openBook()}
@@ -351,13 +516,18 @@ export default function GameShell() {
 
 			<Show when={paused() && !bookOpen()}>
 				<PausePanel
+					pockets={pockets()}
 					sound={prefs.keySound}
 					volume={prefs.gameVolume}
 					onSound={(on) => setPrefs("keySound", on)}
 					onVolume={(level) => setPrefs("gameVolume", level)}
 					onResume={resume}
 					onAgain={() => {
-						if (code) begin(code.freshRide(offer(code)));
+						const hero = game?.brain.setup.hero;
+						if (code) begin({ ...code.freshRide(offer(code)), hero });
+					}}
+					onWho={() => {
+						if (code) ask(code.freshRide(offer(code)));
 					}}
 					onBook={() => void openBook()}
 				/>
@@ -369,7 +539,10 @@ export default function GameShell() {
 					keeping={keeping()}
 					onClose={closeBook}
 					onRide={(page, first) => {
-						if (code) begin(code.pageAgain(offer(code), page, first));
+						if (!code) return;
+						const setup = code.pageAgain(offer(code), page, first);
+						if (setup.hero) begin(setup);
+						else ask(setup);
 					}}
 				/>
 			</Show>

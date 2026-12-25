@@ -129,6 +129,6 @@ export function riderBy(id = first): RiderKind {
 	return kind;
 }
 
-/** Whoever the rules call this. */
-export const idOfRule = (rule: string): string =>
+/** Whoever the rules call this, or the first of all. */
+export const idOfRule = (rule?: string): string =>
 	WHO.find((who) => who.rule === rule)?.id ?? RIDERS[0];
