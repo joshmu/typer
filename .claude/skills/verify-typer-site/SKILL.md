@@ -95,7 +95,7 @@ Compare speed on the same machine at the same time, one checkout after the other
 .claude/skills/verify-typer-site/scripts/typer.mjs proof typing-test    # prints the folder, and makes it
 ```
 
-`drive.mjs` and `measure.mjs` write there by themselves: `$TYPER_PROOF/<feature>/`, or without that variable `~/code/artifacts/recordings/<branch>/<feature>/`. It is outside the checkout, so it stays after `down` and after the worktree is gone.
+`drive.mjs` and `measure.mjs` write there by themselves: `$TYPER_PROOF/<feature>/`, or without that variable `~/code/artifacts/recordings/<branch>/<feature>/`, with the commit in place of the branch when none is checked out. It is outside the checkout, so it stays after `down` and after the worktree is gone.
 
 - `report.json`: address, commit, each step's outcome, notes and console errors. A run with `--step` writes `report-<step>.json` instead.
 - `<step>-<name>.png` and `.aria.txt`: the screen, and the same page as a screen reader has it.
