@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { gzipSync } from "node:zlib";
 import { chromium } from "@playwright/test";
-import { proof, readState } from "./typer.mjs";
+import { endRun, proof, startRun } from "./typer.mjs";
 
 const FRAME_MS = 16;
 /** WCAG AA for text, which the project holds all typing text to. */
@@ -310,11 +310,11 @@ async function main() {
 	if (!measure) {
 		throw new Error(`usage: measure.mjs ${Object.keys(MEASURES).join(" | ")}`);
 	}
-	const server = values.url ? null : readState();
-	if (!values.url && server?.mode !== "built") {
+	const run = values.url ? null : startRun();
+	if (run && run.mode !== "built") {
 		throw new Error("measure the built app: typer.mjs down, then up --built");
 	}
-	const url = values.url ?? server.url;
+	const url = values.url ?? run.url;
 	const folder = proof(`measure-${name}`);
 	const browser = await chromium.launch();
 	let result;
@@ -323,18 +323,15 @@ async function main() {
 	} finally {
 		await browser.close();
 	}
+	const changes = run ? endRun(run) : {};
+	if (changes.changed) result.broken.push(changes.changed);
 	console.table(result.table);
 	for (const line of result.broken) console.log(`FAIL ${line}`);
 	const file = join(folder, "report.json");
-	const { commit, uncommitted } = server ?? {};
 	const at = new Date().toISOString();
 	writeFileSync(
 		file,
-		JSON.stringify(
-			{ measure: name, at, url, commit, uncommitted, ...result },
-			null,
-			2,
-		),
+		JSON.stringify({ measure: name, at, url, ...changes, ...result }, null, 2),
 	);
 	console.log(`evidence: ${folder}`);
 	if (result.broken.length > 0) process.exitCode = 1;

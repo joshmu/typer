@@ -4,7 +4,7 @@ This directory is the maintained source for verifying what a user of the Typer s
 
 ## Baseline preconditions
 
-- Start this checkout with `typer.mjs up`, and require `"ok": true` from `typer.mjs doctor`.
+- Start this checkout with `typer.mjs up --as <name>`, and require `"ok": true` from `typer.mjs doctor`.
 - Never drive a server that this verification didn't start.
 - Nothing to seed: each step begins as a first visit, in a browser profile of its own.
 - Standard Ebooks is answered from `e2e/fixtures`, with one short book.

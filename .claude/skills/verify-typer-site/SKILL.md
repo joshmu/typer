@@ -13,13 +13,17 @@ Typer is a static web app: no server of its own, no login, no seed data. What a 
 ## Launch
 
 ```bash
-.claude/skills/verify-typer-site/scripts/typer.mjs up            # dev server, for behaviour
-.claude/skills/verify-typer-site/scripts/typer.mjs up --built    # production build, for speed and size
+.claude/skills/verify-typer-site/scripts/typer.mjs up --as <name>            # dev server, for behaviour
+.claude/skills/verify-typer-site/scripts/typer.mjs up --built --as <name>    # production build, for speed and size
 ```
 
-It takes a free port, starts this checkout there, types a key in a real browser, and only then prints the address and exits 0. The server goes on in the background. `--port N` asks for a port; leave it out, because other checkouts run on this machine too, and never drive a server that you didn't start. A second `up` for the same checkout is refused.
+It takes a free port, starts this checkout there, types a key in a real browser, and only then prints the address and exits 0. The server goes on in the background. `--port N` asks for a port; leave it out, because other checkouts run on this machine too, and never drive a server that you didn't start. A second `up` for the same checkout is refused, and says who started the first one and when.
 
-Stop it with `typer.mjs down`.
+`<name>` is any word that is yours alone, such as `reviewer-2`. Give the same one to `down`, which stops nobody else's server without `--force`. Without `--as` the server belongs to the terminal, and where there is none, as with most agents, `up` makes up a name and prints the command to stop it.
+
+If somebody's `pnpm dev` runs in the same checkout, `up` can't start, because Vite allows one dev server per checkout. It says so with the pid. Leave that server alone, and use `up --built` or a worktree of your own.
+
+**After every edit under `src/`, `public/`, or to `index.html` or the configuration, run `down` and then `up` again.** On a busy machine a dev server can serve the old code for a minute and more after a change, so `doctor`, `drive.mjs` and `measure.mjs` refuse a server that is older than the files. An edit that you take back counts too. Unit tests and the files of these skills don't.
 
 ## Doctor
 
@@ -27,9 +31,9 @@ Stop it with `typer.mjs down`.
 .claude/skills/verify-typer-site/scripts/typer.mjs doctor
 ```
 
-It only reads. `"ok": true` means that the process is ours, it holds the port, the page comes from this checkout, nothing it was started from has changed, and the typing view answers a key. If not, it lists what is wrong and exits 1. Run it before a proof, and first of all when something looks odd.
+It only reads. `"ok": true` means that the process is ours, it holds the port, the page comes from this checkout, no source has been touched since `up`, and the typing view answers a key. If not, it lists what is wrong and exits 1. Run it before a proof, and first of all when something looks odd.
 
-`commit` and `uncommitted` go in every report: a proof made with uncommitted changes proves those changes, not the commit.
+`commit` and `uncommitted` go in every report, as they are when the run starts. A commit made meanwhile is noted beside them, and a source touched meanwhile fails the run. A proof made with uncommitted changes proves those changes, not the commit.
 
 ## Drive
 
@@ -72,8 +76,8 @@ Handles that hold everywhere:
 Four things that reviews ask about and no journey shows. They need the production build:
 
 ```bash
-.claude/skills/verify-typer-site/scripts/typer.mjs down
-.claude/skills/verify-typer-site/scripts/typer.mjs up --built
+.claude/skills/verify-typer-site/scripts/typer.mjs down --as <name>
+.claude/skills/verify-typer-site/scripts/typer.mjs up --built --as <name>
 .claude/skills/verify-typer-site/scripts/measure.mjs keys
 .claude/skills/verify-typer-site/scripts/measure.mjs contrast
 .claude/skills/verify-typer-site/scripts/measure.mjs shift
@@ -116,16 +120,18 @@ Reviewing somebody else's change: start your own server from the commit under re
 ## Cleanup
 
 ```bash
-.claude/skills/verify-typer-site/scripts/typer.mjs down
+.claude/skills/verify-typer-site/scripts/typer.mjs down --as <name>
 ```
 
-It stops the process that `up` started and its children, by the pid in the state file, and removes the state file, the log and the build. The evidence stays. Run it after a failed attempt too. Browsers close by themselves.
+It stops the process that `up` started and its children, by the pid in the state file, and removes the state file, the log and the build. The evidence stays. Run it after a failed attempt too: it also ends an `up` that is still starting. Browsers close by themselves.
+
+If it answers `not stopped`, the server is somebody else's. Work in a worktree of your own instead of using `--force`.
 
 ## Helpers
 
 | Script                                                                        | Use                                              |
 | ----------------------------------------------------------------------------- | ------------------------------------------------ |
-| `scripts/typer.mjs up \| doctor \| down \| proof <feature>`                   | one server per checkout, and the evidence folder |
+| `scripts/typer.mjs up [--built] \| doctor \| down \| proof <feature>`         | one server per checkout, and the evidence folder |
 | `scripts/drive.mjs <feature \| file.md \| -> [--step "name"] [--url address]` | runs the steps of a feature file                 |
 | `scripts/measure.mjs keys \| contrast \| shift \| downloads [--url address]`  | the four measures                                |
 
