@@ -48,7 +48,7 @@ export async function openGame(
 	return game;
 }
 
-export { freshRide, newSeed, pageAgain, rideFor } from "./choices";
+export { chosenRide, freshRide, newSeed, pageAgain, rideFor } from "./choices";
 export { readFriendPage, writeFriendPage } from "./friend-link";
 export type { Ending, Game, Listener, Pace, Phase } from "./game";
 export { UNLOCKS } from "./made/rules/scenes";

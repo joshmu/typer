@@ -24,6 +24,8 @@ import { type Bus, RideSound } from "./sound/ride-sound";
 export type Phase = "choosing" | "waiting" | "riding" | "ended";
 
 export interface Ending extends Ended {
+	/** Left out when the end came as it usually does. */
+	pressure?: RideSetup["pressure"];
 	page: Page | null;
 }
 
@@ -399,6 +401,7 @@ export class Game {
 			// today's page is the same for everybody, so it opens nothing
 			run: setup.mode === "daily" ? null : (rogue?.run ?? null),
 			said,
+			pressure: setup.pressure,
 		};
 	}
 

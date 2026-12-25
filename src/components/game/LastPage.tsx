@@ -41,6 +41,9 @@ export default function LastPage(props: LastPageProps) {
 						{props.ending.won
 							? "You got away, in the middle of a sentence."
 							: page()?.why}
+						<Show when={props.ending.pressure}>
+							{(pressure) => <> The end was {pressure()}.</>}
+						</Show>
 					</p>
 					<Show when={props.news}>
 						<p

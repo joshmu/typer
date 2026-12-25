@@ -1,3 +1,4 @@
+import type { Options } from "@/lib/game-options";
 import { daily, type Kept, nextKinds } from "./made/rogue/legacy";
 import type { HeroId } from "./made/rules/paths";
 import { type Page, type Saved, today } from "./made/rules/ride";
@@ -10,6 +11,8 @@ export interface Offer {
 	finds?: Finds;
 	/** Whoever goes, if that is known already. */
 	hero?: HeroId;
+	/** What the settings say about playing. */
+	play?: Options["play"];
 	/** Nobody behind you. */
 	quiet: boolean;
 	/** A number nobody has picked: one from `newSeed`, or a fixed one in tests. */
@@ -22,11 +25,19 @@ const openedBy = ({ kept, tier }: Finds): Opened => ({
 	kinds: nextKinds(kept),
 });
 
+/** What of the settings is a part of the ride itself. Left out where it is as
+ * usual, so that a ride kept from before goes the same. */
+const wishes = (play?: Options["play"]): Partial<RideSetup> => ({
+	...(play && play.pressure !== "even" ? { pressure: play.pressure } : {}),
+	...(play?.lanes === "fewer" ? { lanes: play.lanes } : {}),
+});
+
 /** An ordinary ride. */
 export function freshRide({
 	saved,
 	finds = newFinds(),
 	hero,
+	play,
 	quiet,
 	seed,
 }: Offer): RideSetup {
@@ -36,7 +47,16 @@ export function freshRide({
 		...(saved ? { saved } : {}),
 		...(hero ? { hero } : {}),
 		...(quiet ? { quiet: true } : {}),
+		...wishes(play),
 	};
+}
+
+/** The ride that was chosen on a last page, with what is known and wished for
+ * by now. */
+export function chosenRide(offer: Offer, next: RideSetup): RideSetup {
+	const { pressure: _, lanes: __, ...chosen } = next;
+	const { saved } = offer;
+	return { ...freshRide(offer), ...chosen, ...(saved ? { saved } : {}) };
 }
 
 /** The runs after which every kind of stop can be on the map. */
@@ -50,7 +70,7 @@ export function todaysRide(offer: Offer, now = new Date()): RideSetup {
 		.join("-");
 	const { seed, hero, tier, open } = daily(date);
 	return {
-		...freshRide(offer),
+		...freshRide({ ...offer, play: undefined }),
 		...today(date),
 		seed,
 		hero,

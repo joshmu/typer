@@ -125,6 +125,7 @@ export default function GameShell() {
 	const offer = (module: GameModule) => ({
 		saved: progress()?.saved,
 		finds: progress()?.finds,
+		play: optionsFrom(prefs.gameOptions).play,
 		quiet: prefs.gameQuiet,
 		seed: isPinned ? seedAsked : module.newSeed(),
 	});
@@ -137,22 +138,15 @@ export default function GameShell() {
 		if (page) return { ...ride, mode: "friend", page };
 		if (isPinned) return { ...ride, hero: heroAsked() };
 		const next = progress()?.next;
-		return next ? { ...withSaved(module, next), hero: undefined } : ride;
+		return next
+			? { ...module.chosenRide(offer(module), next), hero: undefined }
+			: ride;
 	}
 
 	const heroAsked = () =>
 		(WHO.find(({ id }) => id === params.get("rider"))?.rule ??
 			progress()?.hero ??
 			WHO[0].rule) as HeroId;
-
-	/** What is known now goes with every ride, whenever it was chosen. */
-	function withSaved(module: GameModule, setup: RideSetup): RideSetup {
-		return { ...module.freshRide(offer(module)), ...setup, ...known() };
-	}
-	const known = () => {
-		const saved = progress()?.saved;
-		return saved ? { saved } : {};
-	};
 
 	/** Puts the question again, or for the first time. */
 	function newNames() {
@@ -253,7 +247,7 @@ export default function GameShell() {
 	function chooseNext(next: RideSetup) {
 		if (!code) return;
 		if (!handsOff()) void keep((was) => ({ ...was, next }));
-		begin(withSaved(code, next));
+		begin(code.chosenRide(offer(code), next));
 	}
 
 	// ---- what is kept
@@ -316,14 +310,26 @@ export default function GameShell() {
 		if (code) ask(firstRide(code));
 	}
 
+	/** The settings that a road is laid by, as they were when the menu opened. */
+	let laidBy = "";
+	const playNow = () => {
+		const { pressure, lanes } = prefs.gameOptions.play;
+		return `${pressure} ${lanes}`;
+	};
+
 	function openOptions() {
 		pause();
+		laidBy = playNow();
 		setOptionsOpen(true);
 	}
 
 	function closeOptions() {
 		setOptionsOpen(false);
-		if (!waits()) game?.resume();
+		if (waits()) return;
+		game?.resume();
+		// nobody has set off on this road yet, so another can be laid
+		const isAsked = phase() === "choosing" && making() === "ready";
+		if (code && isAsked && laidBy !== playNow()) ask(firstRide(code));
 	}
 
 	/** Something else is in front. */
@@ -389,7 +395,7 @@ export default function GameShell() {
 	onMount(() => {
 		void open();
 		// from the site's own settings
-		if (params.has("settings")) setOptionsOpen(true);
+		if (params.has("settings")) openOptions();
 		window.addEventListener("keydown", onKeyDown);
 		document.addEventListener("visibilitychange", onVisibility);
 		window.addEventListener("blur", onAway);
