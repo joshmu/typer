@@ -196,14 +196,14 @@ export const LEFT_OUT = {
 	"heavy/heroes/index.ts": "scene/riders.ts has them",
 	// tools of the draft, which this repo has its own of
 	"core/gauge.ts": "measures the text; bring it back as a script if needed",
-	"core/measure.ts": "scripts/game/balance.ts does this",
-	"core/pages.ts": "scripts/game/play.ts does this",
+	"core/measure.ts": "plays thousands of rides, and counts how they end",
+	"core/pages.ts": "writes the sentences of a few rides",
 	"heavy/index.ts": "for the viewer",
 	"heavy/viewer.config.ts": "builds the viewer",
 	"heavy/viewer.ts": "looks at one body by itself",
 	"road/vite.config.ts": "builds a page",
 	"rogue/mind.ts": "a typist for the draft's own measurements",
-	"rogue/real.ts": "scripts/game/play.ts does this",
+	"rogue/real.ts": "plays rides with the map and the finds",
 	"sound/hands.ts": "types for recordings of the sound",
 	"sound/render.ts": "records the sound",
 	"sound/sounds.ts": "sound/packs.json has it, with the names of our files",
@@ -221,6 +221,11 @@ export const LEFT_OUT = {
  * Keys are files of the draft.
  */
 export const EDITS = {
+	"stage/flavours/index.ts": [
+		// the address says nothing about the light
+		["const Q = new URLSearchParams(location.search);", ""],
+		['Number(Q.get("view") ?? 0)', "0"],
+	],
 	"stage/early.ts": [
 		// and there each of these would hold up the page until its shader is made,
 		// so they are waited for all together
@@ -301,23 +306,19 @@ export const REWORDED = [
 	["All from the road lane's kit, so", "All from one kit, so"],
 	[" From the staging lane, made endless.", " It has no end."],
 	["The field is still the road lane's; the", "The"],
-	[/\s*`node cold\.mjs one` is .*/, ""],
+	[/\s*`node \w+\.mjs \w+` is .*/, ""],
 	[" and the room under the shaft are", " and a room under it are"],
-	// notes that stay with the draft
-	[/\s*\(`briefs\/[^`]+`\)/, ""],
-	["; see RECIPE.md.", "."],
-	["; PATHS.md is the same thing in words.", "."],
-	[": see numbers.md.", "."],
-	[" ROGUE.md is the same thing in words.", ""],
-	[/ TEACH\.md says why each is where it is\./, ""],
-	[/ See (?:the table in )?(?:LEAN|PATHS|README)\.md\./, ""],
-	[" README.md says how to use them.", ""],
-	[/ What each number means is in `[^`]*LIGHT\.md`\./, ""],
-	[/ What each does to the share of runs won is in `[^`]*numbers\.md`\./, ""],
-	[/ What pictures and sound do with each event is in `[^`]*CORE\.md`\./, ""],
-	[/ See `[^`]*SEAM\.md` for the names, `LIST\.md` for what there is\./, ""],
-	["A's side of the seam (`SEAM.md`): everything", "Everything"],
+	// notes and tools that stay with the draft
+	[/\s*\(`[^`]+\.md`\)(?=[.,;])/, ""],
+	[/[;:] see \w+\.md\./, "."],
+	[/; \w+\.md is the same thing in words\./, "."],
+	[/ \w+\.md is the same thing in words\./, ""],
+	[/ \w+\.md says (?:why each is where it is|how to use them)\./, ""],
+	[/ See (?:the table in )?\w+\.md\./, ""],
+	[/ What [^.`]+ is in `[^`]+\.md`\./, ""],
+	[/ See `[^`]+\.md` for the names, `[^`]+\.md` for what there is\./, ""],
+	[/A's side of the seam \(`[^`]+\.md`\): everything/, "Everything"],
+	[/ with `\w+\.mjs`/, ""],
 	[/`foley2`/g, "`foley/`"],
 	[" if the owner wants it", ""],
-	[" with `boxes_tmp.mjs`", ""],
 ];

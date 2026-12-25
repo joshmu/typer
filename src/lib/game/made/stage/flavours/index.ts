@@ -39,7 +39,6 @@ export const FLAVOURS: Record<string, Flavour> = Object.fromEntries(
 );
 const KEYS = Object.keys(REST) as (keyof Mood)[];
 const LAMPS = 8;
-const Q = new URLSearchParams(location.search);
 class Pool implements Lamps {
 	readonly n = LAMPS;
 	private d = Array.from({ length: LAMPS }, () => ({
@@ -120,7 +119,7 @@ export class Flavours {
 	) {
 		this.now = this.was = FLAVOURS[id] ?? field;
 		for (const f of Object.values(FLAVOURS)) {
-			this.view[f.id] = Number(Q.get("view") ?? 0);
+			this.view[f.id] = 0;
 			const o = f.make?.(s);
 			if (o) {
 				o.visible = false;
