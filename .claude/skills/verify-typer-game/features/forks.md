@@ -6,7 +6,7 @@ At the end of a stretch the road divides. Each way has a word of its own (_climb
 
 - `fork-ways` offers two or three ways that begin with different letters.
 - `fork-goes` takes the way whose word is typed, by the move that it names.
-- `fork-arrives` comes to a place, and says its name.
+- `fork-arrives` comes to a place. That its name is said is in [places](./places.md).
 
 ## How to get to it (user POV)
 
@@ -16,7 +16,7 @@ At the end of a stretch the road divides. Each way has a word of its own (_climb
 
 Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/drive.mjs forks`. Each ride to the fork takes two minutes.
 
-- **Both ways.** Ride to the first fork twice, and take the first way once and the last way once. Both end in a new place that the page names, and the sentences say different things.
+- **Both ways.** Ride to the first fork twice, and take the first way once and the last way once. Both end in a new place, and the sentences say different things.
 
   ```js
   const went = {};
@@ -39,7 +39,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
     expect(view.over).toBe("");
     expect(sentence.join(" ")).toContain(way);
     went[which] = { way, place: view.place };
-    await expect(page.getByTestId("game-notice")).toBeVisible();
+    await page.waitForTimeout(1500);
     await shot(`arrived-${which}`);
   }
   note("where they led", went);
@@ -49,4 +49,3 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
 ## Gotchas
 
 - Both ways can lead to the same place. What differs then is what waits there.
-- The notice with the place's name stands for a few seconds and waits its turn behind others.
