@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
+/** Set PORT to run beside another server on 3000. */
+const PORT = process.env.PORT ?? "3000";
+
 export default defineConfig({
 	testDir: "./e2e",
 	fullyParallel: true,
@@ -8,7 +11,7 @@ export default defineConfig({
 	workers: process.env.CI ? 1 : undefined,
 	reporter: "html",
 	use: {
-		baseURL: "http://localhost:3000",
+		baseURL: `http://localhost:${PORT}`,
 		trace: "on-first-retry",
 	},
 	projects: [
@@ -30,8 +33,8 @@ export default defineConfig({
 		},
 	],
 	webServer: {
-		command: "pnpm dev",
-		url: "http://localhost:3000",
+		command: `pnpm dev --port ${PORT} --strictPort`,
+		url: `http://localhost:${PORT}`,
 		reuseExistingServer: !process.env.CI,
 	},
 });
