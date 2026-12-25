@@ -23,14 +23,14 @@ Thumbs.db
 test-results/
 playwright-report/
 
-# Visual probe output
-.probe/
-
-# Sprite generation cache (scripts/gen-sprites.mjs) — committed outputs live in public/game/
-.sprites-cache/
-
 # Vercel
 .vercel/
 
 # Logs
 *.log
+
+# Models on their way from Blender to public/game/cast
+scripts/game/models/build/
+
+# Local scratch
+.local/
