@@ -74,15 +74,35 @@ db.on("blocked", () => {
 	);
 });
 
-// Attempt to open with error recovery — delete corrupted DB and reload
-db.open().catch(async (err) => {
-	console.error(new DatabaseError("TyperDB failed to open", { cause: err }));
-	try {
-		await Dexie.delete("TyperDB");
-		window.location.reload();
-	} catch (deleteErr) {
-		console.error(
-			new DatabaseError("Failed to recover TyperDB", { cause: deleteErr }),
-		);
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+/**
+ * Open the database, trying again after each wait. Most failures pass: a busy
+ * disk, a full one, a browser still starting. It never deletes anything, since
+ * a database that won't open now may hold everything the person has typed.
+ * Until it opens, queries fall back (safe-query.ts) and the results screen
+ * says the result wasn't saved. Resolves to whether it opened.
+ */
+export async function openDatabase(
+	database: TyperDB,
+	waits: readonly number[] = [300, 1000, 3000, 10_000],
+): Promise<boolean> {
+	for (let attempt = 0; ; attempt++) {
+		try {
+			await database.open();
+			return true;
+		} catch (cause) {
+			if (attempt >= waits.length) {
+				console.error(
+					new DatabaseError("TyperDB failed to open; nothing was deleted", {
+						cause,
+					}),
+				);
+				return false;
+			}
+			await wait(waits[attempt]);
+		}
 	}
-});
+}
+
+void openDatabase(db);
