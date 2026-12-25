@@ -120,7 +120,7 @@ export interface Subject {
 	weight: number;
 }
 /** Distance at which `size` world units facing the camera are `px` tall. */
-const clampZ = (v: number) => Math.max(1, Math.min(1.35, v));
+const clampZ = (v: number) => Math.max(1, Math.min(1.7, v));
 export const reachFor = (
 	size: number,
 	px: number,
@@ -148,6 +148,11 @@ class Glide {
 	constructor(
 		private most: number,
 		private top: number,
+		/**
+		 * The fastest a jump may be made up for, a second. A great way takes
+		 * longer; it does not go faster.
+		 */
+		private haul = Infinity,
 	) {}
 	step(x: number, blend: number, dt: number): number {
 		if (!this.started) {
@@ -164,9 +169,17 @@ class Glide {
 		const jump = x - this.was - this.rate * dt;
 		this.was = x;
 		// each stage holds the part of the jump not yet let through
-		const k = 1 - Math.exp(-dt / (blend * 0.15));
 		const l = this.lag;
 		l[0] += jump;
+		const k =
+			1 -
+			Math.exp(
+				-dt /
+					Math.max(
+						blend * 0.15,
+						(Math.abs(l[0] + l[1] + l[2] + l[3]) * 0.24) / this.haul,
+					),
+			);
 		for (let i = 0; i < 4; i++) {
 			const out = l[i] * k;
 			l[i] -= out;
@@ -224,6 +237,24 @@ export class Follow {
 	}
 }
 
+/** Somewhere without a jolt at either end, and never past it. */
+const ease = (
+	s: { x: number; v: number },
+	to: number,
+	dt: number,
+	w: number,
+) => {
+	if (!dt) {
+		s.v = 0;
+		return (s.x = to);
+	}
+	const d = s.x - to;
+	const e = Math.exp(-w * dt);
+	const q = (s.v + w * d) * dt;
+	s.v = (s.v - w * q) * e;
+	s.x = to + (d + q) * e;
+	return s.x;
+};
 export class Director {
 	readonly eye = new THREE.Vector3();
 	yaw = 0;
@@ -244,9 +275,9 @@ export class Director {
 		new Glide(2.2, 2),
 		new Glide(2.2, 2),
 		new Glide(160, 90),
-		new Glide(90, 60),
-		new Glide(90, 60),
-		new Glide(120, 90),
+		new Glide(90, 36, 22),
+		new Glide(90, 30, 18),
+		new Glide(120, 40, 24),
 	];
 	private kick = 0;
 	private first = true;
@@ -256,15 +287,18 @@ export class Director {
 			new Glide(2.2, 2),
 			new Glide(2.2, 2),
 			new Glide(160, 90),
-			new Glide(90, 60),
-			new Glide(90, 60),
-			new Glide(120, 90),
+			new Glide(90, 36, 22),
+			new Glide(90, 30, 18),
+			new Glide(120, 40, 24),
 		];
 		this.first = true;
 		this.kick = 0;
 		this.yaw = 0;
 		this.back = this.aside = 0;
 		this.slide = { x: 0, v: 0 };
+		for (const w of this.ways) {
+			w.x = w.v = 0;
+		}
 	}
 	/** A blow. Decays in a third of a second and never turns the picture. */
 	knock(n: number) {
@@ -607,12 +641,15 @@ export class Director {
 			}
 		}
 		need = Math.min(need, 14);
-		this.lift = dt
-			? this.lift +
-				(need - this.lift) * (1 - Math.exp(-dt * (need > this.lift ? 12 : 1.8)))
-			: need;
+		this.lift = ease(this.ways[0], need, dt, need > this.lift ? 11 : 2.6);
 		return this.lift;
 	}
+	/** Lift, back and aside: each starts from rest. */
+	private ways = [
+		{ x: 0, v: 0 },
+		{ x: 0, v: 0 },
+		{ x: 0, v: 0 },
+	];
 	private slide = { x: 0, v: 0 };
 	private edge(
 		shot: Shot | undefined,
@@ -707,15 +744,12 @@ export class Director {
 					need,
 					Math.max(
 						0,
-						reachFor(asked?.size ?? 1, 19 * this.words, fov, this.tall) - d,
+						reachFor(asked?.size ?? 1, 23.5 * this.words, fov, this.tall) - d,
 					),
 				);
 			}
-			this.back +=
-				(need - this.back) * (1 - Math.exp(-dt * (need > this.back ? 9 : 2.2)));
-			this.aside +=
-				(over - this.aside) *
-				(1 - Math.exp(-dt * (over > this.aside ? 12 : 2.2)));
+			this.back = ease(this.ways[1], need, dt, need > this.back ? 14 : 3);
+			this.aside = ease(this.ways[2], over, dt, over > this.aside ? 9 : 3);
 			x += R.x * this.aside - F.x * this.back;
 			y += R.y * this.aside - F.y * this.back;
 			z += R.z * this.aside - F.z * this.back;
@@ -727,11 +761,11 @@ export class Director {
 		if (asked) {
 			let far = 0;
 			V.set(x, y, z);
-			for (const p of asked.read.slice(0, 3)) {
+			for (const p of asked.read.slice(0, 7)) {
 				far = Math.max(far, P.subVectors(p, V).dot(F));
 			}
 			const want = clampZ(
-				far / reachFor(asked.size, 25 * this.words, fov, this.tall),
+				far / reachFor(asked.size, 27 * this.words, fov, this.tall),
 			);
 			this.zoom = dt
 				? this.zoom +

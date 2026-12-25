@@ -47,7 +47,7 @@ export const VELLUM = {
 	 */
 	air: {
 		...CUSHION.page,
-		rise: 1.02,
+		rise: 0.74,
 		firm: 1.6,
 		quiet: 0.21,
 		long: 0.85,
@@ -1344,6 +1344,7 @@ const MX = new THREE.Matrix4();
 const Qa = new THREE.Quaternion();
 const UP = V(0, 1, 0);
 class Vellum extends PulledHero {
+	protected ahead = 2.1;
 	lift = 0.4;
 	/** Air under the page, metres of the world. */
 	get clear() {
@@ -1473,7 +1474,7 @@ class Vellum extends PulledHero {
 			}
 		}
 		H.follow(
-			this.tx + this.g,
+			this.tx + this.g + this.fore,
 			-0.04,
 			1,
 			0,

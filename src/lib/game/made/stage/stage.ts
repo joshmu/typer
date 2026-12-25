@@ -57,6 +57,10 @@ import {
 	give,
 	hatOf,
 	heavy,
+	isBridge,
+	isEditor,
+	isHill,
+	isWolf,
 	kindOf,
 	makeEnd,
 	makeRider,
@@ -72,7 +76,6 @@ import { End } from "../bodies/end";
 import { Shell } from "../bodies/fx";
 import { sunkAt, weight } from "../bodies/heavy";
 import { EARTH, QUIET } from "../bodies/states";
-import { Wolf } from "../bodies/wolf";
 import {
 	box,
 	carried,
@@ -102,6 +105,7 @@ import { Doors } from "./doors";
 import { Early, LEAN } from "./early";
 import { Finale } from "./finale";
 import { Fly } from "./fly";
+import { Framing } from "./frame";
 import { fuelOf, Lamp } from "./lamp";
 import { LOOK } from "./look";
 import {
@@ -115,6 +119,7 @@ import {
 import { Passage, uncovered } from "./passage";
 import { PLACES, placeOf } from "./places";
 import { Shots } from "./shots";
+import { Strike } from "./strike";
 import { type Bay, LEAP, RAMP, Strip, WORTH } from "./strip";
 import { setTear } from "./tear";
 import { drape, plateau, type Swell, spot, Track } from "./track";
@@ -295,6 +300,13 @@ export interface Thing {
 	/** The road runs past it the way it offered. */
 	lane?: boolean;
 	busy: number;
+	/** How far plates lift the road off its skin. */
+	plate?: number;
+	/**
+	 * It lies along the slope of the land: how steep, and how high the middle of
+	 * it is over the land there.
+	 */
+	lies?: { slope: number; mid: number };
 	/** It stands here, in the middle of a bend, and not beside the road. */
 	fixed: THREE.Vector3 | null;
 	spin: number;
@@ -311,6 +323,10 @@ export interface Thing {
 	laidK: number;
 	/** The road over its back, while it is getting up: it goes up with it. */
 	lifts: Swell | null;
+	/** Seconds his leap takes. */
+	leaps?: number;
+	/** Where he was a frame ago. */
+	wasAt?: THREE.Vector3;
 	/** Where he stands beside his place in the row, walked and not jumped. */
 	stood?: { aft: number; back: number; up: number; y: number };
 	ease: number;
@@ -358,12 +374,23 @@ const AFTER: Record<
 	eat: (w, s) =>
 		w ? null : { size: Math.min(3, s.size + 1), heart: s.heart + 1 },
 };
+/**
+ * How much larger than itself somebody is drawn, so that by the road he takes
+ * most of the height of the picture and not more than its width.
+ */
+const tallness = (noun: string, s: State) => {
+	const f = foot(noun);
+	const k = scaleOf(s);
+	const h = [1.7, 2.5, 10.5, 11.5, 12.5, 13][clamp(s.size + 2, 0, 5)];
+	const long = s.size < 0 ? 4.5 : s.size > 1 ? 21 : 17;
+	return clamp(Math.min(h / (f.h * k), long / ((f.x1 - f.x0) * k)), 0.3, 6);
+};
 const flank = 0.62;
 /**
  * How high the road goes up somebody, at most: on his near side and in front of
  * him, so that he stands over the words and not behind them.
  */
-const CLIMB = 2.6;
+const CLIMB = 1.7;
 const OVER = new Set(["climb", "ladder", "slip", "slide", "crack", "carry"]);
 const HOP = new Set(["step", "stub"]);
 
@@ -522,7 +549,9 @@ export class Stage {
 		} = {},
 	) {
 		const early = o.early ?? new Early(o);
-		early.leave();
+		if (!o.early) {
+			early.leave();
+		}
 		this.scene = early.scene;
 		this.camera = early.camera;
 		this.director = new Director(this.camera);
@@ -535,6 +564,7 @@ export class Stage {
 		this.road = early.road;
 		this.bits = early.bits;
 		this.fly = new Fly(this.road);
+		this.scene.add(this.red.root);
 		this.country.puff = (...a) => this.dust.put(...a);
 		this.country.thud = (x, z, n) => {
 			const d = Math.hypot(x - this.at.x, z - this.at.z);
@@ -559,6 +589,8 @@ export class Stage {
 		}
 		this.director.ground = (x, z) => this.country.ground(x, z);
 		this.end.slam = (s, at) => this.slam(s, at);
+		this.end.lid = (x, z) => this.roadUnder(x, z);
+		this.floored(this.rider);
 		this.end.letterAt = (s) => this.nearest(s);
 		this.wear();
 		this.paint(1, o.first ?? "field");
@@ -627,6 +659,7 @@ export class Stage {
 	/** Somebody else, from now on: the choosing screen hands over to the road. */
 	become_(r: Rider) {
 		lit(r, 0.35);
+		this.floored(r);
 		this.rider.dispose();
 		this.loose.removeFromParent();
 		this.rider = r;
@@ -643,6 +676,7 @@ export class Stage {
 	start(brain: Brain) {
 		this.lead_(0, true);
 		this.passage.reset();
+		this.framing.reset();
 		this.after = undefined;
 		this.bar = null;
 		this.under = "";
@@ -706,6 +740,9 @@ export class Stage {
 				0;
 		this.wasHeld = "";
 		this.reveal = -1;
+		this.still = 0;
+		this.red.clear();
+		this.lastWord = "";
 		for (const k of weight.uSink.value) {
 			k.w = 0;
 		}
@@ -1358,6 +1395,7 @@ export class Stage {
 			return;
 		}
 		l.mute = on;
+		l.bent = true;
 		if (l.id >= 0) {
 			this.road.set(l.id, { blank: on || !!l.solid });
 		}
@@ -1457,7 +1495,7 @@ export class Stage {
 								V2.x,
 								V2.y,
 								V2.z,
-								g ? 2.6 : 2.0,
+								g ? 2.6 : 1.3,
 								g ? 0xffb84a : 0xaee8ff,
 								g ? 1.1 : 0.9,
 							);
@@ -1686,8 +1724,8 @@ export class Stage {
 				z: pz,
 				q: 0,
 				T: 0.32 + 0.035 * d,
-				high: 0.7 + Math.max(0, up - this.wasUp) * 0.12,
-				out: up < this.wasUp - 1.1 || up > this.wasUp + 1.1 ? 1.5 : 0,
+				high: 0.7 + Math.max(0, up - this.wasUp) * 0.62,
+				out: up < this.wasUp - 1.1 ? 1.5 : up > this.wasUp + 1.1 ? -3.2 : 0,
 			};
 			this.dust.stamp(px, this.at.y, pz - 0.5, 0.6, 5, 0);
 			this.rider.hop?.(this.leapt.T);
@@ -1703,15 +1741,23 @@ export class Stage {
 		}
 		f.q = Math.min(1, f.q + dt / f.T);
 		const q = f.q;
+		/*
+		 * up to a row over his: first back, then up behind it, and down on it, and
+		 * so never before its words
+		 */
+		const w = f.out < 0 ? clamp((q - 0.18) / 0.82, 0, 1) : q;
 		this.at.set(
-			lerp(f.x, to.x, q),
-			lerp(f.y, to.y + y0, q) + 4 * f.high * q * (1 - q),
-			lerp(f.z, to.z, q),
+			lerp(f.x, to.x, w),
+			lerp(f.y, to.y + y0, w) + 4 * f.high * w * (1 - w),
+			lerp(f.z, to.z, w),
 		);
 		{
 			/* round the edge of the slabs, not through them */
 			const h = S2.heading;
-			const o = f.out * Math.sin(Math.PI * q);
+			const o =
+				f.out < 0
+					? f.out * Math.min(1, q * 5, (1 - q) * 5)
+					: f.out * Math.sin(Math.PI * q);
 			this.at.x += Math.sin(h) * o;
 			this.at.z += Math.cos(h) * o;
 		}
@@ -2223,7 +2269,7 @@ export class Stage {
 		const power = g?.power ?? 0;
 		let up = t ? (t.rule.up ?? 0) + (t.rule.more ?? 0) * power : 0;
 		if (/hovers|glides/.test(kindOf(this.rider).goes)) {
-			up += 0.36;
+			up += 0.18;
 		}
 		/*
 		 * what he sits on is wider than he is, and the next letter is under its
@@ -2550,7 +2596,9 @@ export class Stage {
 			let t: Thing;
 			if (old) {
 				t = old;
-				t.u = u + t.front;
+				if (!this.laidOver(t)) {
+					t.u = u + t.front;
+				}
 				this.settle(t);
 				this.touchRoom(t);
 			} else {
@@ -2558,12 +2606,12 @@ export class Stage {
 			}
 			t.rides = b.rides ? 1 : 0;
 			g.bodies.push(t);
-			if (t.noun === "hill") {
+			if (t.noun === "hill" && !this.laidOver(t)) {
 				t.u += 0.5;
 				this.touchRoom(t);
 			}
 			if (t.noun === "end") {
-				this.leap(t);
+				this.leap(t, t === old);
 			}
 			if (!t.far) {
 				u = t.u + t.back + 0.7;
@@ -2581,7 +2629,7 @@ export class Stage {
 				!t.rides &&
 				!g.bodies.includes(t)
 			) {
-				if (t.noun === "end") {
+				if (t.noun === "end" || this.kneels(t)) {
 					continue;
 				}
 				if (t.u - t.front < u && this.shown?.on.includes(t)) {
@@ -2724,7 +2772,7 @@ export class Stage {
 	private onward(t: Thing) {
 		t.stay = null;
 		const g = this.gap;
-		if (t.met || t.way || t.gone) {
+		if (t.met || t.way || t.gone || this.laidOver(t)) {
 			return;
 		}
 		let u = this.track.uAt(this.laidS) + 0.5;
@@ -2754,13 +2802,14 @@ export class Stage {
 			t.far ||
 			t.rides ||
 			t.noun === "end" ||
-			flat(t.noun)
+			flat(t.noun) ||
+			this.kneels(t)
 		) {
 			return;
 		}
 		const g = this.gap;
 		const was = t.u;
-		if (g && !t.swell && t.way?.how !== "through") {
+		if (g && !t.swell && t.way?.how !== "through" && !isHill(t.body)) {
 			const g0 = this.track.uAt(g.s0) - 1.3;
 			if (
 				g0 - u < 9 &&
@@ -2771,6 +2820,7 @@ export class Stage {
 			}
 		}
 		if (
+			!isHill(t.body) &&
 			(g?.abouts.includes(t) || this.view.held === t.noun) &&
 			u - t.u - t.back > (t.noun === "hill" ? 4 : t.h < 1.2 ? 9 : 12)
 		) {
@@ -2867,7 +2917,11 @@ export class Stage {
 		this.laidU += l.w;
 		this.track.shift(u + 0.1, l.w);
 		for (const t of this.things) {
-			if (t.u > u + 0.5 && !t.met) {
+			if (
+				t.u > u + 0.5 &&
+				!t.met &&
+				!(t.swell && this.laidOver(t) && t.swell.u0 < u)
+			) {
 				t.u += l.w;
 				this.touchRoom(t);
 			}
@@ -2970,7 +3024,19 @@ export class Stage {
 		taken?: boolean;
 		state: State;
 		h: number;
+		home?: { p: THREE.Vector3; k: number; yaw: number };
 	}[] = [];
+	get guidesAll() {
+		return this.guides;
+	}
+	/** Who the picture is of, and where he stands in it. */
+	readonly framing = new Framing(this);
+	/** How near the end is, 0 to 1, as far as it takes room in the picture. */
+	get nearEnd() {
+		return this.end.root.visible && !this.over
+			? clamp((22 - (this.shownS - this.fallS)) / 8, 0, 1)
+			: 0;
+	}
 	private guided(p: Piece, s0: number, lanes: Lane[]) {
 		const { paths } = p;
 		if (!paths) {
@@ -2979,10 +3045,7 @@ export class Stage {
 		const lvls = levels(paths);
 		const until = this.laidS;
 		const ends = lanes.map((l) => l.w + 0.1);
-		paths.forEach((x, i) => {
-			this.bare(lvls[i], x.hand, s0, -PART - 0.1, -0.1, until);
-			this.bare(lvls[i], x.hand, s0, ends[i] - 0.3, ends[i] + 2.6, until);
-		});
+		void until;
 		{
 			/* the land goes down with the road that goes down */
 			this.track.beside(this.track.uAt(s0), 0, V1);
@@ -3160,6 +3223,10 @@ export class Stage {
 			}
 		}
 		const see = (b: Told, h: number) => {
+			if (this.framing.star && this.framing.star.id === b) {
+				b.root.visible = true;
+				return;
+			}
 			b.root.getWorldPosition(V1);
 			V1.y += h * 0.5;
 			b.root.visible =
@@ -3167,7 +3234,7 @@ export class Stage {
 				this.country.sees(V1, 4 + h * 0.9);
 		};
 		for (const x of this.guides) {
-			see(x.body, foot(x.noun).h * x.body.root.scale.x * 2.6);
+			x.body.root.visible = this.framing.star?.id === x.body;
 		}
 		/* nor does the wall he climbs stand before somebody large */
 		for (const w of this.props) {
@@ -3200,7 +3267,11 @@ export class Stage {
 		}
 		for (const st of this.strips) {
 			if (st.giant) {
-				see(st.giant.who, st.giant.loom);
+				if (this.framing.star?.id === st.giant.who) {
+					st.giant.who.root.visible = true;
+				} else {
+					st.giant.who.root.visible = false;
+				}
 			}
 			for (const b of st.all()) {
 				if (b.who) {
@@ -3297,10 +3368,22 @@ export class Stage {
 				if (o !== l) {
 					for (const t of o.lets) {
 						const r = this.phys.rnd01();
-						if (i > k) {
+						if (i > k && !g.piece.paths) {
 							this.crush(t);
 						} else {
-							this.shed(t, -2.3 - r * 0.7, 0.5, -1.1);
+							/*
+							 * a whole road that is not taken goes down behind his, and well
+							 * behind
+							 */
+							if (g.piece.paths) {
+								if (i > k) {
+									this.shed(t, 1.2 + r, -2.5, 0.8);
+								} else {
+									this.shed(t, -15 - r * 4, 2.6, -1.6);
+								}
+							} else {
+								this.shed(t, -2.3 - r * 0.7, 0.5, -1.1);
+							}
 							this.road.set(t.id, {
 								blank: true,
 							}); /* it goes over the words that come next */
@@ -3373,20 +3456,12 @@ export class Stage {
 					? 0.72
 					: t.noun === "hill"
 						? 0.57
-						: t.state.size < 0 && natural(t.noun).size >= 0
-							? 1.4
-							: flat(t.noun) || t.noun === "bridge"
-								? 1
-								: /* whoever is met has the picture to himself, so nobody is small in it */ clamp(
-										5 /
-											(foot(t.noun).h *
-												scaleOf({
-													...t.state,
-													size: Math.min(0, t.state.size),
-												})),
-										1,
-										1.9,
-									)) *
+						: flat(t.noun) || t.noun === "bridge"
+							? 1
+							: /* whoever is met has the picture to himself, so nobody is small in it */ tallness(
+									t.noun,
+									t.state,
+								)) *
 				(t.far ? Math.min(3, Math.max(1, 1.3 / scaleOf(t.state))) : 1);
 		}
 		t.k = scaleOf(t.state) * t.showT;
@@ -3459,6 +3534,9 @@ export class Stage {
 		if (far) {
 			t.u += 4;
 		}
+		if (isEditor(body)) {
+			body.holds(this.lastWord);
+		}
 		body.act("arrive");
 		this.scene.add(body.root);
 		this.stand(t);
@@ -3466,7 +3544,11 @@ export class Stage {
 		t.z = V2.z;
 		t.y = V2.y;
 		t.yaw = this.track.heading(t.u);
-		if (flat(noun) && !far) {
+		if (isBridge(body)) {
+			/* there is no ground there at all, and a river a long way down */
+			t.cut = { x: t.x, z: t.z, yaw: t.yaw, half: 5.2, y: t.y - 15, ice: 0 };
+			this.country.cuts.push(t.cut);
+		} else if (flat(noun) && !far) {
 			t.cut = {
 				x: t.x,
 				z: t.z,
@@ -3517,7 +3599,7 @@ export class Stage {
 		if (!body) {
 			return;
 		}
-		if (body instanceof Wolf) {
+		if (isWolf(body)) {
 			body.floor = (x, z) => this.phys.ground.height(x, z);
 		}
 		const at = (x: number, z: number) => {
@@ -3545,7 +3627,7 @@ export class Stage {
 					const a = Math.PI + (k / (26 * n)) * Math.PI;
 					const r = 6.5 + Math.random() * 5;
 					const s = 0.5 + Math.random() ** 2 * 1.7 * n;
-					const mine = body instanceof Wolf;
+					const mine = isWolf(body);
 					this.dust.put(
 						(mine ? t.x + 2 : body.root.position.x + 1) +
 							Math.cos(a) * r * (mine ? 1.35 : 1.15),
@@ -3717,7 +3799,7 @@ export class Stage {
 			}
 			const k = weight.uSink.value[i++];
 			const e = t.gone ? clamp(1 - (this.clock - t.goneAt) * 0.6, 0, 1) : 1;
-			const wolf = t.body instanceof Wolf;
+			const wolf = isWolf(t.body);
 			k.set(
 				wolf ? t.x + 3.0 : big.root.position.x,
 				wolf ? t.z - 3.2 : big.root.position.z,
@@ -3827,8 +3909,13 @@ export class Stage {
 			if (t.u + a < start) {
 				t.u = start - a;
 			}
+			/* its lip breaks this way and that, and never over a letter */
 			t.offT = Math.max(
-				lane.z * lane.k,
+				lane.z * lane.k +
+					(t.noun === "river" ? 0.8 : 0) +
+					/* in plates it stands out further on every side */ (t.state.body > 0
+						? 1.3
+						: 0),
 				less < 1 ? foot(t.noun).z1 * t.k * 0.8 + 0.4 : -99,
 			);
 			if (pts) {
@@ -3908,7 +3995,7 @@ export class Stage {
 			}
 			const at = t.u + first - d.before;
 			sw = tr.swell(at, d.length, { lift: d.lift, stairs: steps });
-			if (t.body instanceof Wolf && t.body.risen < 1) {
+			if (isWolf(t.body) && t.body.risen < 1) {
 				t.lifts = sw;
 				sw.held = true;
 				sw.k = 0;
@@ -3995,6 +4082,19 @@ export class Stage {
 			c?.points?.map(
 				(p) => [p.x * t.showT, p.y * t.showT] as [number, number],
 			) ?? f.ridge.map(([x, y]) => [x * t.k, y * t.k] as [number, number]);
+		if (isHill(t.body)) {
+			/* down over the root of its tail, and not into it */
+			const s = t.body.drawn * t.showT;
+			while (pts[pts.length - 1][0] > 15.6 * s) {
+				pts.pop();
+			}
+			pts.push(
+				[16.5 * s, 2.7 * s],
+				[18.6 * s, 2.3 * s],
+				[20.4 * s, 1.5 * s],
+				[22.4 * s, 0],
+			);
+		}
 		const a = pts[0][0];
 		const z = pts[pts.length - 1][0];
 		if (t.u + a < start) {
@@ -4020,12 +4120,32 @@ export class Stage {
 		}
 		t.laidK = t.k;
 		t.ease = 1;
-		t.swell = this.track.swell(t.u + a, z - a, {
+		const tr = this.track;
+		const u0 = t.u + a;
+		const L = z - a;
+		const y0 = tr.land(u0, V3).y;
+		const y1 = tr.land(u0 + L, V3).y;
+		const slope = isHill(t.body) ? Math.atan((y1 - y0) / L) : 0;
+		const on = (x: number) => {
+			const q = clamp(x, 0, 1) * n;
+			const i = Math.min(n - 1, Math.floor(q));
+			return lerp(h[i], h[i + 1], q - i);
+		};
+		const chord = (u: number) =>
+			slope ? y0 + ((u - u0) / L) * (y1 - y0) - tr.land(u, V3).y : 0;
+		t.lies = slope ? { slope, mid: chord(t.u) } : undefined;
+		const si = Math.sin(slope);
+		const co = Math.cos(slope);
+		/* it lies along the land, and the road over it with it */
+		t.swell = tr.swell(u0, L, {
 			lift: (x) => {
-				const q = clamp(x, 0, 1) * n;
-				const i = Math.min(n - 1, Math.floor(q));
-				const y = lerp(h[i], h[i + 1], q - i);
-				return (y > 0.05 ? y + deep * Math.min(1, y) : y) * t.ease;
+				const y = on(slope ? x + (on(x) * t.ease * si) / L : x);
+				return (
+					((y > 0.05 ? y + deep * Math.min(1, y) : y) * t.ease +
+						(t.plate ?? 0) * Math.min(1, Math.max(0, y))) /
+						co +
+					chord(u0 + x * L)
+				);
 			},
 		});
 		t.offT = 0;
@@ -4071,7 +4191,7 @@ export class Stage {
 		t.state = { ...t.state, noise: Math.max(0, t.state.noise) };
 		t.body.set(t.state);
 		t.body.act("wake");
-		this.reveal = this.clock + 3;
+		this.reveal = this.clock + (isHill(t.body) ? 4.6 : 3);
 		const beat = (after: number, n: number) =>
 			this.later.push({
 				at: this.clock + after,
@@ -4083,6 +4203,16 @@ export class Stage {
 						V1.y = t.y + 0.4;
 						this.bits.ring(V1, 2.5, LOOK.effects.turf, 12);
 					}
+					if (isHill(t.body)) {
+						for (let k = 0; k < 7; k++) {
+							this.track.beside(
+								t.u - t.front * (0.85 - k * 0.24),
+								-t.front * 0.44,
+								V1,
+							);
+							this.dust.stamp(V1.x, t.y + 0.1, V1.z, 1.5 + n, 4, 0, false);
+						}
+					}
 				},
 			});
 		this.director.knock(0.6);
@@ -4092,17 +4222,34 @@ export class Stage {
 	}
 	/** Until when the hill has the picture to itself. */
 	reveal = -1;
+	/** 0 to 1: everything holds its breath. The light goes down by this. */
+	still = 0;
+	/** The line the editor draws. */
+	readonly red = new Strike();
+	/** The last word that came true: he holds it up. */
+	private lastWord = "";
 	/**
 	 * For the last page the end is in front: it comes over my head and lands in
 	 * the road.
 	 */
-	private leap(t: Thing) {
-		const from = this.end.root.position.clone();
+	private leap(t: Thing, here = false) {
+		/*
+		 * from behind him over his head; or, if it is out in front already, from
+		 * there. Something of that weight is in the air the longer the further it
+		 * goes
+		 */
+		const from = (here ? t.body.root : this.end.root).position.clone();
 		t.leapt = this.clock;
 		t.from = from;
+		const stand = this.track.beside(t.u, t.offT, V3);
+		t.leaps = clamp(
+			Math.hypot(stand.x - from.x, stand.y - from.y, stand.z - from.z) / 22,
+			0.95,
+			3.2,
+		);
 		this.bits.burst(from, LOOK.effects.soot, 22, 1);
 		this.later.push({
-			at: this.clock + 0.95,
+			at: this.clock + t.leaps,
 			do: () => {
 				this.director.knock(1);
 				this.quake(t.x, t.z, 0.4);
@@ -4133,6 +4280,10 @@ export class Stage {
 			t.cut.x = V2.x;
 			t.cut.z = V2.z;
 			t.cut.ice = t.state.heat < 0 ? 1 : 0;
+			if (isBridge(t.body)) {
+				t.cut.yaw = this.track.heading(t.u);
+				t.cut.y = V2.y - 15;
+			}
 		}
 		const w = Math.max(9, t.hw * 2 + 3);
 		this.country.disturb(V2.x - w, V2.x + w);
@@ -4227,8 +4378,27 @@ export class Stage {
 	private endState: State = { ...NATURAL.me };
 	private meState: State = { ...NATURAL.me };
 	/** Growing pushes a thing away from the rider, never into him. */
+	/**
+	 * The road lies over it already: it stays where it is, or the road would lie
+	 * over nothing.
+	 */
+	private laidOver(t: Thing) {
+		return (!!t.swell && isHill(t.body)) || this.kneels(t);
+	}
+	/**
+	 * He is up, and I am not past him: he stays where he kneels, whatever is
+	 * being written.
+	 */
+	private kneels(t: Thing) {
+		return (
+			isEditor(t.body) &&
+			t.awake &&
+			!t.gone &&
+			this.track.uAt(this.rideS.x) < t.u + t.back + 1.5
+		);
+	}
 	private settle(t: Thing) {
-		if (t.way || t.fixed || t.far) {
+		if (t.way || t.fixed || t.far || this.laidOver(t)) {
 			return;
 		}
 		const g = this.gap;
@@ -4649,14 +4819,92 @@ export class Stage {
 		const p = this.hero.position;
 		return new THREE.Vector3(p.x, p.y + 1, p.z);
 	}
+	/**
+	 * A line through the whole word, and then it is not a word any more: its
+	 * letters come loose one after the other, from the end he began at.
+	 */
+	private strikeOut(p: Piece) {
+		this.later.push({
+			at: this.clock + 0.5,
+			do: () => {
+				const l = this.path.filter(
+					(x) => x.piece === p && x.id >= 0 && x.ch !== " ",
+				);
+				if (!l.length) {
+					return;
+				}
+				const a = this.where(l[0], V1).clone();
+				const b = this.where(l[l.length - 1], V1).clone();
+				this.red.go(b, a, 1.0);
+				this.red.lie(
+					this.phys.ground.height((a.x + b.x) / 2, (a.z + b.z) / 2 + 1.9),
+				);
+				this.director.knock(0.7);
+				l.reverse().forEach((x, i) =>
+					this.later.push({
+						at: this.clock + 0.42 + i * 0.07,
+						do: () =>
+							this.shed(
+								x,
+								1.5 + this.phys.rnd01(),
+								1.6,
+								(this.phys.rnd01() - 0.5) * 3,
+							),
+					}),
+				);
+			},
+		});
+	}
 	private said(
 		h: Extract<Happening, { kind: "said" }>,
 		told: Map<string, keyof State>,
 	) {
+		if (h.word && !this.gap?.piece.undone) {
+			this.lastWord = h.word;
+		}
 		const g = this.gap;
 		if (g?.piece.undone) {
 			const e = this.find(h.of);
 			e?.body.act("strain");
+			if (isEditor(e?.body)) {
+				/*
+				 * he does not take a letter that has still to be typed: he waits until
+				 * the word is whole, and then it is his
+				 */
+				const p = g.piece;
+				const until = this.clock + 9;
+				const typed = () => {
+					for (let i = this.path.length - 1; i >= 0; i--) {
+						if (this.path[i].piece === p) {
+							return i < this.pos;
+						}
+					}
+					return false;
+				};
+				const wait = () => {
+					if (!typed() && this.clock < until) {
+						this.later.push({ at: this.clock + 0.05, do: wait });
+						return;
+					}
+					if (isEditor(e.body)) {
+						e.body.strikes(h.word);
+					}
+					this.strikeOut(p);
+					this.later.push({
+						at: this.clock + 0.75,
+						do: () => {
+							for (const l of this.path) {
+								if (l.piece === p) {
+									this.show(l, "missed");
+								}
+							}
+							e.body.act("met");
+						},
+					});
+				};
+				wait();
+				return;
+			}
 			const at = this.clock + 0.75;
 			this.later.push({
 				at,
@@ -5051,7 +5299,7 @@ export class Stage {
 			},
 		);
 	}
-	private eatenEnd: { t: Thing; at: number } | null = null;
+	eatenEnd: { t: Thing; at: number } | null = null;
 	private puff(t: Thing, colour: number, n: number) {
 		V1.set(t.x, t.y + t.h * 0.55, t.z);
 		this.bits.burst(V1, colour, n, 0.9);
@@ -5467,14 +5715,18 @@ export class Stage {
 			if (l.ch !== " ") {
 				for (let k = 0; k < 3; k++) {
 					const o = 1.5 + k * 2.2 + 1.5 * r();
+					/*
+					 * away behind the road: on this side of it they would roll over the
+					 * next letters
+					 */
 					this.phys.lump(
 						"stone",
-						p.x + r() * l.w * 0.5 + n * (k * 0.6 - 0.9),
+						p.x + r() * l.w * 0.5 - n * (0.7 + k * 0.5),
 						p.y - 1.05 - k * 0.22,
-						p.z + c * (k * 0.6 - 0.9),
-						n * o + c * r() * 2,
+						p.z - c * (0.7 + k * 0.5),
+						-n * o + c * r() * 2,
 						-2.6,
-						c * o - n * r() * 2,
+						-c * o - n * r() * 2,
 						5,
 					);
 				}
@@ -5529,7 +5781,7 @@ export class Stage {
 		const deep =
 			left ||
 			this.things.some(
-				(t) => t.ridden && !t.gone && t.h > 1.1 && t.body instanceof Wolf,
+				(t) => t.ridden && !t.gone && t.h > 1.1 && isWolf(t.body),
 			)
 				? 1.25
 				: 1.45;
@@ -5693,7 +5945,7 @@ export class Stage {
 			);
 		}
 		for (const t of this.things) {
-			if (t.body instanceof Wolf && !t.gone && t.body.drawn > 1.5) {
+			if (isWolf(t.body) && !t.gone && t.body.drawn > 1.5) {
 				const k = t.body.drawn;
 				const half = SOLID_WOLF;
 				if (Math.abs(t.body.root.position.x - this.end.root.position.x) < 40) {
@@ -5811,6 +6063,7 @@ export class Stage {
 		this.bits.update(dt);
 		this.weather(dt);
 		this.fly.update(dt, this.director.yaw);
+		this.red.update(dt);
 		this.doors.update(
 			dt,
 			(d) => Math.hypot(d.at.x - this.at.x, d.at.z - this.at.z) > 26,
@@ -5844,6 +6097,7 @@ export class Stage {
 			this.camera.rotateZ(this.roll);
 		}
 		this.country.eye(this.camera.position);
+		this.framing.update(dt);
 		this.lamp.update(dt);
 		this.carry();
 		this.country.sun.follow(this.at.x, this.at.y, this.at.z);
@@ -6033,7 +6287,13 @@ export class Stage {
 			const on = k.up || k.y !== 0 || k.r !== 0 || l.crack > 0;
 			if (on || l.bent) {
 				l.bent = on;
-				road.flex(l.id, k.y, k.r, k.wait > 0 && k.fresh, l.crack);
+				road.flex(
+					l.id,
+					k.y,
+					k.r,
+					(k.wait > 0 && k.fresh) || !!l.mute,
+					l.crack,
+				); /* where nothing is to be read there is no road */
 			}
 		};
 		// what the end has eaten falls away behind it
@@ -6128,11 +6388,35 @@ export class Stage {
 			road.remove((this.falling.shift() as Let).id);
 		}
 	}
+	/** Whoever has feet asks how high the road is under them. */
+	private floored(r: Rider) {
+		if ("roadAt" in r) {
+			(
+				r as unknown as { roadAt: (x: number, z: number) => number | null }
+			).roadAt = (x, z) => this.roadUnder(x, z);
+		}
+	}
+	/** Where he was a frame ago. */
+	private stoodAt = new THREE.Vector3(1e6, 0, 0);
 	private ride(dt: number) {
 		const { track, path } = this;
-		const on = path[Math.max(0, this.pos - 1)];
+		/*
+		 * where the road stops and goes on somewhere else, he doesn't wait at the
+		 * edge for the next key: he is over there when it is wanted
+		 */
+		const nx = path[this.pos];
+		const last = path[Math.max(0, this.pos - 1)];
+		const over =
+			!!nx &&
+			!!this.pos &&
+			nx.lane < 0 &&
+			nx.ch !== " " &&
+			last.ch === " " &&
+			nx.s - last.s > 1.9;
+		const on = over ? nx : last;
 		const goal = this.pos
-			? on.s + on.w * 0.2 - (this.pos >= path.length && this.gap ? 1 : 0)
+			? (over ? nx.s - nx.w * 0.45 : on.s + on.w * 0.2) -
+				(this.pos >= path.length && this.gap ? 1 : 0)
 			: -0.9;
 		/* he stands back from the options, so that he hides none of them */
 		this.rideS.step(goal, dt);
@@ -6153,11 +6437,22 @@ export class Stage {
 		if (this.pos && on.level !== undefined) {
 			V1.y = track.at(on.level, S3).pos.y;
 		}
+		/* a step up is taken before his foot is at it */
+		if (nx && nx !== on && nx.lane < 0 && nx.s - this.shownS < 1.1) {
+			const y =
+				track.at(nx.level ?? nx.s, S3).pos.y +
+				nx.up +
+				nx.lift -
+				(on.up + on.lift);
+			if (y > V1.y + 0.25 && y < V1.y + 2.4) {
+				V1.y = lerp(V1.y, y, clamp((1.1 - (nx.s - this.shownS)) / 0.55, 0, 1));
+			}
+		}
 		V1.x -= Math.sin(sp.heading) * (this.pos ? on.side : 0);
 		V1.z -= Math.cos(sp.heading) * (this.pos ? on.side : 0);
 		at.x = damp(at.x, V1.x, 22, dt);
 		at.z = damp(at.z, V1.z, 22, dt);
-		at.y = damp(at.y, V1.y + y0, 18, dt);
+		at.y = damp(at.y, V1.y + y0, V1.y + y0 > at.y ? 32 : 18, dt);
 		if (this.clock <= dt * 1.5) {
 			at.copy(V1);
 		}
@@ -6220,6 +6515,19 @@ export class Stage {
 		}
 		this.gait(v, clamp(sp.curve * v * 0.35, -0.25, 0.25));
 		this.carriedBy(dt, v);
+		{
+			/*
+			 * whatever asks him to be somewhere else, he goes there: nobody can go
+			 * faster than this and be seen to go
+			 */
+			V1.copy(h.position).sub(this.stoodAt);
+			const d = V1.length();
+			const most = 27 * dt;
+			if (d > most && d < 30) {
+				h.position.copy(this.stoodAt).addScaledVector(V1, most / d);
+			}
+			this.stoodAt.copy(h.position);
+		}
 		const back = this.rider as Body & { back?: number };
 		if (back.back !== undefined) {
 			back.back = damp(back.back, clamp(this.near * 1.4 - 0.25, 0, 1), 5, dt);
@@ -6332,6 +6640,7 @@ export class Stage {
 		this.bits.update(dt);
 		this.weather(dt);
 		this.fly.update(dt, this.director.yaw);
+		this.red.update(dt);
 		this.paint(1 - Math.exp(-dt * 1.4));
 		this.country.update(dt, x, y, z);
 		this.country.eye(this.camera.position);
@@ -6470,17 +6779,54 @@ export class Stage {
 		) {
 			t.offT = foot(t.noun).z1 * t.k + 1.1; // out from under the road again, so that it can be looked back at
 		}
-		if (t.swell && Math.abs(t.ease - t.k / t.laidK) > 0.002) {
+		if (t.swell && isHill(t.body)) {
+			const e = t.body.carries(t.laidK, t.show);
+			const p = damp(t.plate ?? 0, t.state.body > 0 ? 0.75 : 0, 3, dt);
+			/* iron: its plates stand off the skin, and the words lie on them */
+			if (
+				Math.abs(t.ease - e) > 0.0015 ||
+				Math.abs((t.plate ?? 0) - p) > 0.002
+			) {
+				t.plate = p;
+				t.ease = e;
+				this.track.touch(t.swell.u0);
+			}
+			if (u > t.u + t.back - 1) {
+				t.body.depart();
+			}
+			this.still = t.body.hush;
+		} else if (isEditor(t.body)) {
+			this.still = t.gone ? 0 : t.body.hush;
+			/* he gets up when there is somebody to see it */
+			if (!t.awake && !t.gone && u > t.u - t.front - 30) {
+				V1.set(t.x, t.y + 2, t.z).project(this.camera);
+				if (V1.z < 1 && Math.abs(V1.x) < 0.94) {
+					t.awake = true;
+					t.body.act("wake");
+				}
+			}
+		} else if (t.swell && Math.abs(t.ease - t.k / t.laidK) > 0.002) {
 			t.ease = damp(t.ease, t.k / t.laidK, 5, dt);
 			this.track.touch(t.swell.u0);
+		}
+		if (
+			isBridge(t.body) &&
+			t.met &&
+			!t.gone &&
+			!t.body.broken &&
+			u > t.u + t.back + 0.8 &&
+			(t.body.told > 1.7 || u > t.u + t.back + 13)
+		) {
+			t.body.lets();
+			this.quake(t.x, t.z, 0.8);
+			this.director.knock(0.6);
 		}
 		if (
 			t.noun === "hill" &&
 			t.swell &&
 			!t.awake &&
 			!t.gone &&
-			u > t.u - t.front * 0.6 &&
-			!(this.gap && this.track.uAt(this.gap.s0) - u < 12)
+			u > t.u - t.front * 0.9
 		) {
 			this.wakeHill(t);
 		}
@@ -6523,7 +6869,7 @@ export class Stage {
 			sink += Math.abs(Math.sin(c * 11)) * 0.5; // it hurries on ahead
 		}
 		const own: ReturnType<typeof heavy> = heavy(t.body);
-		if (t.lifts && t.body instanceof Wolf) {
+		if (t.lifts && isWolf(t.body)) {
 			const k = t.body.risen;
 			if (k !== t.lifts.k) {
 				t.lifts.k = k;
@@ -6537,7 +6883,7 @@ export class Stage {
 		}
 		if (own) {
 			own.prey = this.chest;
-			if (t.body instanceof Wolf) {
+			if (isWolf(t.body)) {
 				t.body.alarm =
 					this.track.uAt(this.shownS) > t.u - 5 &&
 					this.shownS - this.fallS < 16;
@@ -6550,12 +6896,14 @@ export class Stage {
 		const aft = t.lane ? 0 : big * 1.4;
 		const off = t.lane
 			? 0
-			: t.body instanceof Wolf
+			: isWolf(t.body)
 				? (1.0 + 1.1 * Math.max(0, t.state.body)) * big
 				: own
 					? Math.min(
 							7,
-							(0.55 + (t.state.heat < 0 ? 0.24 : 0)) *
+							(0.55 +
+								(t.state.heat < 0 ? 0.24 : 0) +
+								(t.state.body > 0 ? 0.26 : 0)) *
 								own.drawn *
 								own.bounds.depth,
 						) *
@@ -6575,8 +6923,8 @@ export class Stage {
 		 */
 		const st = (t.stood ??= { aft, back: off + clear, up: 0, y: NaN });
 		if (this.live) {
-			st.aft = damp(st.aft, aft, 5, dt);
-			st.back = damp(st.back, off + clear, 5, dt);
+			st.aft = damp(st.aft, aft, 10, dt);
+			st.back = damp(st.back, off + clear, 10, dt);
 		} else {
 			st.aft = aft;
 			st.back = off + clear;
@@ -6586,7 +6934,7 @@ export class Stage {
 			t.y + sink - (own ? own.sink.deep : 0),
 			t.z - Math.sin(t.yaw) * st.aft - Math.cos(t.yaw) * st.back,
 		);
-		if (own && big > 0 && !(t.body instanceof Wolf)) {
+		if (own && big > 0 && !isWolf(t.body)) {
 			/*
 			 * down to the lowest ground under any of its soles: a little deep is
 			 * weight, a little high is floating
@@ -6616,6 +6964,10 @@ export class Stage {
 			st.y = NaN;
 		}
 		r.rotation.y = t.yaw;
+		if (t.lies) {
+			r.rotation.z = t.lies.slope;
+			r.position.y += t.lies.mid;
+		}
 		r.scale.setScalar(t.show);
 		if (own) {
 			r.scale.setScalar(t.far ? 0.8 : t.show);
@@ -6631,8 +6983,42 @@ export class Stage {
 				t.busy = c + 0.75;
 			}
 		}
+		{
+			/*
+			 * he may be sent somewhere else at any moment. He goes there, and is not
+			 * found there
+			 */
+			const p = r.position;
+			if (
+				isEditor(t.body) &&
+				t.wasAt &&
+				t.awake &&
+				!t.gone &&
+				(t.body.going || p.distanceTo(t.wasAt) > 2.5)
+			) {
+				/*
+				 * nobody who kneels can hurry: he goes down into his paper, and it lies
+				 * before him again further on
+				 */
+				if (t.body.goes()) {
+					t.awake = false;
+					t.wasAt.copy(p);
+				} else {
+					p.copy(t.wasAt);
+				}
+			}
+			if (t.wasAt && this.live && !t.from && !t.gone) {
+				V1.copy(p).sub(t.wasAt);
+				const d = V1.length();
+				const most = (t.rides === 2 ? 28.5 : 26) * dt;
+				if (d > most && d < 95) {
+					p.copy(t.wasAt).addScaledVector(V1, most / d);
+				}
+			}
+			(t.wasAt ??= new THREE.Vector3()).copy(p);
+		}
 		if (t.from) {
-			const q = clamp((c - t.leapt) / 0.95, 0, 1);
+			const q = clamp((c - t.leapt) / (t.leaps ?? 0.95), 0, 1);
 			if (q < 1) {
 				r.position.lerpVectors(t.from, r.position, q);
 				r.position.y += Math.sin(Math.PI * q) * 9;
@@ -6666,11 +7052,19 @@ export class Stage {
 				t.x,
 				t.y - 0.02,
 				t.z,
-				t.gone || t.rides === 2 || t.way?.how === "through" ? 0 : t.hw * 1.05,
+				t.gone ||
+					t.rides === 2 ||
+					!this.framing.here(t) ||
+					t.way?.how === "through"
+					? 0
+					: t.hw * 1.05,
 				t.gone ? 0 : Math.max(0.4, (f.z1 - f.z0) * t.k * 0.55),
 			);
 		}
-		if ((t.gone && c - t.goneAt > 1.9) || u - t.u > 48 + t.hw) {
+		if (
+			(t.gone && c - t.goneAt > 1.9) ||
+			(u - t.u > 48 + t.hw && !this.framing.has(t))
+		) {
 			this.forget(t);
 		}
 	}
@@ -6809,8 +7203,18 @@ export class Stage {
 		const f = this.eatenEnd;
 		const r = this.end.root;
 		if (f) {
-			const q = clamp((this.clock - f.at - 0.3) / 0.35, 0, 1);
-			r.position.lerp(V1.set(f.t.x, f.t.y + f.t.h * 0.5, f.t.z), q * q);
+			V1.set(f.t.x, f.t.y + f.t.h * 0.5, f.t.z);
+			/*
+			 * it is dragged in, and something that size takes the longer the further
+			 * it is
+			 */
+			const q = clamp(
+				(this.clock - f.at - 0.3) /
+					clamp(r.position.distanceTo(V1) / 15, 0.35, 1.2),
+				0,
+				1,
+			);
+			r.position.lerp(V1, q ** 1.3);
 			r.scale.setScalar(Math.max(0.01, 1 - q));
 			r.visible = q < 1;
 			f.t.body.root.scale.setScalar(
@@ -6839,11 +7243,23 @@ export class Stage {
 				continue;
 			}
 			this.where(l, at);
-			const d = Math.hypot(at.x - x, at.z - z);
-			if (d < best) {
-				best = d;
-				y = at.y + l.plank.y;
+			const dx = x - at.x;
+			const dz = z - at.z;
+			const d = Math.hypot(dx, dz);
+			if (d >= best) {
+				continue;
 			}
+			/*
+			 * a slab is as long as its letter is wide: what lies a step further on is
+			 * not under him yet
+			 */
+			const c = Math.cos(S1.heading);
+			const n = Math.sin(S1.heading);
+			if (Math.abs(dx * c - dz * n) > l.w * 0.5 + 0.12) {
+				continue;
+			}
+			best = d;
+			y = at.y + l.plank.y;
 		}
 		return y;
 	}

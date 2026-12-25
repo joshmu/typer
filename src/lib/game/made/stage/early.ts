@@ -20,7 +20,8 @@ import { Sheets } from "../road/light";
 import { Bits } from "./bits";
 import { BlockRoad } from "./blocks";
 import { Country } from "./country";
-import { dot, drawn, finish, link } from "./send";
+import { shadow as thrown } from "./frame";
+import { dot, drawn, drawnYet, finish, link, programOf } from "./send";
 import { Trail } from "./trail";
 
 /** How far every letter leans to the reader. */
@@ -65,7 +66,7 @@ export class Early {
 			 * shadow's shader, drawn into the picture: another one for the card. And
 			 * the stroke behind the rider
 			 */
-			const m = shadowOf(newSkin());
+			const m = shadowOf(newSkin(), true);
 			m.colorWrite = false;
 			m.polygonOffset = true;
 			const o = new THREE.SkinnedMesh(short.geometry, m);
@@ -73,6 +74,13 @@ export class Early {
 			o.frustumCulled = false;
 			short.add(o);
 			this.stand.add(new Trail().mesh);
+			/*
+			 * and what whoever is far away throws: made when it was first wanted, it
+			 * held the first picture up by more than a second
+			 */
+			const t = thrown().mesh;
+			t.visible = true;
+			this.stand.add(t);
 		}
 		this.stand.add(short, this.long, prop);
 		this.stand.position.y = -400;
@@ -96,7 +104,7 @@ export class Early {
 			this.later.push([o, o.parent as THREE.Object3D]);
 			o.removeFromParent();
 		}
-		await link(r, scene, camera);
+		await this.asLinked(r, link(r, scene, camera));
 		const show = [
 			this.country.contacts.mesh,
 			this.country.halos.mesh,
@@ -114,13 +122,55 @@ export class Early {
 				g.instanceCount = 1;
 			}
 		});
+		const props: [THREE.Object3D, boolean][] = [];
+		scene.traverse((o) => {
+			if (isProp(o)) {
+				props.push([o, o.visible]);
+				o.visible = false;
+			}
+		});
 		dot(r, () => r.render(scene, camera));
 		for (const [g, n] of road) {
 			g.instanceCount = n;
 		}
 		drawn(r, scene);
+		for (const [o, v] of props) {
+			o.visible = v;
+		}
 		for (const [m, v] of show) {
 			m.visible = v;
+		}
+	}
+	/**
+	 * The card finishes a shader only when it is first drawn, a quarter of a
+	 * second each, one behind the other. So each is drawn as soon as it is
+	 * linked, while the others still are.
+	 */
+	private async asLinked(r: THREE.WebGLRenderer, all: Promise<void>) {
+		if (!r.extensions.has("KHR_parallel_shader_compile")) {
+			return all;
+		}
+		let done = false;
+		void all.then(() => {
+			done = true;
+		});
+		const ms: THREE.Mesh[] = [];
+		this.scene.traverseVisible((o) => {
+			if ((o as THREE.Mesh).isMesh && !isProp(o)) {
+				ms.push(o as THREE.Mesh);
+			}
+		});
+		while (!done) {
+			const now = ms.find((m) => {
+				const p = programOf(r, m.material as THREE.Material) as
+					| { isReady?(): boolean }
+					| undefined;
+				return p && !drawnYet(p) && p.isReady?.();
+			});
+			if (now) {
+				await finish(r, this.scene, [now], true);
+			}
+			await new Promise((f) => setTimeout(f, now ? 0 : 8));
 		}
 	}
 	/**
@@ -142,6 +192,37 @@ export class Early {
 	leave() {
 		this.stand.visible = false;
 	}
+}
+/**
+ * What stands about: trees, masts, houses. The first picture comes without
+ * them, a third of a second sooner; they are there before the page that asks
+ * who has faded.
+ */
+const isProp = (o: THREE.Object3D) => {
+	const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+	return (
+		!!m &&
+		!Array.isArray(m) &&
+		m.customProgramCacheKey().startsWith("story-prop")
+	);
+};
+export function withoutProps(scene: THREE.Scene, r: THREE.WebGLRenderer) {
+	const held: THREE.Object3D[] = [];
+	scene.traverse((o) => {
+		if (isProp(o) && o.layers.isEnabled(0)) {
+			o.layers.disable(0);
+			held.push(o);
+		}
+	});
+	return async () => {
+		const one = held.find((o) => (o as THREE.Mesh).isMesh);
+		if (one) {
+			await finish(r, scene, [one], true);
+		}
+		for (const o of held) {
+			o.layers.enable(0);
+		}
+	};
 }
 /**
  * A body of one triangle, laid out as `Sculpt.build` lays out all of them: the

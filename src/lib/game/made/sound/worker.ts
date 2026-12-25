@@ -6,10 +6,15 @@ const me = self as unknown as {
 	onmessage: ((e: MessageEvent<string>) => void) | null;
 	postMessage(m: unknown, move: Transferable[]): void;
 };
+/* a name nobody can draw is said to be so, and the next one is drawn */
 me.onmessage = (e) => {
-	const s = make(e.data);
-	me.postMessage(
-		{ name: e.data, s },
-		s.ch.map((c) => c.buffer),
-	);
+	try {
+		const s = make(e.data);
+		me.postMessage(
+			{ name: e.data, s },
+			s.ch.map((c) => c.buffer),
+		);
+	} catch {
+		me.postMessage({ name: e.data, s: null }, []);
+	}
 };

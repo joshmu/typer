@@ -13,6 +13,8 @@ export type Buf = Float32Array<ArrayBuffer>;
 export interface Sound {
 	ch: Buf[];
 	rate: number;
+	/** How strong it is to the ear, over its strongest tenth of a second. */
+	lv?: number;
 }
 /** What a drawing function gets: the rate to draw at, and dice of its own. */
 export type Draw = (sr: number, rng: Rng) => Buf | [Buf, Buf];

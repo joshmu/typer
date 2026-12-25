@@ -1344,6 +1344,7 @@ interface Blade {
 	load: number;
 }
 class Toll extends PulledHero {
+	protected ahead = 1.65;
 	private ph = 0;
 	private swing = { x: 0, vx: 0, z: 0, vz: 0, c: 0, cv: 0 };
 	private sit = 0;
@@ -1433,7 +1434,7 @@ class Toll extends PulledHero {
 				h;
 		B.vy = B.vz = 0;
 		B.bend = -this.turn / Math.max(1, this.u);
-		B.follow(this.tx + this.g, 0, 0, 1, 0, this.gv);
+		B.follow(this.tx + this.g + this.fore, 0, 0, 1, 0, this.gv);
 		B.step(h);
 		this.u = B.vx;
 		if (!going) {

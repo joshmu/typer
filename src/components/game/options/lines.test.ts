@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createScore } from "@/lib/game/made/sound/score";
 import { CHOICES, DEFAULT_OPTIONS } from "@/lib/game-options";
-import { ALOUD, PAGES, RESET, WAITING } from "./lines";
+import { ALOUD, PAGES, RESET } from "./lines";
 import { NOTHING, typeName } from "./typed-name";
 
 /** What the page does by itself. */
@@ -47,7 +47,7 @@ describe("the lines of the menu", () => {
 		}
 	});
 
-	it("wait only for what the draft doesn't know yet", () => {
+	it("are all for something that the game knows", () => {
 		const read = (file: string) =>
 			readFileSync(`src/lib/game/made/${file}`, "utf8");
 		const scene = read("stage/options.ts").split("export function read")[1];
@@ -57,10 +57,10 @@ describe("the lines of the menu", () => {
 				: key === "pressure"
 					? /\bpressure\?/.test(read("rules/ride.ts"))
 					: scene.includes(`.${key}`);
-		const waiting = PAGES.flatMap(({ id, lines }) =>
+		const unknown = PAGES.flatMap(({ id, lines }) =>
 			lines.filter(({ key }) => !OWN.has(key) && !isKnown(id, key)),
 		);
-		expect(waiting.map(({ key }) => key)).toEqual([...WAITING]);
+		expect(unknown).toEqual([]);
 	});
 });
 

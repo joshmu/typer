@@ -1069,64 +1069,66 @@ export function ironKit(src: Posed): Kit {
 		});
 	}
 	// the ground has gone from under it in slabs
-	for (const o of nature.soles) {
-		const b = src.bone(o.bone);
-		const f = V(...o.at).applyMatrix4(src.back([[b, 1]]).invert());
-		const R = Math.max(o.half[0], o.half[1]) + H * 0.045;
-		const n = 6;
-		for (let k = 0; k < n; k++) {
-			const a = (k / n) * Math.PI * 2 + rnd() * 0.25;
-			const c = Math.cos(a);
-			const z = Math.sin(a);
-			const long = H * (0.15 + rnd() * 0.12);
-			const wide = ((Math.PI * 2 * R) / n) * (1.05 + rnd() * 0.3);
-			const up = 0.42 + rnd() * 0.38;
-			const out = V(c * Math.cos(up), Math.sin(up), z * Math.cos(up));
-			const across = V(-z, 0, c);
-			const face = V().crossVectors(across, out).normalize();
-			if (face.y < 0) {
-				face.negate();
-			}
-			const e0 = V(f.x + c * R * 0.85, -H * 0.02, f.z + z * R * 0.85);
-			s.as(K.slab, 0.15 + rnd() * 0.6);
-			s.part("ground slab", "root", 1500, () => {
-				const pen = src.pen(s, [[0, 1]], M.earth, col(0xffffff));
-				pen.flow = V(0, -1, 0);
-				pen.long = H * 0.22;
-				const tk = H * 0.045;
-				const P = (l: number, x: number, h: number) =>
-					e0
-						.clone()
-						.addScaledVector(out, l * long)
-						.addScaledVector(across, x * wide * 0.5)
-						.addScaledVector(face, h * tk);
-				const j = rnd() * 0.3;
-				const t = [
-					P(0, -1, 0),
-					P(0, 1, 0),
-					P(1 - j, 0.8, 0),
-					P(1, -0.1, 0),
-					P(0.8, -0.9, 0),
-				];
-				const d = [
-					P(0, -1, -1),
-					P(0, 1, -1),
-					P(0.96 - j, 0.74, -1),
-					P(0.95, -0.12, -1),
-					P(0.76, -0.82, -1),
-				];
-				pen.face(t, face, { open: 1 });
-				pen.face(d, face.clone().negate(), { open: 0 });
-				const m = P(0.5, 0, -0.5);
-				for (let i = 0; i < 5; i++) {
-					const q = (i + 1) % 5;
-					pen.face(
-						[t[i], t[q], d[q], d[i]],
-						V().addVectors(t[i], d[q]).multiplyScalar(0.5).sub(m),
-						{ open: 0 },
-					);
+	if (!nature.deep) {
+		for (const o of nature.soles) {
+			const b = src.bone(o.bone);
+			const f = V(...o.at).applyMatrix4(src.back([[b, 1]]).invert());
+			const R = Math.max(o.half[0], o.half[1]) + H * 0.045;
+			const n = 6;
+			for (let k = 0; k < n; k++) {
+				const a = (k / n) * Math.PI * 2 + rnd() * 0.25;
+				const c = Math.cos(a);
+				const z = Math.sin(a);
+				const long = H * (0.15 + rnd() * 0.12);
+				const wide = ((Math.PI * 2 * R) / n) * (1.05 + rnd() * 0.3);
+				const up = 0.42 + rnd() * 0.38;
+				const out = V(c * Math.cos(up), Math.sin(up), z * Math.cos(up));
+				const across = V(-z, 0, c);
+				const face = V().crossVectors(across, out).normalize();
+				if (face.y < 0) {
+					face.negate();
 				}
-			});
+				const e0 = V(f.x + c * R * 0.85, -H * 0.02, f.z + z * R * 0.85);
+				s.as(K.slab, 0.15 + rnd() * 0.6);
+				s.part("ground slab", "root", 1500, () => {
+					const pen = src.pen(s, [[0, 1]], M.earth, col(0xffffff));
+					pen.flow = V(0, -1, 0);
+					pen.long = H * 0.22;
+					const tk = H * 0.045;
+					const P = (l: number, x: number, h: number) =>
+						e0
+							.clone()
+							.addScaledVector(out, l * long)
+							.addScaledVector(across, x * wide * 0.5)
+							.addScaledVector(face, h * tk);
+					const j = rnd() * 0.3;
+					const t = [
+						P(0, -1, 0),
+						P(0, 1, 0),
+						P(1 - j, 0.8, 0),
+						P(1, -0.1, 0),
+						P(0.8, -0.9, 0),
+					];
+					const d = [
+						P(0, -1, -1),
+						P(0, 1, -1),
+						P(0.96 - j, 0.74, -1),
+						P(0.95, -0.12, -1),
+						P(0.76, -0.82, -1),
+					];
+					pen.face(t, face, { open: 1 });
+					pen.face(d, face.clone().negate(), { open: 0 });
+					const m = P(0.5, 0, -0.5);
+					for (let i = 0; i < 5; i++) {
+						const q = (i + 1) % 5;
+						pen.face(
+							[t[i], t[q], d[q], d[i]],
+							V().addVectors(t[i], d[q]).multiplyScalar(0.5).sub(m),
+							{ open: 0 },
+						);
+					}
+				});
+			}
 		}
 	}
 	return done(s);
@@ -1145,7 +1147,7 @@ export function paperKit(src: Posed): Kit {
 	const m = fewer(skinOf(src, H * 0.07), nature0(src).folds ?? 330);
 	const mid = (src.box.min.z + src.box.max.z) / 2;
 	for (const p of m.p) {
-		p.y = Math.max(0, p.y);
+		p.y = Math.max(-(src.nature.deep ?? 0), p.y);
 		p.z = mid + (p.z - mid) * 0.86;
 	}
 	const held = m.p.map((p) => src.weights(src.nearest(p)));
@@ -1254,6 +1256,7 @@ export function paperKit(src: Posed): Kit {
 			put(p, [held[e.a], held[e.b], held[e.b], held[e.a]], n, 0.97, 0.1),
 		);
 	}
+	src.nature.laid?.(s);
 	return done(s);
 }
 const nature0 = (src: Posed) => src.nature;
@@ -1267,7 +1270,8 @@ const nature0 = (src: Posed) => src.nature;
 export function fireKit(src: Posed): Kit {
 	const { H, rnd } = src;
 	const s = src.sculpt();
-	const S = Math.min(H, 0.55 * H + 0.28 * src.L);
+	const own = src.nature.fire;
+	const S = Math.min(H, 0.55 * H + 0.28 * src.L) * (own?.scale ?? 1);
 	/*
 	 * it stands behind what is burning, so that what is burning is a black shape
 	 * in front of it
@@ -1318,9 +1322,10 @@ export function fireKit(src: Posed): Kit {
 		}
 	};
 	const back = (p: THREE.Vector3, n: THREE.Vector3) =>
-		(n.y > 0.45 && n.z < 0.45) ||
-		(n.x > 0.6 && n.y > 0) ||
-		(n.z < -0.25 && n.y > 0.1);
+		(!own?.from || own.from(p.x, p.y, p.z)) &&
+		((n.y > 0.45 && n.z < 0.45) ||
+			(n.x > 0.6 && n.y > 0) ||
+			(n.z < -0.25 && n.y > 0.1));
 	/*
 	 * as many as there is room for: a boiler has more tops than a wolf, and is
 	 * not more on fire
@@ -1337,7 +1342,7 @@ export function fireKit(src: Posed): Kit {
 		}
 		return l;
 	};
-	const k = src.small ? 0.42 : 1;
+	const k = (src.small ? 0.42 : 1) * (own?.many ?? 1);
 	const big = some(
 		S * 0.175,
 		26 * k,
@@ -1417,8 +1422,17 @@ export function dripKit(src: Posed): Kit {
 		}
 	}
 	// the pool: thick at its edge, and not round
+	if (src.nature.deep) {
+		return done(s);
+	}
 	s.as(9 as never, 0);
-	const c = V((box.min.x + box.max.x) / 2, 0, 0);
+	/*
+	 * the road comes down off the hill where its tail begins: no water there, or
+	 * the words are under it
+	 */
+	const land = src.nature.noun === "hill";
+	const c = V(land ? 0.6 : (box.min.x + box.max.x) / 2, 0, 0);
+	const half = land ? 10.6 : L * 0.6;
 	const N = 64;
 	const R = (a: number) =>
 		1 +
@@ -1432,7 +1446,7 @@ export function dripKit(src: Posed): Kit {
 		Array.from({ length: N }, (_, i) => {
 			const a = (i / N) * Math.PI * 2;
 			return V(
-				c.x + Math.cos(a) * L * 0.6 * R(a) * k,
+				c.x + Math.cos(a) * half * R(a) * k,
 				y,
 				Math.sin(a) * (D * 0.55 + H * 0.22) * R(a) * k,
 			);
@@ -1493,7 +1507,9 @@ export function puffKit(src: Posed, from: "top" | "mouth"): Kit {
 		const w: W = from === "top" ? src.weights(tops[i]) : [[mb, 1]];
 		s.as(K.plume, (i * 0.37 + 0.2 * rnd()) % 1);
 		const pen = src.pen(s, w, M.smoke, new THREE.Color(1, 1, 1));
-		const size = H * (from === "top" ? (i ? 0.052 : 0.08) : 0.05);
+		const size =
+			H *
+			(from === "top" ? (i ? 0.052 : 0.08) * (nature.fire?.scale ?? 1) : 0.05);
 		const N = 26;
 		const R = 14;
 		const ids: number[][] = [];

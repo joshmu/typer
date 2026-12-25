@@ -13,6 +13,10 @@ export const CREATURES: Record<string, () => Promise<Make>> = {
 		const { Boar } = await import("../made/bodies/boar");
 		return () => new Boar();
 	},
+	bridge: async () => {
+		const { Bridge } = await import("../made/bodies/bridge");
+		return () => new Bridge();
+	},
 	demon: async () => {
 		const { Demon } = await import("../made/bodies/demon");
 		return () => new Demon();
@@ -20,6 +24,10 @@ export const CREATURES: Record<string, () => Promise<Make>> = {
 	dragon: async () => {
 		const { Dragon } = await import("../made/bodies/dragon");
 		return () => new Dragon();
+	},
+	editor: async () => {
+		const { Editor } = await import("../made/bodies/editor");
+		return () => new Editor();
 	},
 	firefly: async () => {
 		const { Firefly } = await import("../made/bodies/firefly");
@@ -32,6 +40,10 @@ export const CREATURES: Record<string, () => Promise<Make>> = {
 	harpy: async () => {
 		const { Harpy } = await import("../made/bodies/harpy");
 		return () => new Harpy();
+	},
+	hill: async () => {
+		const { Hill } = await import("../made/bodies/hill");
+		return () => new Hill();
 	},
 	hornet: async () => {
 		const { Hornet } = await import("../made/bodies/hornet");
@@ -52,6 +64,10 @@ export const CREATURES: Record<string, () => Promise<Make>> = {
 	moon: async () => {
 		const { Moon } = await import("../made/bodies/moon");
 		return () => new Moon();
+	},
+	river: async () => {
+		const { River } = await import("../made/bodies/river");
+		return () => new River();
 	},
 	samurai: async () => {
 		const { Samurai } = await import("../made/bodies/samurai");
@@ -102,14 +118,3 @@ export const CREATURES: Record<string, () => Promise<Make>> = {
 		return () => new Yeti();
 	},
 };
-
-/**
- * Those the story speaks of and nobody has drawn yet. Nobody plays them: the
- * road is laid round the room they will need, and there is nothing in it.
- */
-export const NOT_DRAWN: readonly string[] = [
-	"river",
-	"bridge",
-	"hill",
-	"editor",
-];

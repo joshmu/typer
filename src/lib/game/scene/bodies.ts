@@ -113,6 +113,9 @@ export interface Chaser {
 	/** Asked where the middle of the nearest letter is, so that hands land on
 	 * letters. */
 	letterAt: (s: number) => number;
+	/** And asked how high the road lies there, or null where there is none: no
+	 * hand comes down below it. */
+	lid: (x: number, z: number) => number | null;
 	/** Takes a letter off the road and eats it: `take` on every frame with where
 	 * the hand is, `gone` when it is swallowed. False if its hands are full. */
 	grab(

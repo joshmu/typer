@@ -564,12 +564,17 @@ export class BlockRoad implements Road {
 						vec3 ax = vec3( cp * cy, sp, -cp * sy );
 						vec3 up = vec3( 0.0, sin( iPose.x ), - cos( iPose.x ) );
 						up = vec3( up.z * sy - sp * up.y * cy, up.y * cp, up.z * cy + sp * up.y * sy );
+						float nextTo = distance( iPlace.xyz, uNext.xyz );
 						if ( prof.w > 0.5 && st < 1.5 && iPose.w == 0.0 ) {
-							vec4 near = projectionMatrix * vec4( mvPosition.xyz * ( 1.0 - min( 0.4, ( 1.1 + 5.0 * smoothstep( 0.6, 0.0, uTime - iWhen.x ) ) / max( length( mvPosition.xyz ), 1.0 ) ) ), 1.0 );
+							vec4 near = projectionMatrix * vec4( mvPosition.xyz * ( 1.0 - min( 0.4, ( 1.1 + 5.0 * smoothstep( 0.6, 0.0, uTime - iWhen.x ) + /* the seven to come count as near as the next one, so nothing on the way to them gets in front; never nearer than that, or they would cross him who rides */ clamp( nextTo - 1.0, 0.0, 4.0 ) * smoothstep( 15.0, 9.0, nextTo ) ) / max( length( mvPosition.xyz ), 1.0 ) ) ), 1.0 );
 							gl_Position.z = near.z / near.w * gl_Position.w;
 						}
+						if ( iPose.w > 0.0 && tone > 4 ) {
+							/* another lane goes behind his own words */ vec4 far = projectionMatrix * vec4( mvPosition.xyz + normalize( mvPosition.xyz ) * 5.0, 1.0 );
+							gl_Position.z = far.z / far.w * gl_Position.w;
+						}
 						/* what has come loose never tumbles in front of what is still to be read */ if ( dot( iSpin, iSpin ) > 0.5 ) {
-							vec4 far = projectionMatrix * vec4( mvPosition.xyz * ( 1.0 + 5.0 / max( length( mvPosition.xyz ), 1.0 ) ), 1.0 );
+							vec4 far = projectionMatrix * vec4( mvPosition.xyz * ( 1.0 + 14.0 / max( length( mvPosition.xyz ), 1.0 ) ), 1.0 );
 							gl_Position.z = far.z / far.w * gl_Position.w;
 						}
 						vAcross = normalMatrix * ax;

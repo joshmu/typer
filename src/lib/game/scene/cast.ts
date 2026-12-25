@@ -8,14 +8,18 @@
  */
 import * as THREE from "three";
 import type { Act, Body, State } from "../contract";
+import type { Bridge } from "../made/bodies/bridge";
+import type { Editor } from "../made/bodies/editor";
 import { End } from "../made/bodies/end";
 import type { Heavy } from "../made/bodies/giant";
+import type { Hill } from "../made/bodies/hill";
+import type { Wolf } from "../made/bodies/wolf";
 import { NOUNS } from "../made/rules/content";
 import { FEET, type Foot } from "../made/stage/feet";
 import { dressed } from "../made/stage/look";
 import { send } from "../made/stage/send";
 import type { Chaser, Rider, Told } from "./bodies";
-import { CREATURES, NOT_DRAWN } from "./creatures";
+import { CREATURES } from "./creatures";
 import { type RiderKind, riderBy } from "./riders";
 import { want } from "./shapes/workshop";
 
@@ -53,10 +57,23 @@ export const heavy = (body: Body): Heavy | null =>
  * being met, or it splits him in two. None of these bodies has a door. */
 export const opens = (_noun: string): "door" | "splits" => "splits";
 
-/** A thing the road lies in, and not a body beside it. The river is only the
- * country's own water for as long as nobody has drawn another. */
-export const flat = (noun: string) =>
-	noun === "river" && NOT_DRAWN.includes(noun);
+/** Who a body is. The stage has to know some of them, and would have to have
+ * their code at once to ask for their class. */
+const nouns = new WeakMap<object, string>();
+
+const isA =
+	<T extends Told>(noun: string) =>
+	(body: object | undefined): body is T =>
+		!!body && nouns.get(body) === noun;
+
+export const isBridge = isA<Bridge>("bridge");
+export const isEditor = isA<Editor>("editor");
+export const isHill = isA<Hill>("hill");
+export const isWolf = isA<Wolf>("wolf");
+
+/** A thing the road lies in, and not a body beside it. None of these is: the
+ * river stands up too. */
+export const flat = (_noun: string) => false;
 
 // ---- room
 
@@ -147,10 +164,12 @@ export function holdBack(until: Promise<unknown>) {
 	});
 }
 
+/** Whether somebody can stand here at once. */
+export const loaded = (noun: string) => isOpen && ready.has(noun);
+
 const ASKED_AGAIN_MS = 3000;
 
-/** Holds a place in the road for somebody who has not come yet, or who is not
- * drawn yet and never comes. */
+/** Holds a place in the road for somebody who has not come yet. */
 class Late implements Told {
 	readonly root = new THREE.Group();
 	private real: Told | null = null;
@@ -159,7 +178,6 @@ class Late implements Told {
 
 	constructor(private readonly noun: string) {
 		this.state = natural(noun);
-		if (NOT_DRAWN.includes(noun)) return;
 		void this.come();
 	}
 
@@ -251,10 +269,31 @@ class Front implements Told {
 	}
 }
 
+/** One of each, made while nothing happens. Made in the frame in which he
+ * arrives, he would hold it up. */
+const spare = new Map<string, Told>();
+const RESTOCKED_MS = 2600;
+
+function make(noun: string, create: () => Told): Told {
+	const body = dress(create());
+	nouns.set(body, noun);
+	return body;
+}
+
+function stock(noun: string) {
+	const create = ready.get(noun);
+	if (create && !spare.has(noun)) spare.set(noun, make(noun, create));
+}
+
 export function borrow(noun: string): Told {
 	if (noun === "end") return new Front();
 	const create = ready.get(noun);
-	return create && isOpen ? dress(create()) : new Late(noun);
+	if (!create || !isOpen) return new Late(noun);
+	const body = spare.get(noun);
+	if (!body) return make(noun, create);
+	spare.delete(noun);
+	setTimeout(() => stock(noun), RESTOCKED_MS);
+	return body;
 }
 
 /** Nothing is kept for the next one: these carry what was done to them. */
@@ -279,4 +318,8 @@ export async function warm(
 	for (const [name, create] of fresh) kept.set(name, dress(create()));
 	const roots = fresh.map(([name]) => (kept.get(name) as Told).root);
 	await send(renderer, scene, camera, roots, atOnce);
+	for (const [name] of fresh) {
+		if (!atOnce) await new Promise((next) => setTimeout(next));
+		stock(name);
+	}
 }

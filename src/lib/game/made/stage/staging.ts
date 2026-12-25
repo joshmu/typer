@@ -41,7 +41,7 @@ const SHAPES: Record<string, readonly [shape: number, big: number]> = {
 const KEEP: Record<string, Partial<Mood>> = {
 	winter: { sky: 0.48, mist: 0.52, fill: 0.6, sun: 0.8 },
 	library: { sky: 0.7, mist: 0.62, fill: 0.7 },
-	valley: { sky: 0.7, mist: 0.75, near: 0.6, far: 0.6 },
+	valley: { sky: 0.46, mist: 0.5, near: 0.6, far: 0.6 },
 	harbour: { sky: 0.62, mist: 0.6, near: 0.35, far: 0.42, fill: 0.7 },
 	mirror: {
 		sky: 0.5,
@@ -84,6 +84,7 @@ const BENDS: Record<string, readonly [number, number, number]> = {
 	circus: [0, 0, 1],
 };
 const V = new THREE.Vector3();
+const BOX = new THREE.Vector3();
 export class Staging {
 	k = 0;
 	/** Whose picture it is. */
@@ -176,8 +177,18 @@ export class Staging {
 		cross: State | null = null,
 	) {
 		const s = this.s;
+		const f = s.framing;
 		let who: Thing | null = null;
-		if (across) {
+		if (f.box && !s.over) {
+			who = f.star?.thing ?? null;
+			if (who) {
+				across = null;
+			} else {
+				this.at = BOX.set(f.box.x, f.box.y, f.box.z);
+				this.who = null;
+				across = this.at as THREE.Vector3;
+			}
+		} else if (across) {
 			this.at = across;
 			this.who = null;
 		} else if (!s.over && !s.elsewhere && !/break/.test(s.now?.move ?? "")) {
@@ -201,24 +212,23 @@ export class Staging {
 				who = was ?? this.big();
 			}
 		}
+		void cross;
 		this.sinceN += dt;
 		{
 			/* ice, paper and fire are light themselves */
 			const w = who as Thing | null;
 			const st = w?.state ?? cross;
-			const to =
-				st &&
-				(st.heat <= -1 ||
-					st.heat >= 1 ||
-					st.body < 0 ||
-					(w?.noun === "moon" && st.body < 1))
-					? 1
-					: 0;
+			void st;
+			const to = 0;
+			/*
+			 * whatever has been said of him he is dark, and what he burns with is
+			 * behind him (`bodies/heavy.ts`)
+			 */
 			this.pale += (to - this.pale) * Math.min(1, dt * 5);
 		}
-		if (who) {
+		if (who && f.box) {
 			this.who = who;
-			this.at = who;
+			this.at = f.box;
 		}
 		const to = who || across ? 1 : 0;
 		this.k += (to - this.k) * (1 - Math.exp(-dt * (to ? (calm ? 2 : 6) : 1.4)));
@@ -297,10 +307,10 @@ export class Staging {
 			const c = [low.r, low.g, low.b];
 			const top = Math.max(...c, 0.01);
 			for (let i = 0; i < 3; i++) {
-				D[24 + i] += (Math.min(1, (c[i] / top) * 0.78) - D[24 + i]) * k;
-				D[36 + i] += (Math.min(1, (c[i] / top) * 0.92) - D[36 + i]) * k;
+				D[24 + i] += (Math.min(1, (c[i] / top) * 0.96) - D[24 + i]) * k;
+				D[36 + i] += (Math.min(1, 0.35 + (c[i] / top) * 0.75) - D[36 + i]) * k;
 			}
-			D[27] += (0.92 - D[27]) * k;
+			D[27] += (1.0 - D[27]) * k;
 			D[40] += (1.05 - D[40]) * k;
 			D[61] = Math.max(D[61], k);
 		}
@@ -312,24 +322,42 @@ export class Staging {
 	 * light, unless it is behind the reader.
 	 */
 	inTheWay(eye: THREE.Vector3, nx: number, nz: number, behind: number) {
-		const w = this.at;
-		if (!w || this.k < 0.35) {
+		const { boss } = this.s.framing;
+		const w = boss ? boss.body.root.position : this.at;
+		if (!w || (!boss && this.k < 0.35)) {
 			return null;
 		}
 		const deep =
+			(boss ? 60 : 0) +
 			(w.x - eye.x) * nx +
 			(w.z - eye.z) * nz +
 			behind +
 			1.5 +
 			(/winter/.test(this.s.country.lit)
 				? 110
-				: /mirror|circus|library/.test(this.s.country.lit)
-					? 40
-					: 0);
+				: /nursery/.test(this.s.country.lit)
+					? 70
+					: /mirror|circus|library/.test(this.s.country.lit)
+						? 40
+						: 0);
+		/*
+		 * and no arch stands across the light, and no tooth hangs in it: beside it
+		 * they may
+		 */
+		const wx = (w.x - eye.x) * nz - (w.z - eye.z) * nx;
+		const wd = Math.max(1, (w.x - eye.x) * nx + (w.z - eye.z) * nz);
+		const open = /valley|circus|nursery|harbour/.test(this.s.country.lit);
+		const wide = /harbour/.test(this.s.country.lit) ? 0.8 : 0.42;
 		return (p: THREE.Vector3) => {
 			V.subVectors(p, eye);
 			const d = V.x * nx + V.z * nz;
-			return d > -2 && d < deep;
+			if (d <= -2) {
+				return false;
+			}
+			if (d < deep) {
+				return true;
+			}
+			return open && Math.abs((V.x * nz - V.z * nx) / d - wx / wd) < wide;
 		};
 	}
 }

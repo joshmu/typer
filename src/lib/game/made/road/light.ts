@@ -322,7 +322,7 @@ export function installLight(plain = false) {
 			float y = cameraPosition.y + vFogRay.y;
 			float low = exp( -max( 0.0, y + 6.0 ) * 0.16 ) * smoothstep( fogNear, fogNear * 2.4, d ) * 0.5 * uAir[ 21 ].w;
 			f = 1.0 - ( 1.0 - f ) * ( 1.0 - low );
-			gl_FragColor.rgb = airOver( mix( gl_FragColor.rgb, mistColour( ray, fogColor, 0.0 ), clamp( f, 0.0, 1.0 ) * CLEAR * gAir * ( 1.0 - gClear ) ) + litAir( ray, d, fogNear ) * CLEAR * gAir, ray, d, gAir );
+			gl_FragColor.rgb = airOver( mix( gl_FragColor.rgb, mistColour( ray, fogColor, 0.0 ), clamp( f, 0.0, 1.0 ) * CLEAR * gAir * ( 1.0 - gClear ) ) + litAir( ray, d, fogNear ) * CLEAR * gAir * ( 1.0 - gClear ), ray, d, gAir );
 			${BLEED}
 		}
 #endif`;
@@ -999,6 +999,8 @@ export class Halos {
 					p.xyz *= 1.0 - 0.6 * spot.w / max( length( p.xyz ), 1.0 );
 					p.xy += position.xy * spot.w * step( 0.001, dot( light.rgb, vec3( 1.0 ) ) );
 					gl_Position = projectionMatrix * p;
+					vec4 far = projectionMatrix * vec4( p.xyz * ( 1.0 + ( 1.0 + 0.6 * spot.w ) / max( length( p.xyz ), 1.0 ) ), 1.0 );
+					/* a glow lies behind the letters it stands beside */ gl_Position.z = far.z / far.w * gl_Position.w;
 				}
 			`,
 			fragmentShader: `

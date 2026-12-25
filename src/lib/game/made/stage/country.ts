@@ -294,7 +294,7 @@ export class Country {
 	private phase = 0;
 	private swung = 0;
 	private rows: Row[] = [];
-	private giants: Giant[] = [];
+	giants: Giant[] = [];
 	private stood = 0;
 	private standing = "";
 	private rises: Record<string, number> = {};
@@ -504,9 +504,10 @@ export class Country {
 			mesh.scale.setScalar(far.size ?? 1);
 			if (far.name === "the ring") {
 				const h = this.haul;
-				mesh.position.y -= 62 * h.down * h.down;
-				mesh.scale.multiplyScalar(1 - 0.46 * h.close);
-				mesh.position.y += -9 * h.close;
+				mesh.position.y -=
+					62 *
+					h.down *
+					h.down; /* it does not come closer: he stands before it, and his light is not behind a wall */
 			}
 			if (far.name === "the sea, standing") {
 				mesh.scale.y *= this.stretch;
@@ -532,13 +533,17 @@ export class Country {
 				}
 			}
 			mesh.updateMatrixWorld();
+			if (far.name === "somebody") {
+				mesh.visible = false;
+			}
+			/* whoever has the picture has it to himself */
 			if (far.name === "the full stop") {
 				if (this.stopGone) {
 					mesh.visible = false;
 				} else {
 					const v = mesh.position;
 					this.stopAt.copy(v);
-					this.stopR = 40;
+					this.stopR = 40 * (far.size ?? 1);
 				}
 			}
 		}
@@ -721,6 +726,9 @@ export class Country {
 			};
 		}
 		if (hall) {
+			if (away < 0) {
+				out.y = Math.min(out.y, base - 2.4);
+			}
 			/*
 			 * there is no ground: there is the road's own deck, a drum of books under
 			 * whoever is waiting, and the floor a long way down
@@ -800,9 +808,32 @@ export class Country {
 		}
 		// the road keeps its own cutting: whatever rises beside it, the words are
 		// never buried
-		const lip = away > 0 ? 1 - ss(3.2, 7, m) : 1 - ss(0.75, 1.7, m);
+		const lip =
+			away > 0
+				? 1 -
+					ss(
+						24,
+						36,
+						m,
+					) /* on the reader's side it lies low as far as he stands */
+				: 1 - ss(0.75, 1.7, m);
 		if (lip > 0 && w > 0) {
 			out.y = Math.min(out.y, base - 1.25 + (1 - lip * w) * 3);
+		}
+		/*
+		 * and beyond it nothing stands up before whoever is over the edge of the
+		 * land
+		 */
+		if (away < 0 || m > 36) {
+			out.y = Math.min(out.y, base + 0.6 + m * 0.02);
+			/*
+			 * a plain, out where he stands: level, so that his feet are on it, and
+			 * the edge of it is one line
+			 */
+			const k = ss(34, 60, m);
+			if (k > 0) {
+				out.y = lerp(out.y, base - 2.4, k);
+			}
 		}
 		return out;
 	}
@@ -1117,7 +1148,12 @@ export class Country {
 		if (!g.boundingBox) {
 			g.computeBoundingBox();
 		}
-		return (g.boundingBox as THREE.Box3).max.y > 1.6;
+		return (
+			Math.max(
+				(g.boundingBox as THREE.Box3).max.y,
+				-(g.boundingBox as THREE.Box3).min.y,
+			) > 1.6
+		);
 	}
 	private heavyOf = 0;
 	/**

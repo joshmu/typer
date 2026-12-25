@@ -294,13 +294,40 @@ export abstract class PacedHero extends Hero<Paced> {
 		this.begun = false;
 		this.set_ = false;
 	}
-	/** Height of what it goes over, in the world, in its own metres. */
+	private up = 0;
+	/** One of its own metres, in the world. */
+	private wide = 1;
+	/**
+	 * How high the slabs lie there, in the world's own measure, from whoever
+	 * knows.
+	 */
+	roadAt: ((x: number, z: number) => number | null) | null = null;
+	/**
+	 * Height of what it goes over, in the world, in its own metres: the slab that
+	 * lies there, and where none does, the way the road goes.
+	 */
 	floor(x: number, z: number) {
-		return (
+		const g =
 			this.at3.y +
 			((x - this.at3.x) * this.head2.x + (z - this.at3.z) * this.head2.z) *
-				this.grade
-		);
+				this.grade;
+		const S = this.wide;
+		const y = this.roadAt?.(x * S, z * S);
+		return y === null || y === undefined || Math.abs(y / S - g) > 1.3
+			? g
+			: y / S;
+	}
+	/**
+	 * Whatever is on its way through the air goes over the slab that is there,
+	 * and not through it. A place in the body's space.
+	 */
+	protected clear(at: THREE.Vector3, r = 0.02) {
+		CL.copy(at).applyQuaternion(this.rot).add(this.at3);
+		const up = this.floor(CL.x, CL.z) + r - CL.y;
+		if (up > 0 && up < 1.4) {
+			at.y += up;
+		}
+		return at;
 	}
 	/** The same in the body's space. */
 	under(x: number) {
@@ -363,7 +390,13 @@ export abstract class PacedHero extends Hero<Paced> {
 		p.mesh.updateWorldMatrix(true, false);
 		p.mesh.matrixWorld.decompose(P0, this.rot, S0);
 		this.inv.copy(this.rot).invert();
-		this.at3.copy(P0).multiplyScalar(1 / S);
+		/*
+		 * the scene draws whoever rides a third larger than he measures himself:
+		 * without that here, whatever he holds on to slides back by a third of
+		 * every step
+		 */
+		this.wide = S0.x || S;
+		this.at3.copy(P0).multiplyScalar(1 / this.wide);
 		P1.set(-1, 0, 0).applyQuaternion(this.rot);
 		P2.set(-1, Math.tan(this.slope), 0).applyQuaternion(this.rot);
 		this.head2.set(P1.x, 0, P1.z).normalize();
@@ -433,6 +466,37 @@ export abstract class PacedHero extends Hero<Paced> {
 				b.position.lerpVectors(this.keepP[i], P1.copy(b.position), e);
 				b.scale.lerpVectors(this.keepS[i], P1.copy(b.scale), e);
 			});
+		}
+		{
+			/*
+			 * whatever pose the way asks for, nobody hangs with a foot through the
+			 * slab under it: the whole body goes up, as one that is standing on
+			 * something does
+			 */
+			let up = 0;
+			if (mv > 0.05 && this.move !== "swim" && this.move !== "dive") {
+				for (const { n } of this.standing) {
+					if (n.includes(".")) {
+						continue;
+					}
+					this.place(n, P2);
+					const y = (this.p.at(n) as unknown as THREE.Vector3).y;
+					if (y < 0.35) {
+						P2.y -= y;
+					}
+					CL.copy(P2).applyQuaternion(this.rot).add(this.at3);
+					const d = this.floor(CL.x, CL.z) + 0.02 - CL.y;
+					if (d < 1.3) {
+						up = Math.max(up, d);
+					}
+				}
+			}
+			this.up +=
+				(up * smooth(0.05, 0.5, mv) - this.up) *
+				(1 - Math.exp(-dt * (up > this.up ? 45 : 9)));
+			if (this.up > 0.002) {
+				p.m("root", 0, this.up, 0);
+			}
 		}
 		this.joined();
 		this.soft(dt);
@@ -648,3 +712,4 @@ const E0 = new THREE.Euler();
 const AIM = { x: 0, y: 0, z: 0, v: 0 };
 void Z;
 const TK = V();
+const CL = V();

@@ -17,7 +17,7 @@ import {
 	stuff,
 } from "./heroes/stuff";
 import { M } from "./sculpt";
-import { type StateUniforms, stateUniforms, wearStates } from "./states";
+import { OFF, type StateUniforms, stateUniforms, wearStates } from "./states";
 /** Shared by the land, the props, the shadows on the ground and the bodies. */
 export const weight = {
 	/** Where the ground has gone down: x, z, how wide, how deep. */
@@ -223,7 +223,7 @@ export function heavyMaterial(
 						/* fur and wheat do not close over him */ vec4 near = projectionMatrix * vec4( mvPosition.xyz * ( 1.0 - min( 0.3, 1.2 / max( length( mvPosition.xyz ), 1.0 ) ) ), 1.0 );
 						gl_Position.z = near.z / near.w * gl_Position.w;
 					}
-				`,
+				` + OFF,
 			);
 		s.fragmentShader = s.fragmentShader
 			.replace(
@@ -269,7 +269,7 @@ export function heavyMaterial(
 					float fine = 1.0 - smoothstep( 0.012, 0.05, far );
 					float open = vSurf.y;
 					${plain ? FIRST : ""} gEdge = 0.0;
-					gAir = uShow;
+					gAir = min( uShow, 1.0 );
 					gAsk = uShow > 0.5 ? 0.42 * uAir[ 59 ].x : 0.8;
 					if ( mt == ${M.fur}.0 ) {
 						vec3 f = normalize( vFlow );
@@ -404,7 +404,7 @@ export function heavyMaterial(
 					}
 					diffuseColor.rgb *= 0.35 + 0.65 * open;
 					if ( uDust > 0.0 ) diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.62, 0.57, 0.46 ), uDust * smoothstep( 0.35, 0.8, n3( q * 1.4 + 2.0 ) ) * 0.7 );
-					if ( uCoat.w > 0.0 ) diffuseColor.rgb = mix( diffuseColor.rgb, uCoat.rgb * ( 0.6 + 0.6 * dot( vHue, vec3( 0.33 ) ) + 0.3 * n3( q * 3.0 ) ), uCoat.w * ( uShow > 0.2 && uShow < 0.5 ? 0.10 + 1.5 * smoothstep( 0.12, 0.62, dot( normalize( vNormal ), ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) * 0.8 + n3( q * 13.0 ) * 0.5 - 0.08 ) : 1.0 ) );
+					if ( uCoat.w > 0.0 ) diffuseColor.rgb = mix( diffuseColor.rgb, uCoat.rgb * ( 0.6 + 0.6 * dot( vHue, vec3( 0.33 ) ) + 0.3 * n3( q * 3.0 ) ), uCoat.w * ( /* what is orange on him stays so, whatever he is made of */ uShow > 0.2 && uShow < 0.5 && vHue.r > 0.08 && vHue.g < vHue.r * 0.5 && vHue.b < vHue.r * 0.35 ? 0.06 : uShow > 0.2 && uShow < 0.5 ? 0.10 + 1.5 * smoothstep( 0.12, 0.62, dot( normalize( vNormal ), ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) * 0.8 + n3( q * 13.0 ) * 0.5 - 0.08 ) : 1.0 ) );
 				`,
 			)
 			.replace(
@@ -468,6 +468,36 @@ export function heavyMaterial(
 				`,
 			);
 		wearStates(s, plain);
+		/*
+		 * Whatever has been said of him, he is a black shape before a light: ice,
+		 * paper and fire are in the light behind him (`road/blaze.ts`), and on him
+		 * they are only an edge. What was pale on him before anything was said (a
+		 * face, teeth, lit windows) stays. And he is as black a long way off as he
+		 * is near: there is no air in front of him but a little about his feet.
+		 */
+		s.fragmentShader = s.fragmentShader.replace(
+			"#include <opaque_fragment>",
+			`
+				/* orange belongs to him who rides and to the next letter: what glows on anybody else is deep yellow in its smoke, and dark red in its cracks */ if ( uShow > 0.5 && outgoingLight.r > outgoingLight.g * 1.45 && outgoingLight.g > outgoingLight.b * 1.6 ) {
+					if ( mk == ${M.smoke}.0 || mk == ${M.flame}.0 ) outgoingLight = vec3( outgoingLight.r, max( outgoingLight.g, outgoingLight.r * 0.62 ), max( outgoingLight.b, outgoingLight.r * 0.07 ) );
+					else if ( uShow > 1.5 && mk != ${M.lamp}.0 ) outgoingLight.g *= 0.35;
+				}
+				if ( uShow > 1.02 && uShow < 1.1 && ( mk == ${M.concrete}.0 || mk == ${M.paper}.0 ) ) /* the editor's face and his papers are pale, in red light too */ outgoingLight = mix( vec3( dot( outgoingLight, vec3( 0.45, 0.45, 0.1 ) ) ) * vec3( 1.08, 0.98, 0.86 ), outgoingLight, 0.22 );
+				if ( uShow > 1.5 ) {
+					/* whoever has the picture is a black shape, whatever he is made of (stage/frame.ts) */ if ( mk == ${M.flame}.0 || mk == ${M.smoke}.0 ) discard;
+					float eg = 1.0 - abs( dot( normalize( vViewPosition ), normalize( normal ) ) );
+					float edge = smoothstep( 0.62, 0.86, eg + gEdge * 0.22 );
+					float own = mk == ${M.lamp}.0 || mk == ${M.mask}.0 || mk == ${M.bone}.0 || mk == ${M.horn}.0 ? 1.0 : 0.0;
+					float l = dot( outgoingLight, vec3( 0.3, 0.6, 0.1 ) );
+					float most = mix( ( mk == ${M.gel}.0 || mk == ${M.flood}.0 ? 0.5 : 1.0 ) * ( 0.016 + 0.13 * edge ), 0.75, own );
+					outgoingLight *= min( 1.0, most / max( l, 0.0001 ) );
+					outgoingLight = mix( vec3( dot( outgoingLight, vec3( 0.333 ) ) ), outgoingLight, mix( 0.55, 1.0, own ) );
+					gAsk *= 0.06;
+					if ( diffuseColor.a > 0.02 ) diffuseColor.a = max( diffuseColor.a, 0.985 );
+					gClear = 0.95;
+				}
+#include <opaque_fragment>`,
+		);
 	};
 	return m;
 }

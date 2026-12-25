@@ -42,14 +42,15 @@ export const BLAZE = /* glsl */ `
 			float h = 0.94 * ( 0.94 + 0.06 * sin( t * 0.55 ) ) * sqrt( max( 0.0, 1.0 - x * x ) );
 			float up = step( 0.0, p.y );
 			float y = abs( p.y );
-			float q = ( p.x + ( h - y ) * ( aR( floor( p.x * 0.9 ) + 3.0 ) - 0.5 ) * 0.5 ) * 2.5 + 0.20 * sin( p.x * 3.7 + up * 2.0 ) + up * 0.43 + 20.0;
+			float q = ( p.x + ( h - y ) * ( aR( floor( p.x * 0.9 ) + 3.0 ) - 0.5 ) * 0.5 ) * 2.2 + 0.46 * sin( p.x * 2.9 + up * 2.0 + 0.7 ) + up * 0.43 + 20.0;
 			float i = floor( q );
 			float mid = 0.30 + 0.40 * aR( i + up * 40.0 );
 			float f = fract( q );
 			float tri = clamp( ( f < mid ? f / mid : ( 1.0 - f ) / ( 1.0 - mid ) ) * 1.25 - 0.12, 0.0, 1.0 );
-			float tip = h * ( 1.0 - ( 0.34 + 0.54 * aR( i * 2.0 + up * 17.0 ) ) * tri );
+			float len = aR( i * 2.0 + up * 17.0 );
+			/* some are broken off short */ float tip = h * ( 1.0 - ( 0.20 + 0.72 * len * len ) * tri );
 			float dim = aR( i * 3.0 + up * 11.0 + 5.0 );
-			/* one tooth stands near and is sharp, the next is far back in the dust */ float bite = smoothstep( 0.0, mix( 0.014, 0.62, dim * dim * step( 0.35, dim ) ), y - tip ) * smoothstep( h + 0.10, h - 0.16, y );
+			/* one tooth stands near and is sharp, the next is far back in the dust */ float bite = smoothstep( 0.0, mix( 0.014, 0.62, smoothstep( 0.30, 0.95, dim ) ), y - tip ) * smoothstep( h + 0.10, h - 0.16, y );
 			return max( l * 0.70, 0.72 + ( y - h - 0.01 ) * 1.1 ) + ( 0.30 + 0.26 * l ) * bite * step( 0.02, tri );
 		}
 		if ( id < 6.5 ) {
@@ -266,7 +267,7 @@ export const BLAZE = /* glsl */ `
 		if ( dot( uv, uv ) > 4.0 ) return c;
 		float b = exp( - dot( uv, uv ) * 0.95 ) * C.w * keep * front * close * ( 1.0 - uAir[ 62 ].w * 0.7 );
 		c = mix( c, mix( C.rgb, uAir[ 9 ].rgb, 0.35 ), b * rim * 0.80 );
-		return c + ( 1.0 - c ) * C.rgb * b * ( 0.035 + 0.17 * smoothstep( 0.35, -0.75, uv.y ) * 0.6 );
+		return c + ( 1.0 - c ) * C.rgb * b * ( 0.020 + 0.10 * smoothstep( 0.35, -0.75, uv.y ) * 0.6 );
 	}
 `;
 /** Goes last into three's fog. */

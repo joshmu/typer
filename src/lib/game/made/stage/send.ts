@@ -143,7 +143,8 @@ export async function link(
 	}
 }
 const finished = new WeakSet<object>();
-const programOf = (r: THREE.WebGLRenderer, m: THREE.Material) =>
+export const drawnYet = (p: object) => finished.has(p);
+export const programOf = (r: THREE.WebGLRenderer, m: THREE.Material) =>
 	(r.properties.get(m) as { currentProgram?: object }).currentProgram;
 /** These have been drawn. */
 export function drawn(r: THREE.WebGLRenderer, scene: THREE.Object3D) {

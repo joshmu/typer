@@ -52,7 +52,12 @@ export const dress = (p: Puppet, skin: Skin, n: Nature) =>
 		skin,
 		n,
 		(u, plain) => heavyMaterial(u as Skin, plain),
-		() => ({ ...newSkin(), ...stateUniforms() }),
+		() => ({
+			...newSkin(),
+			...stateUniforms(),
+			/* what he wears is looked at as he is */
+			uShow: skin.uShow,
+		}),
 	);
 
 interface Follow {

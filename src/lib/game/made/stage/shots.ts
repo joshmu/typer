@@ -11,12 +11,14 @@
  * reader.
  */
 import * as THREE from "three";
-import { flat, foot } from "../../scene/cast";
+import { flat, foot, isEditor, isHill } from "../../scene/cast";
 import type { Shot, Solid, Subject } from "./camera";
 import { placeOf } from "./places";
 import type { Stage, Thing } from "./stage";
 import { AVG, BIG, TILT, X_HEIGHT } from "./stage";
 
+/** How far behind him somebody can still be shown. */
+const reach = (t: Thing) => (isHill(t.body) ? 66 : 44);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const AHEAD = [-0.8, -0.6, -0.4, -0.25, -0.1, 0.05, 0.2, 0.35, 0.5] as const;
@@ -134,6 +136,27 @@ export class Shots {
 	 */
 	private over(t: Thing) {
 		const s = this.s;
+		if (isHill(t.body)) {
+			/* its back and its tail, and never less of it than that */
+			const c = Math.cos(t.yaw);
+			const n = Math.sin(t.yaw);
+			const k = t.k / 1.5675;
+			return (
+				[
+					[4, 8.5, 0],
+					[15, 1, 0],
+					[20, 5, -3],
+					[27, 11, -14],
+				] as const
+			).map(
+				([x, y, z]) =>
+					new THREE.Vector3(
+						t.x + (c * x + n * z) * k,
+						t.y + y * k,
+						t.z + (c * z - n * x) * k,
+					),
+			);
+		}
 		const p = s.standing(t);
 		const h = s.track.heading(t.u);
 		const c = Math.cos(h);
@@ -247,7 +270,7 @@ export class Shots {
 		const list: Subject[] = [];
 		let back = false;
 		for (const t of g.abouts) {
-			if (!t.gone && t.u > u - 44) {
+			if (!t.gone && t.u > u - reach(t)) {
 				{
 					const past = t.u < u;
 					list.push({
@@ -259,6 +282,22 @@ export class Shots {
 				if ((t.hw > 12 ? t.u + t.back - 5 : t.u) < u + 4 && !t.far) {
 					back = true;
 				}
+			}
+		}
+		/*
+		 * the editor is there as long as somebody is being told what to do about
+		 * him
+		 */
+		for (const t of s.things) {
+			if (
+				isEditor(t.body) &&
+				!t.gone &&
+				!t.far &&
+				!g.abouts.includes(t) &&
+				t.u > u &&
+				t.u < u + 40
+			) {
+				list.push({ points: this.of(t), weight: 1.2, solid: by.get(t) });
 			}
 		}
 		if (g.end) {
@@ -283,7 +322,9 @@ export class Shots {
 	next(): Shot {
 		const s = this.s.lamp.flavours.camera(this.shot());
 		this.vary(s);
-		s.elev += placeOf(this.s.country.lit).look;
+		if (this.s.framing.boss || this.s.over) {
+			s.elev += placeOf(this.s.country.lit).look;
+		}
 		const t = this.s.now;
 		const own = t && s.id === t.move;
 		if (t && !own) {
@@ -415,6 +456,33 @@ export class Shots {
 		const turns = (l: readonly number[]) =>
 			this.calm ? l.filter((x) => Math.abs(x) < 0.75) : l;
 
+		/**
+		 * The end, if it is so near that it can be beside him without his having to
+		 * make room for it.
+		 */
+		const tail = lead < 13 ? this.end().slice(0, 3) : [];
+		/** Whoever has pictures of his own while he is here. */
+		const { boss } = s.framing;
+		/**
+		 * The one camera: he a fifth of the way across, his feet and the words in
+		 * the lower third, level, from far enough off that a giant fits. It does
+		 * not go looking for anybody (`frame.ts`).
+		 */
+		const plain = {
+			...base,
+			points: pts,
+			yaw: ahead,
+			elev: -0.09,
+			fov: 40,
+			lenses: [40],
+			near: 21,
+			lead: -0.56,
+			low: -0.34,
+			safe: [-0.8, 0.94, -0.86, 0.8] as Shot["safe"],
+			keep: pts.length,
+			px: px(21),
+			blend: 1.3,
+		};
 		if (s.over === "lost") {
 			return {
 				...base,
@@ -529,7 +597,7 @@ export class Shots {
 				along: [here, tr.heading(u + 4)],
 				lenses: [45, 52, 58],
 				fov: 52,
-				px: px(23.5),
+				px: px(25),
 				read: [...next, ...w],
 				keep: 4 + w.length,
 				safe: [-0.94, 0.94, -0.86, 0.9],
@@ -544,52 +612,13 @@ export class Shots {
 		const ln = s.lanesNow();
 		if (ln && !(g && s.shownS > ln.st.s1 - 7 && secs < 2.8)) {
 			const w = ln.to.map((l) => s.face(l));
-			const flat = ln.st.flatly;
-			const top = Math.max(...ln.st.lanes.lanes.map((_, i) => ln.st.up(i)));
-			const hunted = lead < 16 && ln.near !== true ? this.end() : [];
-			const g0 = ln.st.giant;
-			const big: THREE.Vector3[] = [];
-			if (g0 && g0.until === 0) {
-				const p = g0.g.getWorldPosition(new THREE.Vector3());
-				if (Math.abs(p.x - me.x) < 34) {
-					for (const [a, b] of [
-						[-0.4, 0.98],
-						[0.4, 0.98],
-					]) {
-						big.push(
-							p
-								.clone()
-								.addScaledVector(
-									new THREE.Vector3(Math.cos(ahead), 0, -Math.sin(ahead)),
-									a * g0.loom,
-								)
-								.setY(p.y + b * g0.loom),
-						);
-					}
-				}
-			}
 			return {
-				...base,
+				...plain,
 				id: "lanes",
-				yaw: ahead + (hunted.length ? 0.16 : -0.12),
-				elev: big.length ? (flat ? 0.12 : 0.03) : flat ? 0.22 : 0.06,
-				fov: big.length ? 48 : 38,
-				lenses: [big.length ? 48 : 38],
-				points: [
-					...pts,
-					...w,
-					...big,
-					s.roadAt(at + 9, s.laneUp + 0.3),
-					...(big.length ? [] : [s.roadAt(at + 1.5, top + 2.0)]),
-					...hunted,
-				],
+				elev: ln.st.flatly ? 0.045 : -0.03,
+				points: [...pts, ...w],
 				read: ln.near ? [...next, ...w] : next,
-				keep: pts.length + (ln.near ? w.length + 2 : 0),
-				px: px(big.length ? 22 : 24),
-				lead: hunted.length ? -0.1 : -0.58,
-				low: -0.5,
-				safe: [-0.92, 0.93, -0.84, 0.9],
-				blend: hunted.length ? 0.9 : 0.6,
+				keep: pts.length + (ln.near ? w.length : 0),
 			};
 		}
 		const about = this.about(by);
@@ -609,7 +638,7 @@ export class Shots {
 					.filter(
 						(x) =>
 							x === "end" ||
-							((!x.gone || s.clock - x.goneAt < 1.4) && x.u > u - 44),
+							((!x.gone || s.clock - x.goneAt < 1.4) && x.u > u - reach(x)),
 					)
 					.map((x) => ({
 						points:
@@ -620,6 +649,20 @@ export class Shots {
 			: [];
 		const was = behind;
 		if (g && soon && !(showing && secs > 2.6)) {
+			if (!boss) {
+				return {
+					...plain,
+					id: about.back ? "choice back" : "choice",
+					points: [
+						...pts,
+						...words,
+						...(g.end || g.abouts.some((t) => t.noun === "end") ? tail : []),
+					],
+					read: [...next, ...words],
+					keep: 4 + words.length,
+					...(g.end && tail.length ? { lead: -0.3 } : {}),
+				};
+			}
 			const tops = s.guideTops;
 			if (tops.length && !about.back) {
 				return {
@@ -639,6 +682,7 @@ export class Shots {
 				};
 			}
 			const back = about.back;
+			const vast = g.abouts.some((t) => isHill(t.body));
 			const like = back ? 0.8 : -0.06;
 			const facing = lerp(here, tr.heading(tr.uAt(g.s0 + 2)), 0.6);
 			const hot =
@@ -651,6 +695,7 @@ export class Shots {
 			 */
 			return {
 				...base,
+				...(vast && back ? { lenses: [44, 50, 56], fov: 50 } : {}),
 				id: back ? "choice back" : "choice",
 				safe: [-0.8, 0.95, -0.74, 0.84],
 				yaw: facing,
@@ -666,6 +711,13 @@ export class Shots {
 				blend: 0.85,
 			};
 		}
+		if (!boss && showing && seen.length) {
+			return {
+				...plain,
+				id: was ? "seen back" : "seen",
+				points: [...pts, ...(sh?.on.includes("end") ? tail : [])],
+			};
+		}
 		const hot =
 			was &&
 			!!sh &&
@@ -675,7 +727,9 @@ export class Shots {
 				...base,
 				elev: 0.045,
 				fov: 52,
-				lenses: [52],
+				lenses: sh.on.some((x) => x !== "end" && isHill(x.body))
+					? [52, 60]
+					: [52],
 				low: -0.46,
 				id: was ? "seen back" : "seen",
 				yaw: lerp(here, ahead, 0.6),
@@ -684,7 +738,7 @@ export class Shots {
 				turns: turns(hot ? BACK : was ? BEHIND : AHEAD),
 				like: hot ? 0.4 : was ? 0.8 : -0.05,
 				along: [here, tr.heading(u + 4)],
-				px: px(21),
+				px: px(sh.on.some((x) => x !== "end" && isHill(x.body)) ? 24 : 21),
 				lead: hot ? 0.02 : was ? -0.28 : -0.62,
 				blend: 0.75,
 			};
@@ -706,64 +760,6 @@ export class Shots {
 				keep: 4 + w.length,
 				blend: 0.6,
 			};
-		}
-		const ring = s.ring;
-		if (ring && u > ring.u0 - 5) {
-			return {
-				...base,
-				id: "round",
-				yaw: ahead,
-				elev: 0.27,
-				fov: 40,
-				lenses: [40],
-				points: [...pts, ...this.of(ring.t)],
-				px: px(25),
-				lead: -0.4,
-				blend: 1.1,
-			};
-		}
-		/*
-		 * a place that is entered by doors: from low down beside the road, up at
-		 * them, until they have been taken in; then wide again as he goes in under
-		 * them, because that is the first anybody sees of the inside
-		 */
-		const gate = s.country.gate;
-		if (gate) {
-			const d = (gate.x - me.x) * Math.cos(here);
-			if (d > 14 && d < 60) {
-				return {
-					...base,
-					id: "arrive",
-					yaw: here - (this.calm ? 1.0 : 0.78),
-					elev: -0.12,
-					fov: 56,
-					lenses: [56],
-					points: [...pts, s.roadAt(at + 9, 0.4)],
-					px: px(27),
-					lead: -0.62,
-					low: -0.62,
-					safe: [-0.94, 0.9, -0.86, 0.9],
-					near: 7,
-					blend: 1.0,
-				};
-			}
-			if (d <= 14 && d > -16) {
-				return {
-					...base,
-					id: "enter",
-					yaw: here - 0.42,
-					elev: -0.03,
-					fov: 54,
-					lenses: [54],
-					points: [...pts, s.roadAt(at + 9, 0.4)],
-					px: px(27),
-					lead: -0.55,
-					low: -0.55,
-					safe: [-0.94, 0.9, -0.84, 0.9],
-					near: 7,
-					blend: 1.2,
-				};
-			}
 		}
 		/* on a way of its own, with nothing to choose: the camera of that way */
 		const w = s.now;
@@ -791,6 +787,10 @@ export class Shots {
 								? [me.clone().setY(me.y + 3)]
 								: [];
 			const wide = this.calm ? 34 : e.fov;
+			if (!/break|turn/.test(w.move)) {
+				s.leanTo = e.roll * 0.5;
+				return { ...plain, id: w.move, yaw: ahead + s.turned * 0.5 };
+			}
 			return {
 				...base,
 				id: w.move,
@@ -810,37 +810,8 @@ export class Shots {
 		// between choices: whatever is happening to the end, or to me, and
 		// otherwise the way ahead with the end in it if it is near enough
 		const act = s.action();
-		if (act.length) {
-			const list = act.map((x) => ({
-				points: x === "end" ? this.end() : this.of(x),
-				weight: 1.2,
-			}));
-			const back = act.some((x) => x === "end" || x.u < u);
-			return {
-				...base,
-				id: back ? "event back" : "event",
-				yaw: ahead,
-				points: [
-					...pts,
-					/* the road runs towards the reader and down: be there before the words are */ s.roadAt(
-						at + 7,
-						-0.7,
-					),
-					s.roadAt(at + 10, -0.7),
-					...list.flatMap((x) => x.points),
-				],
-				show: list,
-				turns: turns(back ? BACK : AHEAD),
-				like: back ? 0.45 : 0,
-				along: [here, tr.heading(u + 4)],
-				elev: 0.04,
-				fov: 46,
-				lenses: [46],
-				px: px(20),
-				lead: back ? 0.14 : -0.4,
-				blend: 0.7,
-				keep: 6,
-			};
+		if (act.includes("end")) {
+			return { ...plain, id: "event back", points: [...pts, ...tail] };
 		}
 		if (hill && u > hill.u - hill.front && u < hill.u + hill.back - 2) {
 			return {
@@ -870,7 +841,7 @@ export class Shots {
 				u > x.u - x.front * 0.9 &&
 				u < x.u + x.back * 0.75,
 		);
-		if (on) {
+		if (boss && on) {
 			return {
 				...base,
 				id: "crest",
@@ -900,25 +871,9 @@ export class Shots {
 		}
 		const chased = lead < 17;
 		return {
-			...base,
+			...plain,
 			id: chased ? "chased" : "ride",
-			yaw: ahead,
-			/*
-			 * a breath: wide, from higher up, so that there is much ground and a high
-			 * line of sky, and whoever is next is small and far off
-			 */
-			elev: chased ? 0.05 : 0.19,
-			fov: chased ? 44 : 40,
-			lenses: [chased ? 44 : 40],
-			points: [...pts, s.roadAt(at + 10, 0.3), ...(chased ? this.end() : [])],
-			show: chased ? [{ points: this.end(), weight: 1.5 }] : [],
-			turns: turns(chased ? [-0.1, 0.05, 0.2, 0.35, 0.5, 0.65] : [-0.14]),
-			like: chased ? 0.25 : -0.14,
-			along: [here, tr.heading(u + 4)],
-			safe: [-0.94, 0.88, -0.74, 0.66],
-			px: px(chased ? 22 : 24.5),
-			lead: chased ? 0.12 : -0.4,
-			blend: 1,
+			points: [...pts, ...(chased ? tail : [])],
 		};
 	}
 }

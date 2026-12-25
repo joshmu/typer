@@ -12,7 +12,14 @@ import * as THREE from "three";
 import type { State } from "../../contract";
 import { shaped } from "../road/shaped";
 import { CELLS, cellMap } from "./cells";
-import { clamp, M, type Part, type Puppet, smooth } from "./sculpt";
+import {
+	clamp,
+	M,
+	type Part,
+	type Puppet,
+	type Sculpt,
+	smooth,
+} from "./sculpt";
 import {
 	birdKit,
 	dripKit,
@@ -609,6 +616,45 @@ const STUFF = /* glsl */ `
 				gEdge = ( vein - 0.5 ) * 0.3;
 			}
 			break;
+			case ${M.hide}: {
+				float w = n3( q * 0.34 + 3.0 ), p = n3( q * 1.7 ), g = n3( q * 7.5 );
+				float fold = abs( n3( vec3( q.x * 0.42, q.y * 1.5, q.z * 1.5 ) + p * 0.35 ) - 0.5 );
+				float cut = smoothstep( 0.055, 0.008, fold );
+				float crust = smoothstep( 0.60, 0.70, w * 0.62 + g * 0.42 );
+				diffuseColor.rgb = base * ( 0.48 + 0.55 * p + 0.35 * ( g - 0.4 ) ) * ( 1.0 - 0.70 * cut );
+				diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.20, 0.205, 0.17 ) * ( 0.45 + 0.9 * g ), crust * 0.75 );
+				diffuseColor.rgb *= 0.30 + 0.70 * open;
+				gBump = ( p * 0.05 + g * 0.018 * fine - cut * 0.05 + crust * 0.03 * g );
+				gSpec = 0.55 * ( 1.0 - crust );
+				gTight = 0.88;
+				gGloss = 0.22 * ( 1.0 - crust ) * smoothstep( 0.45, 0.6, p );
+				gEdge = ( w - 0.5 ) * 0.5 + ( p - 0.5 ) * 0.30;
+			}
+			break;
+			case ${M.eye}: {
+				/* no white to it and no round black in the middle: a pond with something at the bottom. The colour lies deeper than the skin of it, so it moves when you do */ vec2 e = vFlow.xy;
+				float r = length( e ), a = atan( e.y, e.x );
+				vec3 v = normalize( vViewPosition ), nv = normalize( vNormal );
+				vec2 d = e * ( 0.80 + 0.10 * r );
+				float cloud = n3( vec3( d * 2.1, 3.0 + uNow * 0.03 ) ) * 0.6 + n3( vec3( d * 6.0, 7.0 ) ) * 0.4;
+				float fib = n3( vec3( cos( a ) * 9.0, sin( a ) * 9.0, r * 2.2 ) );
+				/* a slot, lying on its side, with blunt ends and a frayed edge */ float px = e.x / 0.60, py = ( e.y + 0.05 * e.x * e.x + 0.022 * ( fib - 0.5 ) ) / ( 0.150 * uLamp );
+				px *= px;
+				py *= py;
+				float slot = smoothstep( 1.12, 0.90, px * px * px + py * py ), halo = smoothstep( 3.6, 0.9, px * px * 0.7 + py * 0.55 );
+				vec3 c0 = mix( vec3( 0.006, 0.009, 0.010 ), vec3( 0.062, 0.072, 0.060 ), smoothstep( 0.30, 0.72, cloud * 0.8 + fib * 0.25 ) * ( 1.0 - 0.75 * smoothstep( 0.45, 1.05, r ) ) );
+				c0 += vec3( 0.050, 0.052, 0.034 ) * halo * ( 0.5 + 0.7 * fib );
+				c0 *= 1.0 - 0.99 * slot;
+				diffuseColor.rgb = c0 * 0.6;
+				gGlow += c0 * 0.85 * ( 1.0 - 0.6 * min( uForm.x, 1.0 ) ) * ( 1.0 + 1.1 * min( uWear.y, 1.0 ) );
+				/* what is reflected in it is the light of the word, as a low sky, and the edge of the lid stands dark in that */ float up = e.y + 0.10 * ( cloud - 0.5 ) - 0.12 * e.x * e.x;
+				float hor = smoothstep( 0.24, 0.29, up ) * ( 1.0 - smoothstep( 0.36, 0.62, up ) ) * smoothstep( 0.95, 0.5, abs( e.x ) );
+				gGlow += ( uAir[ 13 ].rgb * 0.16 + vec3( 0.012 ) ) * hor * ( 1.0 - 0.6 * slot );
+				gSpec = 0.0;
+				gGloss = 0.12;
+				gPlane = 0.0;
+			}
+			break;
 			case ${M.mask}: {
 				float hair = smoothstep( 0.020, 0.004, c.x ) * smoothstep( 0.35, 0.6, n3( q * 0.8 + 2.0 ) );
 				float craze = smoothstep( 0.05, 0.0, c2.x ) * fine;
@@ -678,15 +724,25 @@ const STUFF = /* glsl */ `
 			float ic = min( uWear.x, 1.0 );
 			if ( ic > 0.0 ) {
 				float up = inverseTransformDirection( normalize( vNormal ), viewMatrix ).y * ( gl_FrontFacing ? 1.0 : -1.0 );
-				float fr = n3( q * 5.0 );
-				float rime = smoothstep( 0.42, 0.58, up * 0.42 + fr * 0.62 + 0.16 * n3( q * 19.0 ) );
+				bool vast = vGrow.z > 8.5;
+				float fr = n3( q * ( vast ? 0.9 : 5.0 ) );
+				float rime = smoothstep( 0.42, 0.58, up * ( vast ? 0.62 : 0.42 ) + fr * 0.62 + ( vast ? 0.05 : 0.16 * n3( q * 19.0 ) ) );
 				diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.55, 0.85, 1.0 ) + vec3( 0.01, 0.03, 0.045 ), ic );
 				diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.55, 0.70, 0.78 ) * ( 0.65 + 0.6 * fr ), rime * ic * ( mt == ${M.lamp}.0 ? 0.3 : 0.85 ) );
 				gSpec = max( gSpec, 0.7 * ic );
 				gGloss = max( gGloss, 0.55 * ic * ( 1.0 - rime ) );
 			}
 			float bn = min( uWear.y, 1.0 );
-			if ( bn > 0.0 ) {
+			if ( bn > 0.0 && vGrow.z > 8.5 ) {
+				/* somebody as large as that is black in front of his own fire, not cracked all over */ if ( mt != ${M.eye}.0 ) {
+					diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.010, 0.009, 0.009 ), bn * 0.86 );
+					gBump *= 1.0 - 0.5 * bn;
+					gPlane *= 1.0 - 0.55 * bn;
+					gSpec *= 1.0 - bn;
+					gGloss *= 1.0 - bn;
+				}
+			}
+			else if ( bn > 0.0 ) {
 				vec2 c = cells( q * vec3( 3.4, 2.2, 3.4 ) );
 				float n = n3( q * 1.6 + vec3( 0.0, -uNow * 0.12, 0.0 ) );
 				float e = n3( q * 1.15 + 3.0 ) * 0.52 + n3( q * 5.0 ) * 0.33 + n3( q * 14.0 ) * 0.15;
@@ -798,9 +854,20 @@ function shapeStates(s: { vertexShader: string }, plain = false) {
 		);
 }
 /** The same shape in its own shadow. */
-export function shadowOf(u: object) {
+/**
+ * The hill lies under the road: it counts as further off than it is, so that
+ * its tail does not swing across what is to be read. Both times it is drawn, or
+ * the second finds the first in front of it and stays black.
+ */
+export const OFF = `
+	if ( uShow > 1.1 && uShow < 1.5 ) {
+		vec4 off = projectionMatrix * vec4( mvPosition.xyz * ( 1.0 + 5.0 / max( length( mvPosition.xyz ), 1.0 ) ), 1.0 );
+		gl_Position.z = off.z / off.w * gl_Position.w;
+	}
+`;
+export function shadowOf(u: object, first = false) {
 	const m = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide });
-	m.customProgramCacheKey = () => "heavy-shadow";
+	m.customProgramCacheKey = () => (first ? "heavy-first" : "heavy-shadow");
 	/*
 	 * three writes 0.5 here for whoever has edges smoothed by coverage, which
 	 * would be another shader
@@ -812,6 +879,14 @@ export function shadowOf(u: object) {
 			"#include <common>",
 			"#include <common>\nattribute vec3 flow;",
 		);
+		if (first) {
+			s.vertexShader = s.vertexShader
+				.replace("#include <common>", "#include <common>\nuniform float uShow;")
+				.replace(
+					"#include <project_vertex>",
+					`#include <project_vertex>\n${OFF}`,
+				);
+		}
 		shapeStates(s);
 	};
 	return m;
@@ -826,6 +901,8 @@ export interface Nature {
 	noun: string;
 	/** Its own way of being paper, for somebody whom folding makes a lump of. */
 	sheets?: (src: Posed) => Kit;
+	/** What lies on top of it when it is folded. */
+	laid?: (s: Sculpt) => void;
 	/** How many faces it has as armour, and as folded paper. */
 	plates?: number;
 	folds?: number;
@@ -895,6 +972,21 @@ export interface Nature {
 		) => boolean;
 		mound?: number;
 		drops?: number;
+	};
+	/**
+	 * How far it goes on below the ground, for what stands in a hole: it is paper
+	 * down there too, and there is no puddle and no broken turf round it.
+	 */
+	deep?: number;
+	/**
+	 * For somebody who is very much longer than he is high: how large the flames
+	 * are beside what they would be, how many, and from where on him they may
+	 * come.
+	 */
+	fire?: {
+		scale?: number;
+		many?: number;
+		from?: (x: number, y: number, z: number) => boolean;
 	};
 	/**
 	 * Which way the bands of iron run along a joint, how many, and of how many
@@ -1128,7 +1220,7 @@ export class Wear {
 			 * where it is, before what it looks like: a mane is thirty hairs deep,
 			 * and only the first is worth working out
 			 */
-			const m = shadowOf(u);
+			const m = shadowOf(u, true);
 			m.colorWrite = false;
 			m.polygonOffset = true;
 			m.polygonOffsetFactor = 1;
@@ -1174,7 +1266,7 @@ export class Wear {
 			/*
 			 * only the nearest of it, or it is worked out again for every fold behind
 			 */
-			const m = shadowOf(u);
+			const m = shadowOf(u, true);
 			m.colorWrite = false;
 			m.forceSinglePass = true;
 			m.polygonOffset = true;
@@ -1443,9 +1535,10 @@ export class Wear {
 				(Math.max(w.wet, w.loud) > 0.3 && (this.nature.hot ?? 0) > 0),
 		);
 		const steam = sm > 0.02 ? 0 : Math.max(one(w.wet), one(w.loud));
+		const sk = this.nature.fire?.scale ?? 1;
 		this.smoke.uPuff.value.set(
 			sm > 0.02 ? sm : steam,
-			tall * 0.07,
+			tall * 0.07 * sk,
 			tall * 0.42,
 			sm > 0.02 ? 1 : 0,
 		);

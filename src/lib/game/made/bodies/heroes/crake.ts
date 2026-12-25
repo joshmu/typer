@@ -1454,8 +1454,36 @@ class Crake extends PacedHero {
 			let A2 = 0.0;
 			if (this.down) {
 				const w = this.feetW[m];
-				if (g < 0.4 && Math.hypot(w.x - o.x, w.z - o.z) > 0.42) {
-					this.place2();
+				const s = this.steps[m];
+				if (g < 0.4) {
+					/*
+					 * it drifts to where the words have stopped, and its feet go after it
+					 * one at a time: a crow walks
+					 */
+					P.set(0.055 - 0.035 * z - this.tie.a, 0, 0.082 * z)
+						.applyQuaternion(this.rot)
+						.add(o);
+					const far = Math.hypot(w.x - P.x, w.z - P.z);
+					if (
+						s.u >= 1 &&
+						far > 0.15 &&
+						(this.steps[m === "R" ? "L" : "R"].u >= 1 || far > 0.5)
+					) {
+						s.u = 0;
+						s.from.copy(w);
+						const k = Math.min(1.35, 0.55 / far);
+						s.to.set(w.x + (P.x - w.x) * k, 0, w.z + (P.z - w.z) * k);
+						s.to.y = this.floor(s.to.x, s.to.z);
+					}
+				}
+				if (s.u < 1) {
+					s.u = Math.min(1, s.u + dt / 0.13);
+					const q = s.u * s.u * (3 - 2 * s.u);
+					w.lerpVectors(s.from, s.to, q);
+					w.y += 0.07 * Math.sin(Math.PI * s.u);
+					if (s.u >= 1) {
+						w.copy(s.to);
+					}
 				}
 				P.copy(w).sub(o).applyQuaternion(this.inv);
 				L.lerp(P, this.since < 0.02 ? 1 : 1);
@@ -1465,7 +1493,10 @@ class Crake extends PacedHero {
 					this.since = 9;
 				}
 				/* the leg is straight: up it goes */
-				this.standing.push({ n: `foot${m}`, on: this.away < 0.02 && !far });
+				this.standing.push({
+					n: `foot${m}`,
+					on: this.away < 0.02 && !far && s.u >= 1,
+				});
 				this.leg(m, z, L, A2, -this.slope, 0);
 			} else {
 				const reach = smooth(-0.3, -1.6, this.vh) * smooth(0.5, 0.12, this.y);
@@ -1514,7 +1545,12 @@ class Crake extends PacedHero {
 		);
 		this.carry(dt);
 	}
+	private steps = {
+		R: { u: 1, from: V(), to: V() },
+		L: { u: 1, from: V(), to: V() },
+	};
 	private place2() {
+		this.steps.R.u = this.steps.L.u = 1;
 		const o = this.at3;
 		for (const [m, z] of [
 			["R", 1],

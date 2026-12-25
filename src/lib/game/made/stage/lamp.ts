@@ -11,7 +11,7 @@
  */
 import * as THREE from "three";
 import type { State } from "../../contract";
-import { flat, foot } from "../../scene/cast";
+import { flat, foot, isHill } from "../../scene/cast";
 import { AIR, AIR_DATA, Sheets } from "../road/light";
 import { WORDS } from "../rules/content";
 import { Flavours } from "./flavours/index";
@@ -109,6 +109,10 @@ export class Lamp {
 	readonly flavours: Flavours;
 	readonly staging: Staging;
 	private said_ = { axis: "", dir: 0 };
+	/** Seconds since a word was said. */
+	get fresh() {
+		return this.s.clock - this.saidAt;
+	}
 	constructor(
 		private s: Stage,
 		sheets: Sheets,
@@ -236,7 +240,7 @@ export class Lamp {
 			t !== "end" &&
 			s.things.includes(t) &&
 			!t.far &&
-			t.u + t.back > u - 26;
+			t.u + t.back > u - (isHill(t.body) ? 46 : 26);
 		{
 			const w = this.staging.who;
 			if (
@@ -367,7 +371,31 @@ export class Lamp {
 		let size: number;
 		let back: number;
 		const me = s.roadAt(s.shownS);
-		if (who && who !== "end") {
+		const box = s.framing.box;
+		if (box) {
+			/* right behind him, wherever he is drawn */
+			back =
+				Math.min(box.deep * 0.95 + box.wide * 0.32, 0.8 * box.h) + 0.04 * box.h;
+			size = Math.max(
+				box.h * 0.66,
+				live ? (box.wide * 0.98) / Math.max(1, n.wide) : box.wide * 0.62,
+				0,
+			);
+			P.set(box.x, box.y0 + box.h * (live ? n.at : 0.56), box.z);
+			{
+				/*
+				 * the light lies a good way behind him: exactly behind him as he is
+				 * seen, and not as he stands
+				 */
+				const e = s.camera.position;
+				const d = Math.max(4, (P.x - e.x) * nx + (P.z - e.z) * nz);
+				const q = (back + 1.1 + 0.175 * size) / d;
+				const lat = (P.x - e.x) * rx + (P.z - e.z) * rz;
+				P.x += rx * lat * q;
+				P.z += rz * lat * q;
+				P.y += (P.y - e.y) * q;
+			}
+		} else if (who && who !== "end") {
 			const w = foot(who.noun);
 			const a = Math.abs(Math.sin(yaw - who.yaw));
 			const deep = Math.max(Math.abs(w.z0), Math.abs(w.z1)) * who.k;
@@ -391,6 +419,23 @@ export class Lamp {
 				y0 + h * n.at,
 				(near ? b.z : who.z) + Math.sin(who.yaw) * lead,
 			);
+			if (isHill(who.body)) {
+				/*
+				 * behind its head until he is over it, and then behind what it holds up
+				 * at the other end
+				 */
+				const q = who.body.lit(s.track.uAt(s.shownS) - who.u, V);
+				const c0 = Math.cos(who.yaw);
+				const n0 = Math.sin(who.yaw);
+				const k = who.k / 1.5675;
+				P.set(
+					who.x + (c0 * q.x + n0 * q.z) * k,
+					y0 + q.y * k + h * (n.at - 0.5) * 0.5,
+					who.z + (c0 * q.z - n0 * q.x) * k,
+				);
+				back = 6;
+				size = Math.max(size, 7.5);
+			}
 		} else if (who === "end") {
 			const k = s.end.scale;
 			const r = s.end.root.position;
@@ -407,8 +452,7 @@ export class Lamp {
 			size = 11;
 			P.set(me.x + rx * 7 + nx * 20, me.y + 2.5, me.z + rz * 7 + nz * 20);
 		}
-		size = live ? size : Math.min(size, 5 + 0.25 * size);
-		size = Math.min(size * n.size, 10.5);
+		size = box && !live ? size * 1.15 : size * n.size;
 		if (!this.started) {
 			this.started = true;
 			this.at.copy(P);
@@ -419,11 +463,39 @@ export class Lamp {
 		 * to somebody else it does not slide across the picture: it goes down here
 		 * and comes up there
 		 */
-		const key = this.across ? this.across.id : who;
+		const key =
+			who === "end" && !box
+				? who
+				: (s.framing.star?.id ?? (this.across ? this.across.id : who));
 		if (key !== this.whose) {
 			this.whose = key;
-			if (!(live && t < 0.3) && this.at.distanceTo(P) > 7) {
-				this.jump = 0.28;
+			{
+				/* what was said was said of the one before him */
+				const n = s.framing.star?.noun;
+				if (
+					box &&
+					live &&
+					this.of &&
+					this.of !== "end" &&
+					n &&
+					n !== this.of.noun
+				) {
+					this.f = LOOK.fuel.idle;
+					this.of = null;
+					this.until = c;
+				}
+			}
+			if (
+				!(live && t < 0.3) &&
+				this.at.distanceTo(P) > 0.2 * P.distanceTo(s.camera.position)
+			) {
+				if (box && !soft) {
+					this.at.copy(P);
+					this.size = size;
+					this.back = back;
+				} else {
+					this.jump = 0.28;
+				}
 			}
 		}
 		if (this.jump > 0) {
@@ -437,13 +509,10 @@ export class Lamp {
 				size = this.size;
 			}
 		}
-		const move = live && t < 0.25 ? 26 : fresh ? 3.5 : 1.5;
+		const move = box ? 14 : live && t < 0.25 ? 26 : fresh ? 3.5 : 1.5;
 		this.at.lerp(P, slow(move));
-		this.size += (size - this.size) * slow(fresh ? 4 : 1.6);
-		this.back =
-			back > this.back
-				? this.back + (back - this.back) * slow(9)
-				: this.back + (back - this.back) * slow(2);
+		this.size += (size - this.size) * slow(box ? 12 : fresh ? 4 : 1.6);
+		this.back += (back - this.back) * slow(12);
 		// the light comes up from the ground
 		const open =
 			live && fresh
@@ -456,20 +525,23 @@ export class Lamp {
 				? 1
 				: 0.86
 			: (0.2 + 0.1 * this.burn) *
-				(who && who !== "end" && !flat(who.noun) ? 1 : 0.62);
+				(box || (who && who !== "end" && !flat(who.noun)) ? 1 : 0.62);
 		const lit =
 			live && fresh
 				? soft
 					? lerp(0.6, 1, open)
 					: t < 0.24
-						? 0.12
-						: lerp(0.35, 1, ease(0.24, 0.5, t))
+						? box
+							? 0.5
+							: 0.12
+						: lerp(box ? 0.6 : 0.35, 1, ease(0.24, 0.5, t))
 				: want;
 		if (this.jump > 0) {
 			this.power += (0 - this.power) * slow(14);
 		} else {
 			this.power +=
-				(lit - this.power) * slow(live && t < 1 && !soft ? 20 : 2.2);
+				(lit * (1 - 0.55 * s.still) - this.power) *
+				slow(live && t < 1 && !soft ? 20 : box && !soft ? 7 : 2.2);
 		}
 		const hold = soft
 			? fresh
@@ -482,7 +554,9 @@ export class Lamp {
 					: live
 						? 0.94
 						: 1;
-		this.down += (hold - this.down) * slow(t < 0.3 && !soft ? 22 : 1.8);
+		this.down +=
+			(hold * (1 - 0.42 * s.still) - this.down) *
+			slow(t < 0.3 && !soft ? 22 : 1.8);
 		/*
 		 * never between the reader and the rider, and never so large that there is
 		 * no dusk left round it
@@ -500,8 +574,12 @@ export class Lamp {
 		);
 		const R =
 			Math.min(this.size, 0.76 * away * Math.tan((eye.fov * Math.PI) / 360)) *
-			(0.5 + 0.5 * open);
-		const y = this.at.y - (1 - open) * this.size * 1.25;
+			(box ? 0.72 + 0.28 * open : 0.5 + 0.5 * open);
+		/*
+		 * it does not go out while a word is being said: it draws in, and breaks
+		 * open
+		 */
+		const y = this.at.y - (1 - open) * this.size * (box ? 0.18 : 1.25);
 		const A = AIR;
 		A[0].set(this.at.x, y, this.at.z, R);
 		A[3].set(nx, nz, behind, 2.2 + 0.35 * this.size);
@@ -568,7 +646,11 @@ export class Lamp {
 				this.power
 			: 0;
 		const shade = Math.max((s as unknown as { warm: number }).warm, hot);
-		this.shade += (shade - this.shade) * slow(2.5);
+		void shade;
+		/*
+		 * nothing dark behind him: what is behind him is the ground, and that is
+		 * dark
+		 */
 		{
 			const m = s.country.dome.uniforms.uTop.value;
 			C.lerp(

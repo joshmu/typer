@@ -488,6 +488,9 @@ export class Strip<L> {
 		/* turned to the reader, so that the other weather in it can be seen */
 		if (kind === "arm") {
 			b.arm = add("arm", PROPS.arm);
+			b.arm.scale.multiplyScalar(0.3);
+			/* there is one giant in the picture, and this is not he */
+
 			/* over the other lanes, and not across their words */
 			const side = this.lanes.lanes[b.lane].side;
 			b.arm.rotation.x =

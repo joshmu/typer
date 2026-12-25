@@ -1920,6 +1920,12 @@ class Holt extends PacedHero {
 					gone++;
 				}
 			}
+			if (!hf.f.down) {
+				this.clear(H1);
+			}
+			if (!ff.f.down && this.four > 0.5) {
+				this.clear(A1);
+			}
 			this.sw[`h${n}`].now.copy(H1);
 			this.sw[`f${n}`].now.copy(A1);
 			const rel = H1.x - hj.x;

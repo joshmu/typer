@@ -1314,6 +1314,7 @@ class Atrament extends PacedHero {
 				a.pull[i] = 1;
 			}
 			const last = k - 1;
+			this.clear(to);
 			P.copy(to);
 			const on = this.take(`arm${m}`, last, P, down, dt);
 			this.standing.push({ n: `arm${m}.0.${last}`, on });

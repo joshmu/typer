@@ -15,6 +15,9 @@ export const M = {
 	 * lies behind it.
 	 */
 	flood: 60,
+	/** What the hill is under its land, and what it sees with. */
+	hide: 61,
+	eye: 62,
 	concrete: 0,
 	iron: 1,
 	lacquer: 2,

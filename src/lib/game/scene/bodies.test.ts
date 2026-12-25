@@ -9,7 +9,7 @@ import { BOSSES } from "../made/rules/scenes";
 import { PLACES as STAGED } from "../made/stage/places";
 import { WHO } from "../made/stage/who";
 import type { Told } from "./bodies";
-import { flat, foot, natural, scaleOf } from "./cast";
+import { foot, natural, scaleOf } from "./cast";
 import { CREATURES } from "./creatures";
 import { fetchRider, RIDERS } from "./riders";
 
@@ -18,6 +18,9 @@ import { fetchRider, RIDERS } from "./riders";
  * soon as it has its line in creatures.ts or riders.ts.
  */
 const TRIANGLES = { creature: 36_000, rider: 45_000, end: 42_000 };
+/** The hill is all there is to see while he is on it, and it is never one of
+ * several. */
+const HILL = 40_000;
 /** Shaping one takes a second or two of work, and more on a busy machine. */
 const PATIENCE = 60_000;
 const STEP = 1 / 60;
@@ -25,6 +28,13 @@ const STEP = 1 / 60;
  * and a few points of a rag, a string or a tail may still be out of it. */
 const LEEWAY = 0.5;
 const STRAYS = 0.04;
+/** The road lies on these and not beside them, so they may reach as far as they
+ * like, but not up through the road. */
+const CARRY_THE_ROAD = ["hill", "bridge"];
+/** A blade of grass between two letters hides neither. */
+const SPECKS = 0.0005;
+/** Half as wide as the letters stand. */
+const LETTERS = 0.6;
 const ACTS: Act[] = ["arrive", "notice", "become", "met", "strain", "cheer"];
 
 const meshOf = (root: THREE.Object3D) => {
@@ -61,6 +71,15 @@ function pointsOf(root: THREE.Object3D): THREE.Vector3[] {
 	);
 }
 
+/** How high the road lies over somebody, by the line of his back. */
+function backAt(noun: string, x: number): number {
+	const { ridge } = foot(noun);
+	const after = ridge.findIndex(([at]) => at >= x);
+	if (after < 1) return 0;
+	const [[x0, y0], [x1, y1]] = ridge.slice(after - 1, after + 1);
+	return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
+}
+
 /** Every bone in the world, as one list of numbers. */
 function pose(root: THREE.Object3D): number[] {
 	root.updateMatrixWorld(true);
@@ -81,10 +100,7 @@ const lookOf = (body: Told): number[] =>
 	);
 
 describe("whatever a ride can name can be seen", () => {
-	// a river may be the country's own water, and no body
-	const drawn = [...Object.keys(CREATURES), "end"].concat(
-		flat("river") ? "river" : [],
-	);
+	const drawn = [...Object.keys(CREATURES), "end"];
 
 	it("everybody the story tells of, with nobody left out", () => {
 		const unseen = Object.keys(NOUNS).filter((id) => !drawn.includes(id));
@@ -128,17 +144,30 @@ describe.each(Object.keys(CREATURES))("the %s", (noun) => {
 	it("is made of numbers that a card can draw, and not too many", () => {
 		const mesh = meshOf(body.root);
 		expectSound(mesh);
-		expect(trianglesOf(mesh)).toBeLessThan(TRIANGLES.creature);
+		const most = noun === "hill" ? HILL : TRIANGLES.creature;
+		expect(trianglesOf(mesh)).toBeLessThan(most);
 	});
 
 	it("keeps to the room that the road leaves for it", () => {
 		const { root } = inState({ ...natural(noun), size: 0 });
 		const { x0, x1, z0, z1, h } = foot(noun);
+		// what is under the ground is in nobody's way
+		const points = pointsOf(root).filter(({ y }) => y > -LEEWAY);
+		if (CARRY_THE_ROAD.includes(noun)) {
+			const through = points.filter(
+				({ x, y, z }) =>
+					x > x0 &&
+					x < x1 &&
+					Math.abs(z) < LETTERS &&
+					y > backAt(noun, x) + LEEWAY,
+			);
+			expect(through.length / points.length).toBeLessThan(SPECKS);
+			return;
+		}
 		const room = new THREE.Box3(
 			new THREE.Vector3(x0, 0, z0),
 			new THREE.Vector3(x1, h, z1),
 		).expandByScalar(LEEWAY);
-		const points = pointsOf(root);
 		const out = points.filter((point) => !room.containsPoint(point));
 		expect(out.length / points.length).toBeLessThan(STRAYS);
 	});

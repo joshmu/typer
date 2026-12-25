@@ -158,7 +158,8 @@ const ROAD: Slab = {
 		if ( isDone ) {
 			vInk = vec4( vec3( 0.140, 0.143, 0.148 ), 0.48 );
 			vBody = mix( vBody, vec3( dot( vBody, vec3( 0.3, 0.59, 0.11 ) ) ), 0.6 ) * 0.28;
-			if ( wrong ) vInk.rgb *= vec3( 1.9, 0.55, 0.60 );
+			if ( wrong ) vInk.rgb *= mix( vec3( 0.62, 0.40, 0.40 ), vec3( 1.9, 0.55, 0.60 ), exp( - age * 2.6 ) );
+			/* red as it is missed, and then quieter than what was typed */
 		}
 		if ( isNext ) {
 			vInk = vec4( vec3( 0.002 ), 0.0 );
@@ -239,12 +240,12 @@ const STONE: Slab = {
 		float cl = n1 * 0.72 + n2 * 0.28;
 		float pw = 0.012 + px0;
 		float t1 = smoothstep( 0.46 - pw, 0.46 + pw, cl ), t2 = smoothstep( 0.60 - pw, 0.60 + pw, cl );
-		vec3 rock = mix( vec3( 0.150, 0.152, 0.148 ), vec3( 0.185, 0.172, 0.150 ), fract( id * 0.37 ) );
+		vec3 rock = mix( vec3( 0.205, 0.208, 0.202 ), vec3( 0.250, 0.230, 0.198 ), fract( id * 0.37 ) );
 		vec3 con = rock * ( 0.55 + 0.40 * t1 + 0.55 * t2 ) * mix( 1.0, 0.78 + 0.44 * n3, fine );
 		con += rock * 0.8 * smoothstep( 0.02, 0.0, abs( cl - 0.46 ) ) * mid;
 		float down = isSide > 0.5 ? vDeep - 0.30 : vDeep - vLow.y * 1.16;
 		if ( plate > 0.5 ) {
-			/* the side that is written on has been rubbed flat, and is dark */ con = vec3( 0.0225, 0.0240, 0.0260 ) * ( 0.75 + 0.45 * t1 + 0.35 * t2 ) + vec3( 0.020 ) * smoothstep( 0.70, 0.80, n3 ) * fine;
+			/* the side that is written on has been rubbed flat, and is dark */ con = vec3( 0.0270, 0.0300, 0.0340 ) * ( 0.75 + 0.40 * t1 + 0.35 * t2 ) + vec3( 0.020 ) * smoothstep( 0.70, 0.80, n3 ) * fine;
 		}
 		else if ( deck < 0.5 ) con *= mix( 1.0, 0.42, smoothstep( 0.6, 2.8, vDeep ) );
 		if ( under > 0.5 ) con = vec3( 0.05 ) * ( 0.5 + n2 );
@@ -252,10 +253,11 @@ const STONE: Slab = {
 		float open = ( 1.0 - smoothstep( jag * 0.45 - px, jag * 0.45 + px, e ) ) * ( 1.0 - isSide );
 		float lipS = plate > 0.5 ? min( vCell.y + 0.265, 0.805 - vCell.y ) : 1.0;
 		/* and its corners have broken off, where it is pale inside */ float chip = max( smoothstep( jag + 0.030 + px, jag + 0.022, e ) * ( 1.0 - isSide ), smoothstep( 0.012 + 0.060 * n2 + px, 0.010 + 0.060 * n2, lipS ) ) * smoothstep( 0.46, 0.54, aN( q * 4.0 + 7.0 ) );
-		con = mix( con, rock * ( 0.9 + 0.5 * n3 ), chip * 0.8 );
+		/* a pale edge is left all round what was rubbed flat */ float rim = plate * max( smoothstep( 0.040 + 0.030 * n2 + px, 0.036 + 0.030 * n2, lipS ), smoothstep( jag * 0.45 + 0.026 + px, jag * 0.45 + 0.020, e ) );
+		con = mix( con, rock * ( 0.75 + 0.45 * n3 + 0.30 * t2 ), max( chip * 0.8, rim ) );
 		con *= 1.0 - 0.94 * open;
 		${CRACKED}
-		${finish(`if ( vCell.z < ${CHARS.length - 0.5} ) { float ax = inkAt( pc0 + vec2( 0.012, 0.0 ), dx, dy ), ay = inkAt( pc0 + vec2( 0.0, 0.012 ), dx, dy ); float way = dot( vec2( ax - a0, ay - a0 ), vec2( 0.55, 0.83 ) ) / 0.012; float lee = smoothstep( -0.15 - 6.0 * px, 0.15 + 6.0 * px, way ); pc *= mix( 1.0, mix( 0.72, 1.06, lee ), near * ( 1.0 - hot ) * ( 1.0 - uPlain ) ); }`)}`,
+		${finish(`if ( vCell.z < ${CHARS.length - 0.5} ) { float ax = inkAt( pc0 + vec2( 0.012, 0.0 ), dx, dy ), ay = inkAt( pc0 + vec2( 0.0, 0.012 ), dx, dy ); float way = dot( vec2( ax - a0, ay - a0 ), vec2( 0.55, 0.83 ) ) / 0.012; float lee = smoothstep( -0.15 - 6.0 * px, 0.15 + 6.0 * px, way ); pc *= mix( 1.0, mix( mix( 0.72, 0.96, step( 0.001, dot( vBody, vec3( 1.0 ) ) ) ), 1.06, lee ), near * ( 1.0 - hot ) * ( 1.0 - uPlain ) ); }`)}`,
 	emit: ROAD.emit,
 };
 
@@ -272,8 +274,8 @@ const IRON: Slab = {
 			${H1} float top = 1.0 - edge.y;
 			float hu = fract( iSay.w * 17.3 );
 			p.x -= edge.x * 0.004;
-			p.y += top * ( hu - 0.5 ) * 0.22;
-			p.z += ( fract( iSay.w * 5.7 ) - 0.5 ) * 0.12;
+			p.y += top * ( hu - 0.5 ) * 0.13;
+			p.z += ( fract( iSay.w * 5.7 ) - 0.5 ) * 0.03;
 			${GAP}
 		}
 	`,

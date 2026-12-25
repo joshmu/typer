@@ -1,14 +1,5 @@
 import { CHOICES, type Options } from "@/lib/game-options";
 
-/**
- * What the draft of the game doesn't know yet. These lines are not shown, so
- * that nobody turns something that does nothing. lines.test.ts says when one of
- * them is known. To leave out one choice of several, take it out of CHOICES.
- */
-export const WAITING: ReadonlySet<string> = new Set([
-	...["music", "keys", "world", "air", "hand", "night", "mono", "away"],
-]);
-
 export type PageId = keyof Options;
 
 type Sample = "music" | "keys" | "world" | "air";
@@ -224,8 +215,5 @@ export const PAGES: { id: PageId; lines: Line[] }[] = [
 /** The site's own switch stands first on the page about sound. */
 export const ALOUD = "aloud";
 export const RESET = "as it was";
-/** Lines that can be shown now. */
 export const linesOf = (id: PageId) =>
-	(PAGES.find((page) => page.id === id)?.lines ?? []).filter(
-		({ key }) => !WAITING.has(key),
-	);
+	PAGES.find((page) => page.id === id)?.lines ?? [];

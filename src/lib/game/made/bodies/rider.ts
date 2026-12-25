@@ -276,6 +276,27 @@ export class Rider implements Riding {
 			c.w = 0;
 		}
 	}
+	/** How high the road is at a place in the world, from whoever knows it. */
+	roadAt: ((x: number, z: number) => number | null) | null = null;
+	/**
+	 * A foot on its way from where it was left to where it belongs, and where it
+	 * stands when he stands.
+	 */
+	private rest: Record<
+		Side,
+		{
+			x: number;
+			z: number;
+			age: number;
+			on: boolean;
+			w: THREE.Vector3;
+			y: number;
+			kept?: THREE.Vector3 | null;
+		}
+	> = {
+		R: { x: 0, z: 0, age: 9, on: false, w: V(), y: 0 },
+		L: { x: 0, z: 0, age: 9, on: false, w: V(), y: 0 },
+	};
 	/**
 	 * Where a foot is, for a share of the stride. The ground takes it from
 	 * `-reach` to `reach`; then it swings through.
@@ -337,6 +358,16 @@ export class Rider implements Riding {
 			X0.copy(own.w).applyMatrix4(M0);
 			const far = Math.abs(X0.x - flat);
 			if (far > 0.34 || Math.abs(X0.y) > 1.1) {
+				/*
+				 * further than a leg can be left behind: he takes that foot up and puts
+				 * it down again, he doesn't drag it
+				 */
+				const r = this.rest[n];
+				if (Math.abs(X0.y) < 1.1 && far < 1.2) {
+					r.x = X0.x - flat;
+					r.z = X0.z - tread;
+					r.age = 0;
+				}
 				own.w.set(flat, -flat * Math.tan(slope), tread).applyMatrix4(mw);
 				X0.set(flat, -flat * Math.tan(slope), tread);
 			}
@@ -594,6 +625,80 @@ export class Rider implements Riding {
 				lift +
 				tuck * (n === "R" ? 0.26 : 0.12);
 			T.set(X, Y, f.z * own + tread * (1 - own));
+			const stand = g < 0.04 && !jump;
+			const r = this.rest[n];
+			const mw = p.mesh.matrixWorld;
+			M0.copy(mw).invert();
+			{
+				r.age += dt;
+				if (stand) {
+					/* standing is on two places, and the body may sway over them */
+					if (!r.on) {
+						r.on = true;
+						r.w.copy(T).applyMatrix4(mw);
+					}
+					X0.copy(r.w).applyMatrix4(M0);
+					let dx = X0.x - T.x;
+					let dz = X0.z - T.z;
+					if (Math.hypot(dx, dz) > 0.09) {
+						if (Math.hypot(dx, dz) < 1.2) {
+							r.x = dx;
+							r.z = dz;
+							r.age = 0;
+						}
+						r.w.copy(T).applyMatrix4(mw);
+						dx = dz = 0;
+					}
+					T.x += dx;
+					T.z += dz;
+				} else if (r.on) {
+					r.on = false;
+					X0.copy(r.w).applyMatrix4(M0);
+					r.x = X0.x - T.x;
+					r.z = X0.z - T.z;
+					r.age = 0;
+				}
+				const w = clamp(r.age / 0.15);
+				if (w < 1) {
+					const k = 1 - w * w * (3 - 2 * w);
+					T.x += r.x * k;
+					T.z += r.z * k;
+					T.y +=
+						Math.sin(Math.PI * w) * Math.min(0.12, 0.05 + 0.3 * Math.abs(r.x));
+				}
+				/*
+				 * the slab he puts it on is not always where the road is thought to be:
+				 * it hangs, or tips, or goes down under him
+				 */
+				if (this.roadAt) {
+					P.copy(T);
+					P.y -= 0.09;
+					P.applyMatrix4(mw);
+					let y = this.roadAt(P.x, P.z);
+					if (!(down || stand)) {
+						/* and the edge of the next one, before the toe is there */
+						X0.set(T.x - 0.2, 0, T.z).applyMatrix4(mw);
+						const z = this.roadAt(X0.x, X0.z);
+						if (z !== null && (y === null || z > y)) {
+							y = z;
+						}
+					}
+					const off = y === null ? 0 : (y - P.y) / S;
+					const down1 = ((down && own > 0.97) || stand) && w >= 1;
+					const most = down1 ? 0.7 : 1.25;
+					const want =
+						y === null || Math.abs(off) > most
+							? 0
+							: down1
+								? off + r.y * 0
+								: Math.max(0, off + 0.02);
+					r.y += (want - r.y) * (1 - Math.exp(-dt * (want > r.y ? 60 : 30)));
+					if (y !== null && Math.abs(off) <= most && r.y < off) {
+						r.y = off;
+					}
+					T.y += r.y;
+				}
+			}
 			c.feet[n].copy(T);
 			p.reach(
 				`thigh${n}`,
@@ -611,10 +716,71 @@ export class Rider implements Riding {
 			Q1.setFromAxisAngle(Z, pitch);
 			p.b(`foot${n}`).quaternion.multiply(Q0).multiply(Q1);
 			p.r(`toe${n}`, 0, 0, f.toe * own - (sx > 0.12 ? 0.42 : 0) * (1 - own));
+			if (this.roadAt) {
+				/*
+				 * on a slope it is the ball or the heel that is lowest, and not the
+				 * middle
+				 */
+				const b = p.b(`foot${n}`);
+				b.updateWorldMatrix(true, false);
+				let low = 0;
+				for (const e of [HEEL, BALL]) {
+					X0.set(e[0], e[1], 0);
+					b.localToWorld(X0);
+					const y = this.roadAt(X0.x, X0.z);
+					if (y !== null && y - X0.y < (down || stand ? 0.7 : 1.2)) {
+						low = Math.max(low, y - X0.y);
+					}
+				}
+				if (low > 0.02) {
+					T.y += (low - 0.01) / S;
+					p.reach(
+						`thigh${n}`,
+						`shin${n}`,
+						`foot${n}`,
+						T,
+						p.fold(`thigh${n}`, T, (0.1 + G.tread * 0.6) * z, 1, P, 0.28),
+						1.05,
+					);
+					Q0.copy(p.b("root").quaternion)
+						.multiply(p.b("hips").quaternion)
+						.invert();
+					p.b(`foot${n}`).quaternion.multiply(Q0).multiply(Q1);
+				}
+			}
 			const s = this.soles[n];
-			s.down = down || g < 0.04;
+			s.down = ((down && own > 0.97) || stand) && r.age >= 0.15;
 			s.load = g > 0.5 ? f.load : 0.5;
-			s.at.set(X, Y - 0.09, f.z);
+			{
+				/*
+				 * the point it turns on, and from there where the middle of the sole
+				 * would lie
+				 */
+				const c0 = pitch > 0.03 ? BALL : pitch < -0.03 ? HEEL : null;
+				p.b(`foot${n}`).updateWorldMatrix(true, false);
+				if (c0) {
+					s.at.set(c0[0], c0[1], 0);
+					p.b(`foot${n}`).localToWorld(s.at);
+					X0.set(c0[0], 0, 0)
+						.applyQuaternion(p.mesh.getWorldQuaternion(Q1))
+						.multiplyScalar(S);
+					s.at.sub(X0);
+				} else {
+					p.b(`foot${n}`).localToWorld(s.at.set(0, -0.09, 0));
+				}
+				/* a leg is only so long: what it can't hold any more has let go */
+				if (!s.down) {
+					r.kept = null;
+				} else if (!r.kept) {
+					r.kept = s.at.clone();
+				} else if (Math.hypot(s.at.x - r.kept.x, s.at.z - r.kept.z) > 0.09) {
+					s.down = false;
+					r.age = 0;
+					r.x = r.z = 0;
+					r.kept = null;
+				}
+				this.root.worldToLocal(s.at);
+			}
 		}
 		who.arm(p, c, "R", 1);
 		who.arm(p, c, "L", -1);
@@ -661,10 +827,41 @@ export class Rider implements Riding {
 				b.quaternion.slerpQuaternions(this.keepQ[i], Q1.copy(b.quaternion), e);
 				b.position.lerpVectors(this.keepP[i], P.copy(b.position), e);
 			});
-			if (mv > 0.5) {
-				for (const n of ["R", "L"] as const) {
-					this.soles[n].down = false;
+			for (const n of ["R", "L"] as const) {
+				this.soles[n].down = false;
+				const b = p.b(`foot${n}`);
+				b.updateWorldMatrix(true, false);
+				const at = b.localToWorld(this.soles[n].at.set(0, -0.09, 0));
+				/* a step that comes up in front of him: over it, not through it */
+				const y =
+					this.roadAt && this.move !== "swim" && this.move !== "dive"
+						? this.roadAt(at.x, at.z)
+						: null;
+				let under = y === null ? 0 : y + 0.02 - at.y;
+				if (y !== null) {
+					for (const e of [HEEL, BALL]) {
+						X0.set(e[0], e[1], 0);
+						b.localToWorld(X0);
+						under = Math.max(under, y + 0.02 - X0.y);
+					}
 				}
+				if (under > 0 && under < 1.1) {
+					M0.copy(p.mesh.matrixWorld).invert();
+					T.setFromMatrixPosition(b.matrixWorld);
+					T.y += under;
+					T.applyMatrix4(M0);
+					p.reach(
+						`thigh${n}`,
+						`shin${n}`,
+						`foot${n}`,
+						T,
+						p.fold(`thigh${n}`, T, 0.1 * (n === "R" ? 1 : -1), 1, P, 0.28),
+						1.05,
+					);
+					b.updateWorldMatrix(true, false);
+					b.localToWorld(at.set(0, -0.09, 0));
+				}
+				this.root.worldToLocal(at);
 			}
 		}
 		p.b("bare").scale.setScalar(gone ? 1 : 0.0001);

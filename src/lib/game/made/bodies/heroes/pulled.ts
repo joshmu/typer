@@ -179,12 +179,21 @@ export abstract class PulledHero extends Hero<Pulled> {
 	protected begin() {}
 	/** How far ahead he is of where he should be. */
 	get e() {
-		return this.o - this.g;
+		return this.o - this.g - this.fore;
 	}
+	/**
+	 * He keeps this far ahead of the last letter typed, so that whatever trails
+	 * behind him still reaches the next one. Before words that must be seen he
+	 * gives it up.
+	 */
+	protected fore = 0;
+	protected ahead = 1.8;
+	/** How high the typing is, in the world. */
+	private high = 0;
 	/** Height of the road, from the typing's own, that far ahead. */
 	floor(ahead: number) {
 		return this.land
-			? this.land(ahead) - this.last.y
+			? this.land(ahead) - this.high
 			: ahead * Math.tan(this.slope);
 	}
 	/** Blend of how he held himself and how he does now. */
@@ -216,10 +225,16 @@ export abstract class PulledHero extends Hero<Pulled> {
 		const S = this.S;
 		root.updateWorldMatrix(true, false);
 		const e = root.matrixWorld.elements;
-		const x = e[12];
-		const y = e[13];
-		const z = e[14];
+		/*
+		 * in his own metres, which the scene draws a third larger: measured in the
+		 * world's, whatever foot or pole he stands on would slide back by a third
+		 * of every step
+		 */
 		const l = Math.hypot(e[0], e[2]) || 1;
+		const x = e[12] / l;
+		const y = e[13] / l;
+		const z = e[14] / l;
+		this.high = e[13];
 		this.fwd.set(e[0] / l, 0, e[2] / l);
 		const yaw = Math.atan2(-e[2], e[0]);
 		if (
@@ -278,7 +293,7 @@ export abstract class PulledHero extends Hero<Pulled> {
 				this.g -= v * h;
 				const ga = -this.g * 36 + 12 * (this.pace - this.gv);
 				this.gv += ga * h;
-				this.g = clamp(this.g + this.gv * h, -1.7, 0.8);
+				this.g = clamp(this.g + this.gv * h, -1.0, 0.8);
 				this.ga += (ga - this.ga) * (1 - Math.exp(-h * 12));
 				this.sim(h);
 				this.o += this.u * h;
@@ -301,12 +316,16 @@ export abstract class PulledHero extends Hero<Pulled> {
 				/*
 				 * never so far behind that the reader loses him; on a steep place less
 				 */
-				const last = -2.1 + 1.2 * smooth(0.25, 0.9, Math.abs(this.tilt));
+				this.fore +=
+					((this.room > 0.6 ? this.ahead : 0) - this.fore) *
+					(1 - Math.exp(-h * 5));
+				const last =
+					-0.55 + this.fore + 0.5 * smooth(0.25, 0.9, Math.abs(this.tilt));
 				if (this.o < last) {
 					this.u +=
-						(-60 * (this.o - last) + 9 * Math.max(0, this.gv - this.u)) * h;
-					if (this.o < last - 0.6) {
-						this.o = last - 0.6;
+						(-90 * (this.o - last) + 9 * Math.max(0, this.gv - this.u)) * h;
+					if (this.o < last - 0.3) {
+						this.o = last - 0.3;
 					}
 				}
 			}

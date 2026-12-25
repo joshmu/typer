@@ -69,7 +69,7 @@ export class RideSound {
 		const tunable = score as Score & Tunable;
 		tunable.options?.(options);
 		// a score that knows the options takes the loudness from them
-		const loudness = tunable.options ? 1 : options.all ** BY_EAR;
+		const loudness = "options" in score ? 1 : options.all ** BY_EAR;
 		score.volume(this.isOn ? loudness : 0);
 	}
 

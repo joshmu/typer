@@ -21,6 +21,11 @@ export const LEVELS: Record<
 	middle: { dpr: 1.35, shadow: 1024, every: 1, crowd: 0.7 },
 	low: { dpr: 0.85, shadow: 0, every: 0, crowd: 0.35 },
 };
+/**
+ * What the high level gives up first, before anything is taken out of the
+ * picture: how finely it is drawn. Nobody sees one of these steps happen.
+ */
+const FINE = [2, 1.7, 1.5];
 const ORDER: Level[] = ["high", "middle", "low"];
 
 /**
@@ -71,6 +76,9 @@ export async function warm(
 export class Quality {
 	level: Level = "high";
 	private frames: number[] = [];
+	/** Which of `FINE`. */
+	fine = 0;
+	private rest = 0;
 	private frameCost = 0;
 	onChange: (l: Level) => void = () => {};
 	constructor(
@@ -80,10 +88,14 @@ export class Quality {
 		private size: () => [number, number],
 		readonly budget = 1000 / 60,
 	) {}
-	set(l: Level) {
+	set(l: Level, fine = 0) {
 		const q = LEVELS[l];
 		this.level = l;
-		this.r.setPixelRatio(Math.min(devicePixelRatio, q.dpr));
+		this.fine = fine;
+		this.rest = 20;
+		this.r.setPixelRatio(
+			Math.min(devicePixelRatio, l === "high" ? FINE[fine] : q.dpr),
+		);
 		this.r.setSize(...this.size(), false);
 		this.crowd(q.crowd);
 		const s = this.sun.light;
@@ -130,22 +142,45 @@ export class Quality {
 		return this.frameCost > 0 && this.frameCost < this.budget * 0.42;
 	}
 	/**
-	 * During play: step down after two bad seconds. It never steps back up by
-	 * itself, so the picture does not flicker between levels.
+	 * During play: a step down when a second had too many frames that came late.
+	 * First only the resolution, 2 to 1.7 to 1.5; then shadows and how much
+	 * stands about. It goes by missed frames, because the time between frames
+	 * says nothing else. It never steps back up by itself, so the picture does
+	 * not flicker between levels.
 	 */
 	frame(ms: number) {
 		if (ms > 250) {
 			return;
 		}
-		this.frames.push(ms);
-		if (this.frames.length < 120) {
+		/* the frames after a step are its own doing */
+		if (this.rest > 0) {
+			this.rest--;
 			return;
 		}
-		const s = [...this.frames].sort((a, b) => a - b);
+		this.frames.push(ms);
+		if (this.frames.length < 60) {
+			return;
+		}
+		let late = 0;
+		for (const f of this.frames) {
+			if (f > this.budget * 1.4) {
+				late++;
+			}
+		}
 		this.frames.length = 0;
-		const slow = s[90] > this.budget * 1.35;
+		if (late < 9) {
+			return;
+		}
+		if (this.level === "high") {
+			for (let k = this.fine + 1; k < FINE.length; k++) {
+				if (FINE[k] < Math.min(devicePixelRatio, FINE[this.fine]) - 0.05) {
+					this.set("high", k);
+					return;
+				}
+			}
+		}
 		const i = ORDER.indexOf(this.level);
-		if (slow && i < 2) {
+		if (i < 2) {
 			this.set(ORDER[i + 1]);
 		}
 	}

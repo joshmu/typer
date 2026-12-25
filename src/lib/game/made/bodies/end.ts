@@ -408,6 +408,12 @@ export class End implements Chaser {
 	hushed = false;
 	lurk = 0;
 	/**
+	 * The top of the road there, if there is any: no hand comes down below that.
+	 */
+	lid: Chaser["lid"] = () => null;
+	private stands = V(Number.NaN, 0, 0);
+	private fresh = true;
+	/**
 	 * The way the reader is looking, as the heading that runs left to right
 	 * across the picture. It turns its mouth part of the way to him.
 	 */
@@ -513,6 +519,8 @@ export class End implements Chaser {
 	}
 	reset() {
 		this.started = false;
+		this.stands.x = Number.NaN;
+		this.fresh = true;
 		this.bites.length = 0;
 		this.act_ = "";
 		this.at = 9;
@@ -603,6 +611,36 @@ export class End implements Chaser {
 			A.x += Math.sin(yaw) * near_;
 			A.z += Math.cos(yaw) * near_;
 			A.y += h.side > 0 ? 0.03 : 0.08;
+			{
+				const top = this.lid(A.x, A.z);
+				if (top !== null) {
+					A.y = Math.max(A.y, Math.min(top, A.y + 2.6) + 0.02);
+				}
+			}
+			/*
+			 * a slab that goes down takes it along, one that comes up lifts it:
+			 * neither in a single frame
+			 */
+			if (h.u >= 1 && !this.fresh) {
+				const y = A.y;
+				const gone = Math.hypot(A.x - h.at.x, A.z - h.at.z);
+				if (gone > 1.3 && gone < 30) {
+					/*
+					 * the road has gone from under it: it takes the hand up and puts it
+					 * down where the road is now
+					 */
+					h.from.copy(h.at);
+					h.u = 0;
+					h.T = 0.34;
+				} else if (gone <= 1.3) {
+					A.x = h.at.x;
+					A.z = h.at.z;
+				}
+				A.y = h.at.y + clamp(y - h.at.y, -20 * dt, 20 * dt);
+				if (gone >= 30) {
+					A.y = y;
+				}
+			}
 			if (h.u < 1) {
 				h.u = Math.min(1, h.u + dt / h.T);
 				const u = h.u;
@@ -621,6 +659,7 @@ export class End implements Chaser {
 				h.fist = Math.max(0, h.fist - dt * 6);
 			}
 		}
+		this.fresh = false;
 		const pull = Math.min(h0.to, h1.to) * 0.5 + Math.max(h0.to, h1.to) * 0.5;
 		const far = Math.min(pull, s) - (1.5 - 0.05 * near) * k + win * 2.2 * k;
 		{
@@ -691,6 +730,21 @@ export class End implements Chaser {
 		this.root.position.x += Math.sin(yaw) * this.hangs.z.a;
 		this.root.position.z += Math.cos(yaw) * this.hangs.z.a;
 		this.root.position.y += this.hangs.y.a;
+		{
+			/*
+			 * the road it comes along can be another from one frame to the next: it
+			 * goes over, no faster than something of its weight can
+			 */
+			const to = this.root.position;
+			const was = this.stands;
+			D.copy(to).sub(was);
+			const d = D.length();
+			const most = 26 * dt;
+			if (d > most && d < 40) {
+				to.copy(was).addScaledVector(D, most / d);
+			}
+			was.copy(to);
+		}
 		this.root.rotation.set(0, yaw, 0);
 		this.root.updateMatrixWorld();
 		p.zero();

@@ -765,9 +765,11 @@ export const valley: { sights: Sight[]; far: Far[] } = {
 	far: [
 		{
 			name: "the other side",
-			at: [0, 0, -112],
+			at: [0, 0, -180],
+			/* behind the light, and not across it */
+			size: 1.5,
 			follow: 0,
-			every: 142,
+			every: 213,
 			model: cliff,
 		},
 	],
@@ -2275,7 +2277,12 @@ export const last: { sights: Sight[]; far: Far[] } = {
 	far: [
 		{
 			name: "the full stop",
-			at: [34, 20, -196],
+			/*
+			 * at the left, where the end always is: whoever is spoken of has the
+			 * other side
+			 */
+			at: [-62, 22, -196],
+			size: 0.6,
 			follow: 1,
 			every: 0,
 			model: (m) => {

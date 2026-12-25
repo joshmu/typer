@@ -84,7 +84,7 @@ export const RULES: Partial<Record<MoveId, Rule>> = {
 	},
 	climb: {
 		mode: "climb",
-		rise: 0.34,
+		rise: 0.17,
 		land: "stays",
 		level: true,
 		post: 0.8,
@@ -93,7 +93,7 @@ export const RULES: Partial<Record<MoveId, Rule>> = {
 	},
 	slide: {
 		mode: "slide",
-		rise: -0.27,
+		rise: -0.16,
 		post: 0.9,
 		look: { elev: 0.05, yaw: -0.14, fov: 6, roll: -0.05 },
 		rush: 9,
@@ -110,7 +110,7 @@ export const RULES: Partial<Record<MoveId, Rule>> = {
 	},
 	dive: {
 		mode: "dive",
-		rise: -0.62,
+		rise: -0.3,
 		land: 15,
 		level: true,
 		air: 0.35,
