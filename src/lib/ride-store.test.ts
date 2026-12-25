@@ -73,6 +73,50 @@ describe("ride store", () => {
 		expect(await store.records()).toHaveLength(1);
 	});
 
+	it("saves again after one refusal, with all that happened meanwhile", async () => {
+		vi.spyOn(console, "warn").mockImplementation(() => {});
+		const store = createRideStore(database);
+		await store.progress();
+		await store.change(oneMoreRun);
+		const refusal = vi
+			.spyOn(database, "transaction")
+			.mockImplementation((() => Promise.reject(new Error("busy"))) as never);
+		await store.change(oneMoreRun);
+		await store.record(record(minute(1)));
+		expect(store.keeping()).toBe(false);
+		refusal.mockRestore();
+		await store.change(oneMoreRun);
+		await store.record(record(minute(2)));
+		expect(store.keeping()).toBe(true);
+
+		const next = createRideStore(database);
+		expect((await next.progress())?.saved.runs).toBe(3);
+		expect((await next.records()).map(({ began }) => began)).toEqual([
+			minute(1),
+			minute(2),
+		]);
+	});
+
+	it("never writes over what it could not read", async () => {
+		vi.spyOn(console, "warn").mockImplementation(() => {});
+		const before = createRideStore(database);
+		for (let ride = 0; ride < 5; ride++) await before.change(oneMoreRun);
+
+		const refuse = () => Promise.reject(new Error("busy"));
+		const reading = vi
+			.spyOn(database.rideProgress, "get")
+			.mockImplementation(refuse as never);
+		const store = createRideStore(database);
+		expect(await store.progress()).toBeNull();
+		await store.change(oneMoreRun);
+		reading.mockRestore();
+		// a ride that is kept says nothing about the progress
+		await store.record(record(minute(1)));
+		expect(store.keeping()).toBe(false);
+		expect((await store.change(oneMoreRun)).saved.runs).toBe(7);
+		expect(store.keeping()).toBe(true);
+	});
+
 	it("doesn't wait for storage that never answers", async () => {
 		vi.useFakeTimers();
 		vi.spyOn(console, "warn").mockImplementation(() => {});
