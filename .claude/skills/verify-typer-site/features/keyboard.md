@@ -96,8 +96,8 @@ Preconditions:
 
   ```js
   await page.goto("/");
-  await page.getByRole("button", { name: "words", exact: true }).click();
-  await page.getByRole("button", { name: "10", exact: true }).click();
+  await choose("words");
+  await choose("10");
   await expect(page.locator('[data-testid="text-display"] > div > span')).toHaveCount(10);
   await type(`${await text()} and on `);
   await expect(page.getByTestId("results")).toBeVisible();

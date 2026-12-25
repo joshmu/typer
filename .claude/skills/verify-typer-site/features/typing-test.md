@@ -8,6 +8,8 @@ A test gives the user a text to type, shows speed and accuracy while they type, 
 - `test-skip` ends a word early on Space and counts the letters left as missed.
 - `test-extra` counts a letter typed where a space belongs, without moving the text.
 - `test-corrected` keeps counting a mistake after it is put right.
+- `test-follow` keeps the line being typed in view, and the caret on the next letter.
+- `test-live` shows the speed while typing.
 - `test-leave` restarts or leaves a running test and saves nothing.
 
 ## How to get to it (user POV)
@@ -32,39 +34,60 @@ Run all steps with `.claude/skills/verify-typer-site/scripts/drive.mjs typing-te
   await page.goto("/");
   await expect(page.getByTestId("typing-test")).toBeFocused();
   await expect(page.getByRole("button", { name: "30s" })).toHaveAttribute("aria-pressed", "true");
+  await cursorAt(0);
+  await expect(page.getByTestId("caret")).toHaveCSS("transition-duration", "0.1s");
   await shot("ready");
   await type((await text()).slice(0, 12));
+  await cursorAt(12);
   await expect(page.locator('[data-testid="text-display"] .text-correct')).toHaveCount(12);
   await expect(page.getByTestId("mode-selector")).toHaveAttribute("inert", "");
   ```
 
-- **Time.** Choose `time` and `15s`, and type for the whole time. The test ends by itself at 15 seconds and the row says so.
+- **Time.** Choose `time` with `15s`, then with `30s`, and type for the whole time. The test ends by itself when that time has passed on our own clock, not only on the app's, and its speed is that of the keys we pressed.
 
   ```js
-  await page.goto("/");
-  await page.getByRole("button", { name: "15s" }).click();
-  await expect(page.getByTestId("typing-test")).toBeFocused();
-  const keys = await text();
-  for (const key of keys) {
-    if (await page.getByTestId("results").isVisible()) break;
-    await page.keyboard.press(key === " " ? "Space" : key);
-    await page.waitForTimeout(60);
+  for (const seconds of [15, 30]) {
+    await page.goto("/");
+    await choose(`${seconds}s`);
+    const keys = await text();
+    const presses = [];
+    for (const key of keys) {
+      if (await page.getByTestId("results").isVisible()) break;
+      const called = performance.now();
+      await page.keyboard.press(key === " " ? "Space" : key);
+      presses.push([called, performance.now()]);
+      await page.waitForTimeout(60);
+    }
+    const ended = performance.now();
+    const [called, returned] = presses[0];
+    note(`${seconds}s took`, (ended - called) / 1000);
+    expect(ended - called).toBeGreaterThanOrEqual(seconds * 1000);
+    expect(ended - returned).toBeLessThan((seconds + 5) * 1000);
+    await expect(page.getByTestId("stat-time")).toHaveText(`${seconds}s`);
+    await expect(page.getByTestId("result-mode")).toHaveText(`time ${seconds}s`);
+    await expect(page.getByLabel("Recent results")).toBeVisible();
+    // keys that surely came in time, and those that may have
+    const sure = presses.filter(([, end]) => end - called < seconds * 1000).length;
+    const maybe = presses.filter(([start]) => start - returned < seconds * 1000).length;
+    const speed = Number(await page.getByTestId("result-wpm").textContent());
+    expect(speed).toBeGreaterThanOrEqual(Math.floor((sure * 12) / seconds));
+    expect(speed).toBeLessThanOrEqual(Math.ceil((maybe * 12) / seconds));
+    const row = (await rows("results")).at(-1);
+    expect(row).toMatchObject({ mode: "time", duration: seconds, wpm: speed });
+    note(`${seconds}s row`, row);
   }
-  await expect(page.getByTestId("stat-time")).toHaveText("15s");
-  await expect(page.getByTestId("result-mode")).toHaveText(/15/);
-  await expect(page.getByLabel("Recent results")).toBeVisible();
-  const [row] = await rows("results");
-  expect(row).toMatchObject({ mode: "time", duration: 15 });
-  note("row", row);
   ```
 
-- **Words.** Choose `words` and `10`, and type the text. The test ends on the last letter.
+- **Words.** Choose `words` and each number under it: there are that many words. Type the ten. The test ends on the last letter.
 
   ```js
   await page.goto("/");
-  await page.getByRole("button", { name: "words", exact: true }).click();
-  await page.getByRole("button", { name: "10", exact: true }).click();
-  await expect(page.locator('[data-testid="text-display"] > div > span')).toHaveCount(10);
+  await choose("words");
+  for (const count of [100, 50, 25, 10]) {
+    await choose(String(count));
+    await expect(page.locator('[data-testid="text-display"] > div > span')).toHaveCount(count);
+    expect((await text()).split(" ")).toHaveLength(count);
+  }
   await type(await text());
   await expect(page.getByTestId("stat-accuracy")).toHaveText("100%");
   await expect(page.getByLabel("Recent results")).toBeVisible();
@@ -73,13 +96,19 @@ Run all steps with `.claude/skills/verify-typer-site/scripts/drive.mjs typing-te
   note("row", row);
   ```
 
-- **Quote.** Choose `quote` and `short`, and type it. The test ends on the last letter.
+- **Quote.** Choose `quote` and each length. A short one has under 100 letters, a medium one up to 200, and a long one more. Type the short one. The test ends on the last letter.
 
   ```js
   await page.goto("/");
-  await page.getByRole("button", { name: "quote", exact: true }).click();
-  await page.getByRole("button", { name: "short", exact: true }).click();
-  await expect(page.getByRole("button", { name: "short", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await choose("quote");
+  const letters = { long: [200, 1000], medium: [100, 200], short: [1, 100] };
+  for (const [length, [least, most]] of Object.entries(letters)) {
+    await choose(length);
+    await expect(page.getByRole("button", { name: length, exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(async () => (await text()).length).toBeGreaterThanOrEqual(least);
+    await expect.poll(async () => (await text()).length).toBeLessThan(most);
+    note(length, await text());
+  }
   await expect(page.getByTestId("typing-test")).toBeFocused();
   await type(await text());
   await expect(page.getByTestId("stat-accuracy")).toHaveText("100%");
@@ -93,11 +122,13 @@ Run all steps with `.claude/skills/verify-typer-site/scripts/drive.mjs typing-te
 
   ```js
   await page.goto("/");
-  await page.getByRole("button", { name: "zen", exact: true }).click();
+  await choose("zen");
   const words = page.locator('[data-testid="text-display"] > div > span');
   await expect(words).toHaveCount(30);
-  await type(await text());
+  const first = await text();
+  await type(first);
   expect(await words.count()).toBeGreaterThan(30);
+  await cursorAt(first.length);
   await expect(page.getByTestId("run-hint")).toHaveText("Esc to finish");
   await page.keyboard.press("Escape");
   await expect(page.getByLabel("Recent results")).toBeVisible();
@@ -121,6 +152,47 @@ Run all steps with `.claude/skills/verify-typer-site/scripts/drive.mjs typing-te
   expect(await rows("results")).toHaveLength(1);
   ```
 
+- **Long text.** Type a text of more than five lines. At every word, the letter about to be typed is in view and the caret stands on it, also at the start of a line.
+
+  ```js
+  const long = Array(8).fill("the quick brown fox jumps over the lazy dog").join(" ");
+  await page.goto("/");
+  await page.getByRole("button", { name: "custom", exact: true }).click();
+  await page.getByTestId("text-input").fill(long);
+  await page.getByTestId("start-button").click();
+  await expect(page.getByTestId("typing-test")).toBeFocused();
+  const words = page.locator('[data-testid="text-display"] > div > span');
+  const tops = await words.evaluateAll((all) => all.map((word) => word.firstElementChild.offsetTop));
+  expect(new Set(tops).size).toBeGreaterThan(5);
+  let typed = 0;
+  for (const [i, word] of long.split(" ").entries()) {
+    await cursorAt(typed);
+    if (tops[i] !== tops[i - 1]) await shot(`line ${new Set(tops.slice(0, i + 1)).size}`);
+    await type(`${word} `);
+    typed += word.length + 1;
+  }
+  await expect(page.getByTestId("stat-accuracy")).toHaveText("100%");
+  ```
+
+- **Live speed.** Type for a few seconds and look at the number above the text. It is the speed of the keys pressed so far.
+
+  ```js
+  await page.goto("/");
+  await choose("words");
+  await choose("50");
+  await expect(page.locator('[data-testid="text-display"] > div > span')).toHaveCount(50);
+  const keys = (await text()).slice(0, 60);
+  const began = performance.now();
+  const time = await type(keys, 80);
+  const shown = Number(await page.getByTestId("live-wpm").textContent());
+  // the number is renewed every 100 ms, so give it 300 on either side
+  const fits = wpm(keys.length, { least: time.least - 300, most: performance.now() - began + 300 });
+  note("live", { shown, fits });
+  expect(shown).toBeGreaterThanOrEqual(fits.least);
+  expect(shown).toBeLessThanOrEqual(fits.most);
+  await shot("live");
+  ```
+
 - **Skipped letters.** Press Space partway through a word. The letters left are marked as missed, and typing goes on at the next word.
 
   ```js
@@ -132,6 +204,7 @@ Run all steps with `.claude/skills/verify-typer-site/scripts/drive.mjs typing-te
   const words = page.locator('[data-testid="text-display"] > div > span');
   await expect(words.nth(1).locator(".char-missed")).toHaveCount(3);
   await expect(words.nth(2)).toHaveAttribute("data-word-active", "true");
+  await cursorAt("the quick ".length);
   await shot("missed");
   await type("brown fox");
   const missed = page.locator(".breakdown-item", { hasText: "missed" }).locator(".breakdown-count");
@@ -154,6 +227,7 @@ Run all steps with `.claude/skills/verify-typer-site/scripts/drive.mjs typing-te
   await expect(words.nth(0).locator(".char-extra")).toHaveCount(1);
   await expect(page.locator(".word-miss")).toHaveCount(0);
   expect(await places()).toEqual(before);
+  await cursorAt("the".length);
   await shot("extra");
   await type(" quick brown fox");
   const extra = page.locator(".breakdown-item", { hasText: "extra" }).locator(".breakdown-count");
@@ -162,7 +236,7 @@ Run all steps with `.claude/skills/verify-typer-site/scripts/drive.mjs typing-te
   note("row", (await rows("results"))[0]);
   ```
 
-- **Corrected mistakes.** Type a wrong letter, then the right one. The letter ends up correct but keeps a mark, and accuracy stays under 100%.
+- **Corrected mistakes.** Type a wrong letter, then the right one. The caret waits on the letter until it is right. The letter ends up correct but keeps a mark, and accuracy stays under 100%. Backspace takes the caret back, also into the word before.
 
   ```js
   await page.goto("/");
@@ -171,17 +245,24 @@ Run all steps with `.claude/skills/verify-typer-site/scripts/drive.mjs typing-te
   await page.getByTestId("start-button").click();
   await type("thx");
   await expect(page.locator(".char-wrong")).toHaveCount(1);
+  await cursorAt(2);
   await shot("wrong");
   await type("e");
   await expect(page.locator(".char-corrected")).toHaveCount(1);
+  await cursorAt(3);
   await shot("corrected");
+  await type(" q");
+  await cursorAt(5);
+  await page.keyboard.press("Backspace");
+  await page.keyboard.press("Backspace");
+  await cursorAt(3);
   await type(" quick brown fox");
   await expect(page.getByTestId("stat-accuracy")).toHaveText("95%");
   await expect(page.getByLabel("Recent results")).toBeVisible();
   note("row", (await rows("results"))[0]);
   ```
 
-- **Restart.** Restart a running test with Esc, with Tab then Enter, and with `type` in the header. Each gives a fresh test with nothing typed, and nothing is saved.
+- **Restart.** Restart a running test with Esc, with Tab then Enter, and with `type` in the header. Each gives a fresh test with other words and nothing typed, and nothing is saved.
 
   ```js
   await page.goto("/");
@@ -193,10 +274,13 @@ Run all steps with `.claude/skills/verify-typer-site/scripts/drive.mjs typing-te
   };
   for (const [name, restart] of Object.entries(ways)) {
     await expect(page.getByTestId("typing-test")).toBeFocused();
-    await type((await text()).slice(0, 5));
+    const before = await text();
+    await type(before.slice(0, 5));
     await expect(typed).toHaveCount(5);
     await restart();
     await expect(typed).toHaveCount(0);
+    expect(await text()).not.toBe(before);
+    await cursorAt(0);
     await shot(name);
   }
   expect(await rows("results")).toHaveLength(0);
@@ -219,7 +303,8 @@ Run all steps with `.claude/skills/verify-typer-site/scripts/drive.mjs typing-te
 ## Gotchas
 
 - Read the text from the page before typing: it is random. `text()` holds only the words loaded so far, and time and zen load more while the user types.
-- Mode buttons need `exact: true`: `time` and `words` also match other labels.
+- Choose a mode or an option with `choose`. After a plain click the old text stays for a moment, and a step that reads it then types the wrong words. `custom` has no text yet, so click that one, with `exact: true`.
 - Stop on error is `letter` by default, so a wrong letter holds the cursor until the right key, five misses, or Space.
+- Only 15 and 30 seconds are timed for real. `60s` and `120s` are not, as they would take minutes.
 - The big number on the result counts up for about a second. Take a picture once `Recent results` is there, which comes last.
 - A row's `duration` is in whole seconds, rounded down, and the screen rounds to the nearest: 1.6 seconds is `1` in the row and `2s` on screen.

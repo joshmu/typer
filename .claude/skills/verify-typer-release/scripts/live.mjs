@@ -1,25 +1,29 @@
 #!/usr/bin/env node
 /**
- * Says whether a commit is the one that the live site serves. It only reads.
+ * Says whether a commit is the one that the live site serves, and whether the
+ * command that would roll it back can reach the project. It only reads.
  *
  *   live.mjs             is the head of main live?
  *   live.mjs <commit>    is this commit live?
  *
- * Needs `gh`, logged in, and a build of that commit served by
+ * Needs `gh` and `vercel`, logged in, and a build of that commit served by
  * `typer.mjs up --built`, to compare file by file with what is live. Prints
  * JSON, keeps it as evidence, and exits 1 unless everything agrees.
  */
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
 	proof,
 	ROOT,
-	readState,
-	SOURCES,
+	runningServer,
+	sourcesOf,
 } from "../../verify-typer-site/scripts/typer.mjs";
 
 const SITE = "https://typer.joshmu.dev";
+/** The Vercel team of the site. Its id works where its name may be refused. */
+const SCOPE = "team_jeRE1OMgJlBepc8N5i9mhpnv";
 
 const run = (command, ...args) =>
 	execFileSync(command, args, {
@@ -30,17 +34,35 @@ const run = (command, ...args) =>
 const github = (path) =>
 	JSON.parse(run("gh", "api", `repos/{owner}/{repo}/${path}`));
 
-/** Whether the site's sources are the same in a commit and another, or here. */
-function sameSources(commit, other) {
+/** Names the content of a commit's sources: equal names, equal files. */
+function sources(commit) {
 	try {
-		const commits = other ? [commit, other] : [commit];
-		run("git", "diff", "--quiet", ...commits, "--", ...SOURCES);
-	} catch (error) {
-		if (error.status === 1) return false;
+		return sourcesOf(commit);
+	} catch {
 		throw new Error(`git doesn't know ${commit}; run git fetch origin`);
 	}
-	if (other) return true;
-	return !run("git", "ls-files", "-o", "--exclude-standard", "--", ...SOURCES);
+}
+
+/** Why a rollback to this deployment would be refused, or null. Only lists. */
+function rollbackFault(deployment) {
+	try {
+		// Away from the checkout, whose own link to a project must not count
+		const list = execFileSync(
+			"vercel",
+			["ls", "typer", "--environment", "production", "--scope", SCOPE],
+			{
+				cwd: tmpdir(),
+				encoding: "utf8",
+				stdio: ["ignore", "pipe", "pipe"],
+				timeout: 60_000,
+			},
+		);
+		const { host } = new URL(deployment);
+		return list.includes(host) ? null : `vercel doesn't list ${host}`;
+	} catch (error) {
+		const said = String(error.stderr ?? "").match(/^Error.*/m)?.[0];
+		return `vercel ls failed: ${said ?? error.message}`;
+	}
 }
 
 async function read(url) {
@@ -83,14 +105,21 @@ if (newest.sha !== commit) {
 	problems.push(`the newest production deployment is of ${newest.sha}`);
 }
 
-const server = readState();
+let build = null;
+try {
+	build = runningServer();
+} catch (error) {
+	problems.push(`no build to compare with: ${error.message}`);
+}
 let files = null;
-if (server?.mode !== "built") {
-	problems.push("no build to compare with; run typer.mjs up --built");
-} else if (!sameSources(commit)) {
-	problems.push("the site's sources in this checkout are not that commit's");
-} else {
-	files = await compareFiles(server.url);
+if (build && build.mode !== "built") {
+	problems.push("no build to compare with; run typer.mjs down, up --built");
+} else if (build && build.sources !== sources(commit)) {
+	problems.push(
+		"the build served here was not made from that commit's sources",
+	);
+} else if (build) {
+	files = await compareFiles(build.url);
 	const other = files.filter(({ same }) => !same).map(({ path }) => path);
 	if (other.length > 0) {
 		problems.push(`live differs from a build of this commit: ${other}`);
@@ -99,6 +128,8 @@ if (server?.mode !== "built") {
 
 const address = (deployment) =>
 	github(`deployments/${deployment.id}/statuses`)[0]?.environment_url;
+const before = address(previous);
+const cannotRollBack = rollbackFault(before);
 const report = {
 	live: problems.length === 0,
 	problems,
@@ -110,11 +141,12 @@ const report = {
 	previous: {
 		commit: previous.sha,
 		// If so, the files alone can't tell the two commits apart
-		sameSources: sameSources(commit, previous.sha),
-		rollback: `vercel rollback ${address(previous)} --scope joshmu`,
+		sameSources: sources(commit) === sources(previous.sha),
+		rollback: `vercel rollback ${before} --scope ${SCOPE}`,
+		canRollBack: cannotRollBack ?? true,
 	},
 };
 const text = JSON.stringify(report, null, 2);
 console.log(text);
 writeFileSync(join(proof("live-commit"), `${commit.slice(0, 7)}.json`), text);
-if (problems.length > 0) process.exitCode = 1;
+if (problems.length > 0 || cannotRollBack) process.exitCode = 1;
