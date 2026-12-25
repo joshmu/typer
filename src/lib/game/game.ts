@@ -231,6 +231,12 @@ export class Game {
 		this.demonstration = createDemonstration();
 	}
 
+	/** What can be typed now: the road up to the next choice, or its words. */
+	ahead(): string {
+		const { options, textAhead } = this.brain;
+		return options.length ? options.join(" or ") : textAhead;
+	}
+
 	/** Where I am, what is ahead and what I carry. */
 	pockets(): Pockets | null {
 		const { rogue } = this.brain;
@@ -521,7 +527,7 @@ export class Game {
 			const seconds = Math.min(LONGEST_STEP, elapsed / 1000);
 			this.world.paced(elapsed);
 			this.move(seconds);
-			this.world.draw();
+			this.world.drawInTime();
 			this.sound.advance(seconds, this.brain.danger, this.brain.ride.view());
 		};
 		cancelAnimationFrame(this.frame);

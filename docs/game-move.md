@@ -37,7 +37,7 @@ node $P <draft> --settle <file>    # the file here has those changes now
 - **Three things have no body:** the bridge, the hill and the editor (`NOT_DRAWN` in `scene/creatures.ts`). The road keeps their room and says their words, and nothing stands there. There is no design for them yet.
 - **The river is only water.** The road crosses it, but what is said of it shows in the light and not in the water. The draft has a body for it, which lies far outside its room and looks the same dry as wet, so it was left out.
 - **Who wins, and how often,** was last measured in the draft. This repo has no typists that play thousands of rides.
-- **Without a graphics card** the picture takes half a minute and more, most of it shaders, and keys can wait for seconds meanwhile. The question who rides answers before that begins.
+- **Without a graphics card** the picture takes half a minute and more, most of it shaders, which nothing here can shorten. Keys are answered all the time. The browser itself stands still now and then while it builds a shader, and then nothing on the page is redrawn.
 
 ## What could be taken by hand
 

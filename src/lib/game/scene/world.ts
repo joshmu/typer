@@ -8,6 +8,7 @@ import type { Options } from "@/lib/game-options";
 import { within } from "@/lib/utils/deadline";
 import type { Names } from "../choosing/names";
 import {
+	LEVELS as DRAWS,
 	drawnBySoftware,
 	type Level,
 	Quality,
@@ -17,7 +18,7 @@ import { Choose } from "../made/stage/choose";
 import { Early } from "../made/stage/early";
 import { LOOK } from "../made/stage/look";
 import { PLACES } from "../made/stage/places";
-import { send } from "../made/stage/send";
+import { paceBy, send } from "../made/stage/send";
 import { Stage } from "../made/stage/stage";
 import { lanesReady } from "../made/stage/strip";
 import { clearTears, installTear, setTear } from "../made/stage/tear";
@@ -41,8 +42,10 @@ export class PictureLostError extends Error {
 /** Seconds. Without its shaders a thing is drawn all the same, only later and
  * with a stop in the picture, so nobody waits longer for them than this. */
 const SHADERS = 20;
-/** Seconds until the first picture counts as drawn, whatever the card says. */
+/** Seconds until the first picture counts as drawn, whatever the card says.
+ * Without one its shaders alone can take a minute. */
 const DRAWN = 20;
+const DRAWN_PLAINLY = 90;
 /** Seconds in which somebody can come before the ride goes on without him. */
 const COMES = 15;
 
@@ -66,20 +69,35 @@ async function timed(name: string, work: Promise<unknown>) {
 
 const LOOK_AGAIN_MS = 8;
 
+/** Below the lowest level: how finely a picture is drawn when even that takes
+ * too long. Without a card it begins finer than that machine can do well, and
+ * goes no lower than letters that can still be read. */
+const THIN = { plain: 0.6, least: 0.4 };
+/** A frame takes longer than this, and so many in a row: too long. */
+const SLOW_MS = 90;
+const LOOKS = 3;
+
+/** Whether nothing but the processor draws here. Asking takes a while. */
+let isPlainHere: boolean | undefined;
+export function drawsPlainly(): boolean {
+	isPlainHere ??= drawnBySoftware();
+	return isPlainHere;
+}
+
+const isOver = (gl: WebGL2RenderingContext, fence: WebGLSync) =>
+	gl.clientWaitSync(fence, 0, 0) !== gl.TIMEOUT_EXPIRED;
+
 /** Until the card has drawn all it was given. The page can answer keys
  * meanwhile: without a graphics card this takes many seconds. */
-async function drawnBy(renderer: THREE.WebGLRenderer) {
+async function drawnBy(renderer: THREE.WebGLRenderer, seconds = DRAWN) {
 	const gl = renderer.getContext() as WebGL2RenderingContext;
 	const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
 	if (!fence) return;
 	gl.flush();
-	const until = performance.now() + DRAWN * 1000;
-	while (
-		gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED &&
-		performance.now() < until
-	) {
+	const until = performance.now() + seconds * 1000;
+	do {
 		await new Promise((done) => setTimeout(done, LOOK_AGAIN_MS));
-	}
+	} while (!isOver(gl, fence) && performance.now() < until);
 	gl.deleteSync(fence);
 }
 
@@ -127,6 +145,10 @@ const isCalmIn = ({ picture }: Options) => picture.calm === "on";
 
 const LEVELS = { low: "low", medium: "middle", high: "high" } as const;
 
+/** Pixels drawn to a pixel of the page. */
+const ratioOf = (level: Level, thin: number) =>
+	Math.min(devicePixelRatio, DRAWS[level].dpr) * (level === "low" ? thin : 1);
+
 export class World {
 	readonly canvas: HTMLCanvasElement;
 	/** The next to come, once the ones before are on the card. */
@@ -140,14 +162,18 @@ export class World {
 	private drawn = -1;
 	/** Whoever is on the road. */
 	private rider: string;
+	/** A frame that the card is still at, and how long the ones before took. */
+	private sent: { fence: WebGLSync; at: number } | null = null;
+	private took: number[] = [];
 
 	private constructor(
 		readonly renderer: THREE.WebGLRenderer,
 		readonly stage: Stage,
 		readonly quality: Quality,
 		private readonly early: Early,
-		/** How large the place is that it is shown in. */
-		private readonly frame: { size: Opening["size"] },
+		/** How large the place is that it is shown in, and what share of the
+		 * lowest level's points it is drawn with, each way. */
+		private readonly frame: { size: Opening["size"]; thin: number },
 		private isCalm: boolean,
 		/** No graphics card behind WebGL, so everything is drawn more simply. */
 		readonly isPlain: boolean,
@@ -161,11 +187,12 @@ export class World {
 		if (!document.createElement("canvas").getContext("webgl2")) {
 			throw new NoPictureError("WebGL 2 is not available");
 		}
-		const isPlain = drawnBySoftware();
+		const isPlain = drawsPlainly();
 		LOOK.grade();
 		installTear();
 		const renderer = rendererFor(isPlain);
 		hurry(renderer);
+		if (isPlain) paceBy(() => drawnBy(renderer));
 		LOOK.renderer(renderer);
 		// asking after each shader holds up the page until the card has it
 		renderer.debug.checkShaderErrors = import.meta.env.DEV;
@@ -190,7 +217,7 @@ export class World {
 		const { place } = brain.view();
 		const early = new Early({ first: place });
 		const { country } = early;
-		const frame = { size };
+		const frame = { size, thin: isPlain ? THIN.plain : 1 };
 		const quality = new Quality(
 			renderer,
 			country.sun,
@@ -199,6 +226,11 @@ export class World {
 			},
 			() => frame.size(),
 		);
+		quality.onChange = (level) => {
+			if (level !== "low" || frame.thin === 1) return;
+			renderer.setPixelRatio(ratioOf(level, frame.thin));
+			renderer.setSize(...frame.size(), false);
+		};
 		quality.set(isPlain ? "low" : "high");
 		// Whoever is met first walks in once the first picture is there.
 		const rested = Promise.withResolvers<void>();
@@ -214,6 +246,11 @@ export class World {
 			want(`place ${place}`),
 		]);
 		load(brain.company).catch(() => {});
+		// Without a card nobody says when a shader is ready, and the first thing
+		// that asks for an answer holds up the page until all of them are.
+		if (isPlain) {
+			await timed("plain shaders", drawnBy(renderer, DRAWN_PLAINLY));
+		}
 
 		const start = performance.now();
 		const stage = new Stage({ calm, early, first: place });
@@ -232,7 +269,7 @@ export class World {
 		if (!isPlain) await quality.choose(() => world.draw());
 		stage.start(brain);
 		world.draw();
-		await drawnBy(renderer);
+		await drawnBy(renderer, isPlain ? DRAWN_PLAINLY : DRAWN);
 		performance.measure("first picture", { start });
 		world.coming = world.finish(rested.resolve);
 		return world;
@@ -310,12 +347,50 @@ export class World {
 		stage.tall = height;
 		stage.camera.aspect = width / height;
 		stage.camera.updateProjectionMatrix();
-		quality.set(quality.level);
+		// The canvas is emptied by this, and the page waits for the card: not for
+		// nothing.
+		const { canvas, frame } = this;
+		const ratio = ratioOf(quality.level, frame.thin);
+		const isAsBefore =
+			canvas.width === Math.floor(width * ratio) &&
+			canvas.height === Math.floor(height * ratio);
+		if (!isAsBefore) quality.set(quality.level);
 	}
 
 	draw() {
 		this.renderer.render(this.stage.scene, this.stage.camera);
 		this.drawn = this.renderer.info.render.frame;
+	}
+
+	/** Draws, unless the card is still at the frame before: on a slow computer
+	 * frames would stand in line, and a key would wait behind all of them. */
+	drawInTime() {
+		if (!this.isPlain && this.quality.level !== "low") return this.draw();
+		const gl = this.renderer.getContext() as WebGL2RenderingContext;
+		if (this.sent) {
+			const { fence, at } = this.sent;
+			const took = performance.now() - at;
+			if (!isOver(gl, fence) && took < DRAWN * 1000) return;
+			gl.deleteSync(fence);
+			this.sent = null;
+			this.thinOut(took);
+		}
+		const at = performance.now();
+		this.draw();
+		const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+		gl.flush();
+		if (fence) this.sent = { fence, at };
+	}
+
+	/** The quickest of a few counts, since one can have been held up. */
+	private thinOut(milliseconds: number) {
+		const { took, frame, quality } = this;
+		if (took.push(milliseconds) < LOOKS) return;
+		const quickest = Math.min(...took.splice(0));
+		if (quickest < SLOW_MS || frame.thin <= THIN.least) return;
+		const share = Math.sqrt(SLOW_MS / quickest);
+		frame.thin = Math.max(THIN.least, frame.thin * share);
+		quality.set(quality.level);
 	}
 
 	/** Draws again if something else has been drawn since. Whoever is still
@@ -358,7 +433,9 @@ export class World {
 				]),
 			() => put([...lanesReady(), ...waysReady(), stage.passage.mesh]),
 			() => warm(renderer, stage.scene, stage.camera),
-			...Object.keys(PLACES).map((id) => async () => {
+			// without a card each holds up the picture for seconds, and most rides
+			// see three or four of them
+			...(this.isPlain ? [] : Object.keys(PLACES)).map((id) => async () => {
 				await want(`place ${id}`);
 				await put(stage.country.add(id));
 			}),

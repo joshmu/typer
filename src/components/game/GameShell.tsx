@@ -31,7 +31,7 @@ import Notice from "./Notice";
 import PausePanel from "./PausePanel";
 import Question from "./Question";
 import Shelf from "./Shelf";
-import { WORLD_INK } from "./world-ink";
+import { WORLD_INK, WORLD_PLATE } from "./world-ink";
 
 /** Opened by few, and never first. */
 const OptionsMenu = lazy(() => import("./options/OptionsMenu"));
@@ -39,6 +39,8 @@ const OptionsMenu = lazy(() => import("./options/OptionsMenu"));
 const PACE_MS = 1000;
 /** A picture that takes longer than this may not be coming at all. */
 const LATE_MS = 20_000;
+/** Without a graphics card it is late when it takes this long. */
+const LATE_PLAIN_MS = 100_000;
 
 type GameModule = typeof import("@/lib/game");
 type Making = "loading" | "ready" | "failed" | "no-picture";
@@ -80,6 +82,8 @@ export default function GameShell() {
 	const [optionsOpen, setOptionsOpen] = createSignal(false);
 	const [pace, setPace] = createSignal<Pace>();
 	const [notice, setNotice] = createSignal<Told | null>(null);
+	/** The next letters, as text: only where the picture can't keep up. */
+	const [written, setWritten] = createSignal("");
 	const [road, setRoad] = createSignal("");
 	const [pockets, setPockets] = createSignal<Pockets | null>(null);
 	const [ending, setEnding] = createSignal<Ending>();
@@ -124,7 +128,10 @@ export default function GameShell() {
 	createEffect(() => {
 		setIsLate(false);
 		if (making() !== "loading") return;
-		const timer = setTimeout(() => setIsLate(true), LATE_MS);
+		const timer = setTimeout(
+			() => setIsLate(true),
+			isPlain() ? LATE_PLAIN_MS : LATE_MS,
+		);
 		onCleanup(() => clearTimeout(timer));
 	});
 	createEffect(() => {
@@ -176,6 +183,10 @@ export default function GameShell() {
 		return now;
 	}
 
+	const write = () => {
+		if (isPlain()) setWritten(game?.ahead() ?? "");
+	};
+
 	// ---- opening
 
 	/** Keys that came before the names were there to take them. */
@@ -195,7 +206,7 @@ export default function GameShell() {
 			}
 			code = await import("@/lib/game");
 			if (closed || !hostRef) return;
-			setIsPlain(code.drawnBySoftware());
+			setIsPlain(code.drawsPlainly());
 			const opened = await code.openGame(hostRef, {
 				first: firstRide(code),
 				names: who,
@@ -208,7 +219,10 @@ export default function GameShell() {
 					goes: (hero) =>
 						void keep((was) => ({ ...was, hero, next: undefined })),
 					notice: setNotice,
-					road: setRoad,
+					road: (words) => {
+						setRoad(words);
+						write();
+					},
 					ending: finish,
 					lastLine: setLastLine,
 					chosen: chooseNext,
@@ -218,6 +232,7 @@ export default function GameShell() {
 			});
 			if (closed) return opened.close();
 			game = opened;
+			write();
 			if (handsOff()) game.demonstrate();
 			if (document.hidden) game.pause();
 			if (testMode) {
@@ -397,6 +412,7 @@ export default function GameShell() {
 			return;
 		}
 		game?.press(letter);
+		write();
 	}
 
 	function onEscape(event: KeyboardEvent) {
@@ -595,6 +611,19 @@ export default function GameShell() {
 						{now().wpm} words a minute, {now().accuracy}% right
 					</p>
 				)}
+			</Show>
+
+			<Show when={isPlain() && making() === "ready" && !handsOff()}>
+				<Show when={phase() === "waiting" || phase() === "riding"}>
+					<p
+						data-testid="game-written"
+						aria-hidden="true"
+						class={`pointer-events-none absolute bottom-5 left-1/2 w-[min(36rem,90vw)] -translate-x-1/2 overflow-hidden rounded-xl px-5 py-2.5 font-mono text-2xl whitespace-pre ${WORLD_PLATE}`}
+					>
+						<span class="underline underline-offset-4">{written()[0]}</span>
+						{written().slice(1)}
+					</p>
+				</Show>
 			</Show>
 
 			<Show when={optionsOpen()}>

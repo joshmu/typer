@@ -60,7 +60,7 @@ It answers before there is a picture: the question who rides is plain text in th
 - **What it says over the world** (a place, a find, a lesson) comes one thing at a time and goes by itself (`notices.ts`).
 - **Keys** follow the character, so Dvorak and AZERTY work. A layout with no Latin letters falls back to the position (`typed-letter.ts`). Held keys count once.
 - **No keyboard** (a phone or tablet): the page says so kindly and the game rides by itself. The first key from a connected keyboard asks who rides.
-- **No graphics card**: it is drawn more simply and says so. **No WebGL 2** at all: it says what to turn on. **WebGL lost**: the ride waits, and goes on when the picture is back.
+- **No graphics card**: it says so before the picture comes, draws more simply and with fewer points, never lets a key wait for a frame, and writes the next words as text under the picture. **No WebGL 2** at all: it says what to turn on. **WebGL lost**: the ride waits, and goes on when the picture is back. **Something that never comes**, a worker, a shader, storage, a rider: it is done another way or left out after some seconds, and when the picture itself is late the page offers to begin again.
 - **Less motion**: the camera stops swinging and looking round.
 - **Screen readers** hear who can be chosen, what the road says from one choice to the next with the words on offer, and how a ride ended. The book is plain text.
 - **Sound** follows the site's own sound switch, which is off until somebody turns it on; the key 0 is that switch too. Nothing is made for it, and none of its code is fetched, before a key that is to be heard.

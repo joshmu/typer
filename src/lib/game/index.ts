@@ -56,7 +56,6 @@ export async function openGame(
 export { chosenRide, freshRide, newSeed, pageAgain, rideFor } from "./choices";
 export { readFriendPage, writeFriendPage } from "./friend-link";
 export type { Ending, Game, Listener, Pace, Phase } from "./game";
-export { drawnBySoftware } from "./made/road/smooth";
 export { UNLOCKS } from "./made/rules/scenes";
 export { addEnded, newProgress } from "./progress";
-export { NoPictureError, PictureLostError } from "./scene/world";
+export { drawsPlainly, NoPictureError, PictureLostError } from "./scene/world";
