@@ -56,9 +56,7 @@ test("a key does a small, steady amount of work", async ({ page }) => {
 		}
 	});
 	const start = await info(page);
-	const shaders = () => page.evaluate(() => window.__work?.shaders ?? 0);
-	const built = await shaders();
-	expect(built).toBeGreaterThan(0);
+	expect(await page.evaluate(() => window.__work?.shaders)).toBeGreaterThan(0);
 	const most = { letter: 0, choice: 0 };
 
 	for (let typed = 0; typed < KEYS; typed++) {
@@ -68,20 +66,23 @@ test("a key does a small, steady amount of work", async ({ page }) => {
 			const game = window.__comeTrue?.game;
 			if (!count || !game) throw new Error("nothing to count with");
 			count.letters = 0;
+			count.shaders = 0;
 			const from = performance.now();
 			game.press(letter);
-			return { letters: count.letters, ms: performance.now() - from };
+			return { ...count, ms: performance.now() - from };
 		}, wants[0]);
 		const kind = wants.length > 1 ? "choice" : "letter";
 		most[kind] = Math.max(most[kind], work.letters);
 		expect(work.ms).toBeLessThan(SLOWEST_KEY_MS);
+		// whoever is still on the way has theirs built between keys
+		expect(work.shaders).toBe(0);
 	}
 
 	const end = await info(page);
 	expect(end.drawCalls).toBeLessThanOrEqual(MOST_DRAW_CALLS);
-	expect(end.programs).toBe(start.programs);
-	expect(await shaders()).toBe(built);
-	// Bodies walk in while this runs. Each brings one texture, for its bones.
+	// Bodies walk in while this runs. Each brings a texture, for its bones, and at
+	// most one kind of material that nobody had before.
+	expect(end.programs - start.programs).toBeLessThanOrEqual(MOST_NEW_BODIES);
 	expect(end.textures - start.textures).toBeLessThanOrEqual(MOST_NEW_BODIES);
 	expect(end.geometries - start.geometries).toBeLessThanOrEqual(
 		MOST_NEW_BODIES * GEOMETRIES_FOR_A_BODY,

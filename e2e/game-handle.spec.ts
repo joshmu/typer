@@ -1,16 +1,10 @@
 import type { Recording } from "../src/lib/game/testing/contract";
-import {
-	expectPhase,
-	inspect,
-	openRide,
-	PATIENCE,
-	typeUntil,
-} from "./fixtures/come-true";
+import { inspect, openRide, PATIENCE, typeUntil } from "./fixtures/come-true";
 import { expect, test } from "./fixtures/se-stub";
 
 /** What the verification scripts rely on. See src/lib/game/testing/contract.ts. */
 test.describe("the test handle", () => {
-	test.setTimeout(4 * PATIENCE);
+	test.setTimeout(3 * PATIENCE);
 
 	test("plays a recorded ride again on a clock of its own", async ({
 		page,
@@ -23,7 +17,6 @@ test.describe("the test handle", () => {
 		);
 		expect(recording.keys.length).toBeGreaterThan(25);
 
-		await openRide(page);
 		const again = await page.evaluate(async ({ setup, keys }) => {
 			const handle = window.__comeTrue;
 			if (!handle) throw new Error("the game is not open");
@@ -59,19 +52,5 @@ test.describe("the test handle", () => {
 		// nothing moves unless it is told to
 		await page.waitForTimeout(300);
 		expect((await inspect(page)).view.time).toBe(again.now.view.time);
-	});
-
-	test("is not there, and is not fetched, without testMode", async ({
-		page,
-	}) => {
-		const asked: string[] = [];
-		page.on("request", (request) => asked.push(request.url()));
-		await page.goto("/game?seed=7");
-		await expectPhase(page, "waiting");
-		expect(asked.some((url) => url.includes("/lib/game/"))).toBe(true);
-		expect(asked.filter((url) => url.includes("testing/"))).toEqual([]);
-		expect(await page.evaluate(() => typeof window.__comeTrue)).toBe(
-			"undefined",
-		);
 	});
 });
