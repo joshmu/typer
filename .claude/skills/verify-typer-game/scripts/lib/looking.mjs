@@ -9,7 +9,7 @@ const LOOKS_A_SECOND = 4;
 
 /** One second of the ride, looked at from inside the page. */
 function lookAtSecond([frames, every, whole]) {
-	const rows = { flips: [], looks: [], bodies: [], laid: [] };
+	const rows = { flips: [], looks: [], bodies: [], laid: [], hidden: [] };
 	for (let i = 0; i < frames; i++) {
 		__step();
 		const frame = window.__frame;
@@ -22,8 +22,12 @@ function lookAtSecond([frames, every, whole]) {
 		const { phase, view, text } = __comeTrue.inspect();
 		if (phase !== "riding" || view.over) continue;
 		const { next, options, ahead } = __comeTrue.sample();
-		const { coming, came, blind } = __look.follow(next, text[0] !== " ");
+		const { coming, came, blind, hidden } = __look.follow(
+			next,
+			text[0] !== " ",
+		);
 		for (const letter of came) rows.laid.push({ frame, ...letter });
+		for (const letter of hidden) rows.hidden.push({ frame, ...letter });
 		if (blind) rows.laid.push({ frame, ...blind, isBlind: true });
 		if (frame % every) continue;
 		const outlines = {};
@@ -66,6 +70,7 @@ export async function lookAt({ url, recording, parts, calm, whole = true }) {
 		looks: [],
 		bodies: [],
 		laid: [],
+		hidden: [],
 		errors: opened.errors,
 	};
 	try {
@@ -85,7 +90,7 @@ export async function lookAt({ url, recording, parts, calm, whole = true }) {
 					FRAMES_A_SECOND / LOOKS_A_SECOND,
 					whole,
 				]);
-				for (const kind of ["flips", "looks", "bodies", "laid"]) {
+				for (const kind of ["flips", "looks", "bodies", "laid", "hidden"]) {
 					all[kind].push(...rows[kind]);
 				}
 				at += frames;
@@ -177,7 +182,7 @@ const line = (id, what, limit, value, bad, note = "", worst = bad[0]) => ({
  * road is not judged yet, for as long as `LIMITS.letters.comes` says and only
  * until its turn. That none comes too late is a line of its own.
  */
-export function judgeLetters({ looks, laid }) {
+export function judgeLetters({ looks, laid, hidden }) {
 	const { px, contrast } = LIMITS.letters;
 	const rows = looks
 		.map((look) => ({
@@ -211,7 +216,8 @@ export function judgeLetters({ looks, laid }) {
 	const faint = when(
 		(letter) => letter.contrast !== null && letter.contrast < contrast,
 	);
-	const covered = when((letter) => letter.covered);
+	const inFrames = (some) => Math.max(0, ...some.map(({ frames }) => frames));
+	const deepest = hidden.toSorted((a, b) => b.frames - a.frames)[0];
 	const off = when((letter) => !letter.onScreen);
 	const looksOf = (bad) => `${bad.length} of ${rows.length} looks`;
 	/** Which letters, and how many places before them in the seven. */
@@ -250,10 +256,13 @@ export function judgeLetters({ looks, laid }) {
 		line(
 			"letter-covered",
 			"and nothing is in front of them",
-			"0 looks",
-			rows.length ? covered.length : null,
-			covered,
-			looksOf(covered),
+			"0 letters",
+			rows.length ? new Set(hidden.map(({ id }) => id)).size : null,
+			hidden.map(({ frame }) => seconds(frame)),
+			deepest
+				? `the longest was ${deepest.frames} frames, "${deepest.letter}"; ${inFrames(hidden.filter(({ isNext }) => isNext))} frames for a letter whose turn it was`
+				: "",
+			deepest && seconds(deepest.frame),
 		),
 		line(
 			"letter-off",

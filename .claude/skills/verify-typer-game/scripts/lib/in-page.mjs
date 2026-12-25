@@ -9,7 +9,8 @@
  *                   numbers from 1, or darker, the same below 0
  *   follow(ls, isTurn)  told in every frame of the letters to come: which of
  *                   them are still coming up and were never seen, and whether
- *                   the turn of one has come before that
+ *                   the turn of one has come before that. And which have gone
+ *                   behind something after they were seen
  *   contrast(l)     how far the ink of a letter is from what is round it
  *   ink(l)          the colour of a letter as it is drawn, and how tall it is
  *   outline(who)    how much of somebody's outline stands out, and where their
@@ -43,7 +44,8 @@ export function install({ flash, stands, comes }) {
 
 	// ---- letters that are only just laid
 
-	/** By id: how many frames it has been one of the next, and if it was seen. */
+	/** By id: how many frames it has been one of the next, if it was seen, and
+	 * for how many frames something has been in front of it since. */
 	let known = new Map();
 
 	function follow(letters, isTurn) {
@@ -51,17 +53,24 @@ export function install({ flash, stands, comes }) {
 		known = new Map();
 		const coming = [];
 		const came = [];
+		const hidden = [];
 		let blind = null;
 		for (const [
 			places,
 			{ id, letter, covered, onScreen },
 		] of letters.entries()) {
-			const old = before.get(id) ?? { frames: 0, isSeen: false };
+			const old = before.get(id) ?? { frames: 0, isSeen: false, behind: 0 };
 			const isSeen = onScreen && !covered;
+			const behind = old.isSeen && covered ? old.behind + 1 : 0;
 			known.set(id, {
 				frames: old.frames + 1,
 				isSeen: old.isSeen || isSeen,
+				behind,
 			});
+			if (behind) {
+				const isNext = places === 0 && isTurn;
+				hidden.push({ id, letter, isNext, frames: behind });
+			}
 			if (old.isSeen) continue;
 			if (isSeen) {
 				if (old.frames) came.push({ id, letter, places, frames: old.frames });
@@ -71,7 +80,7 @@ export function install({ flash, stands, comes }) {
 				coming.push(id);
 			}
 		}
-		return { coming, came, blind };
+		return { coming, came, blind, hidden };
 	}
 
 	// ---- flashing
