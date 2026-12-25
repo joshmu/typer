@@ -37,6 +37,8 @@ const smooth = (k: number) => {
 	return k * k * (3 - 2 * k);
 };
 
+/** Whether words are thrown. */
+const SHOWN = false as boolean;
 export class Fly {
 	private words: Word[] = [];
 	constructor(private road: BlockRoad) {}
@@ -57,6 +59,17 @@ export class Fly {
 			landed?: () => void;
 		} = {},
 	) {
+		/*
+		 * Not any more. They flew to where whoever it is would stand by the road,
+		 * and he has not been drawn there since the picture is of him (`frame.ts`):
+		 * what was left was a word standing in the air before him, back to front in
+		 * the mirror, three on top of each other when it was true of three. What is
+		 * said of him is seen on him and in the light behind him.
+		 */
+		if (!SHOWN) {
+			o.landed?.();
+			return;
+		}
 		if (this.words.length > 5) {
 			return;
 		}

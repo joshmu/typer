@@ -28,6 +28,7 @@ import {
 	type Told,
 } from "../../scene/cast";
 import { REAL } from "./bounds";
+import { Double } from "./double";
 import type { Stage, Thing } from "./stage";
 
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -79,7 +80,9 @@ export interface Star {
 function fills(noun: string, body: Told, scale: number) {
 	const f = still(noun, body, scale);
 	const p = (
-		body as unknown as { p?: { bones?: THREE.Bone[]; mesh: THREE.Object3D } }
+		body as unknown as {
+			p?: { bones?: THREE.Bone[]; mesh: THREE.Mesh; home: THREE.Vector3[] };
+		}
 	).p;
 	/* asleep, on end, reaching: as he is, and not as he stands by nature */
 	if (p?.bones) {
@@ -87,6 +90,7 @@ function fills(noun: string, body: Told, scale: number) {
 		let top = 0;
 		let a = 0;
 		let z = 0;
+		const ends = tips(p.mesh.geometry, p.home);
 		p.bones.forEach((b, i) => {
 			const m = (POOL[i] ??= new THREE.Matrix4()).compose(
 				b.position,
@@ -101,11 +105,29 @@ function fills(noun: string, body: Told, scale: number) {
 				m.premultiply(POOL[up]);
 			}
 			const e = m.elements;
-			top = Math.max(top, e[13]);
 			a = Math.min(a, e[12]);
 			z = Math.max(z, e[12]);
+			/*
+			 * not the joint, but what hangs on it: a boar on his hind legs is a third
+			 * taller than his neck
+			 */
+
+			/*
+			 * and what he holds out towards us is nearer, and so stands higher in the
+			 * picture
+			 */
+			for (const q of ends[i]) {
+				const y = (e[1] * q.x + e[5] * q.y + e[9] * q.z + e[13]) * k;
+				const out =
+					(NEAR.c * (e[2] * q.x + e[6] * q.y + e[10] * q.z + e[14]) -
+						NEAR.s * (e[0] * q.x + e[4] * q.y + e[8] * q.z + e[12])) *
+					k;
+				top = Math.max(
+					top,
+					(y - NEAR.eye) / Math.max(0.4, 1 - out * NEAR.per) + NEAR.eye,
+				);
+			}
 		});
-		top *= k * 1.08;
 		a *= k;
 		z *= k;
 		if (top > f.h) {
@@ -121,6 +143,64 @@ function fills(noun: string, body: Told, scale: number) {
 	return f;
 }
 const POOL: THREE.Matrix4[] = [];
+/**
+ * How he stood a frame ago, in his own measure: a metre of his over how far off
+ * he is, how high the eye is over his feet, and how he is turned.
+ */
+const NEAR = { per: 0, eye: 0, c: Math.cos(0.3), s: Math.sin(0.3) };
+/**
+ * For each joint the furthest there is of him on it, eight ways, from the
+ * joint: a hand that hangs is the highest there is of him when he throws it up.
+ * Every fifth point is near enough, and it is done once for a body.
+ */
+const TIPS = new WeakMap<THREE.BufferGeometry, THREE.Vector3[][]>();
+const WAYS = [
+	[0, 1, 0],
+	[-1, 0.3, 0],
+	[1, 0.3, 0],
+	[-1, -0.6, 0],
+	[1, -0.6, 0],
+	[0, -1, 0],
+	[0, 0.3, 1],
+	[0, 0.3, -1],
+];
+function tips(g: THREE.BufferGeometry, home: THREE.Vector3[]) {
+	let t = TIPS.get(g);
+	if (t) {
+		return t;
+	}
+	const P = g.getAttribute("position");
+	const I = g.getAttribute("skinIndex");
+	const W = g.getAttribute("skinWeight");
+	const G = g.getAttribute("grow");
+	const best = home.map(() => WAYS.map(() => [-1e9, -1]));
+	for (let i = 0; i < P.count; i += 5) {
+		if (W.getX(i) < 0.5 || (G && G.getX(i) > 0)) {
+			continue;
+		}
+		const j = I.getX(i);
+		const o = home[j];
+		if (!o) {
+			continue;
+		}
+		const x = P.getX(i) - o.x;
+		const y = P.getY(i) - o.y;
+		const z = P.getZ(i) - o.z;
+		WAYS.forEach((w, k) => {
+			const d = x * w[0] + y * w[1] + z * w[2];
+			if (d > best[j][k][0]) {
+				best[j][k] = [d, i];
+			}
+		});
+	}
+	t = best.map((b, j) =>
+		[...new Set(b.map((x) => x[1]))]
+			.filter((i) => i >= 0)
+			.map((i) => new THREE.Vector3().fromBufferAttribute(P, i).sub(home[j])),
+	);
+	TIPS.set(g, t);
+	return t;
+}
 function still(noun: string, body: Told, scale: number) {
 	const own = heavy(body);
 	const r = REAL[noun];
@@ -253,9 +333,11 @@ export class Framing {
 		mid: number;
 	} | null = null;
 	private cast = shadow();
+	/** Himself again in the water of the mirror. */
+	readonly double = new Double();
 	constructor(private s: Stage) {}
 	reset() {
-		this.cast.mesh.visible = false;
+		this.cast.mesh.visible = this.double.mesh.visible = false;
 		this.star = this.old = null;
 		this.box = null;
 		this.rise = 0;
@@ -657,7 +739,7 @@ export class Framing {
 		}
 		if (!q) {
 			this.box = null;
-			this.cast.mesh.visible = false;
+			this.cast.mesh.visible = this.double.mesh.visible = false;
 			return;
 		}
 		{
@@ -672,7 +754,7 @@ export class Framing {
 					mid: q.mid,
 				};
 			} else {
-				const e = 1 - Math.exp(-dt * (q.h > u.h ? 4 : 0.8));
+				const e = 1 - Math.exp(-dt * (q.h > u.h ? 12 : 0.8));
 				for (const k of ["h", "wide", "mid"] as const) {
 					u[k] += (q[k] - u[k]) * e;
 					q[k] = u[k];
@@ -727,7 +809,7 @@ export class Framing {
 		 */
 		const span = 2 * d * t0;
 		const H = Math.min(
-			Math.min(this.frac, this.room * 1.08) * span,
+			Math.min(this.frac, this.room) * span,
 			(0.7 * span * c.aspect * q.h) / (2 * across),
 		);
 		const VAST = H / q.h;
@@ -769,7 +851,17 @@ export class Framing {
 				.addScaledVector(R, sx * d * th)
 				.setY(foot0)
 				.project(c);
-			this.room = clamp(((LIGHT.has(q.noun) ? 0.8 : 0.92) - T.y) / 2, 0.2, 1);
+			/*
+			 * how high he is is told for a lens of forty degrees, and most lenses
+			 * here are longer: the room over his feet has to be told for the same
+			 * one, or he stands a third too tall and his head is out of the picture
+			 */
+			this.room = clamp(
+				(((LIGHT.has(q.noun) ? 0.8 : 0.92) - T.y) / 2) *
+					(tv / Math.tan(Math.PI / 9)),
+				0.2,
+				1,
+			);
 			this.above = clamp(
 				(E2.copy(s.hero.position).project(c).y - T.y) * 0.5,
 				0,
@@ -782,11 +874,13 @@ export class Framing {
 		T.y = foot0 - H * 1.1 * (1 - risen);
 		const k2 = VAST * q.scale;
 		const y2 = yaw + 0.3;
+		NEAR.per = VAST / d;
+		NEAR.eye = (E.y - foot0) / VAST;
 		q.put(T, k2, y2);
 		{
 			const m = this.cast.mesh;
 			if (!m.parent) {
-				s.scene.add(m);
+				s.scene.add(m, this.double.mesh);
 			}
 			const z = k2 / q.scale;
 			const on = risen;
@@ -802,6 +896,12 @@ export class Framing {
 			m.scale.set(w * 1.25, 1, H * 1.5);
 			this.cast.k.value = on * low * (LIGHT.has(q.noun) ? 0.55 : 1);
 			this.cast.foot.value = Math.min(0.3, (q.deep * z) / (H * 1.5));
+			/* on water there is no shadow, there is he */
+			const wet = s.country.lit === "mirror";
+			if (wet) {
+				m.visible = false;
+			}
+			this.double.update(wet ? q : null, foot0, H, on, s.clock);
 		}
 		const big = k2 / q.scale;
 		this.gone = { p: T.clone(), k: k2, yaw: y2, h: H };

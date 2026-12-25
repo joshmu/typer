@@ -44,9 +44,9 @@ const KEEP: Record<string, Partial<Mood>> = {
 	valley: { sky: 0.46, mist: 0.5, near: 0.6, far: 0.6 },
 	harbour: { sky: 0.62, mist: 0.6, near: 0.35, far: 0.42, fill: 0.7 },
 	mirror: {
-		sky: 0.5,
-		mist: 0.5,
-		twin: 0.5,
+		sky: 0.92,
+		mist: 0.8,
+		twin: 0.72,
 		sun: 0.6,
 		fill: 0.36,
 		shadeK: 0.8,

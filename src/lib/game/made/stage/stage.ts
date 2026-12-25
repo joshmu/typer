@@ -4663,15 +4663,14 @@ export class Stage {
 		});
 	}
 	/**
-	 * Room in the picture for the name of a place: he is through, and nobody
-	 * large is there.
+	 * Room in the picture for the name of a place: he is through, and there is no
+	 * word to choose just now.
 	 */
 	get quiet() {
 		return (
 			!this.passage.on &&
 			!this.under &&
-			this.lamp.staging.k < 0.15 &&
-			!this.gap &&
+			!(this.gap && this.gap.s0 - this.shownS < 7) &&
 			!this.lanesNow() &&
 			!this.guides.length
 		);

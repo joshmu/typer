@@ -264,12 +264,12 @@ export const PLAN: Record<string, PlaceLook & { surf: number }> = {
 	/* rose. First light on water one finger deep */
 	mirror: {
 		surf: SURF.salt,
-		dusk: { mist: 0.76, top: 0.6, cool: 0.0 },
+		dusk: { mist: 0.6, top: 0.2, cool: 0.0 },
 		road: { block: 0x3d2230, ink: 0xfff4f2 },
-		floor: 0xefc9c2,
+		floor: 0x4a3340,
 		sky: {
-			mist: 0xf0b9b0,
-			top: 0xd08aa2,
+			mist: 0xe0a298,
+			top: 0x7a4468,
 			near: 110,
 			far: 460,
 			sun: 0xffe4d8,

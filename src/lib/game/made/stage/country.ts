@@ -678,6 +678,14 @@ export class Country {
 	 * is the place's own again.
 	 */
 	weather(sky: Partial<Sky> | null, dry = false) {
+		if (sky && dry && this.air.id === "mirror") {
+			return;
+		}
+		/*
+		 * the lake is one finger deep: whoever goes under in it comes out in the
+		 * same picture, and not in the green of the sea, where he stayed for forty
+		 * seconds
+		 */
 		for (const r of this.rows) {
 			if (r.kind.name === "rain") {
 				r.crowd.thin = dry ? 0 : this.crowded;
@@ -783,7 +791,11 @@ export class Country {
 			out.y = lerp(out.y, r.y, q);
 			out.colour = blend(out.colour, floor, q * 0.55);
 			out.marks[0] *= 1 - q;
-			if (out.y > -3.4 + up) {
+			if (
+				out.y > -3.4 + up &&
+				own.surf !==
+					6 /* in the mirror it is water all the same: one finger deep */
+			) {
 				out.marks[2] *= 1 - ss(0.1, 0.5, q);
 			}
 		}
@@ -1307,8 +1319,8 @@ export class Country {
 							mk.w = max( mk.w, in1 * uIce );
 						}
 						float surfK = surfAt( vAt );
-						if ( surfK > 5.5 && surfK < 6.5 && mk.z > 0.5 && mk.w < 0.5 ) discard;
-						vec3 flatN = normalize( cross( dFdx( vNow ), dFdy( vNow ) ) );
+						if ( surfK > 5.5 && surfK < 6.5 && ( ( mk.z > 0.5 && mk.w < 0.5 ) || veiled( vAt ) > 0.5 ) ) discard;
+						/* and land that belongs to the next place, or the last, is water too as long as he is here */ vec3 flatN = normalize( cross( dFdx( vNow ), dFdy( vNow ) ) );
 #ifdef USE_FOG
 						gAns = answer( cameraPosition + vFogRay );
 						gOpen = smoothstep( -0.04, 0.12, vFogRay.y / length( vFogRay ) );
@@ -1870,6 +1882,13 @@ export class Country {
 		this.fog.near += k;
 		this.fog.far += k;
 	}
+	/**
+	 * In the mirror there is no land to be seen, only the sky again: so it is not
+	 * drawn. A frozen river is.
+	 */
+	private bareOf() {
+		this.land.visible = this.air.id !== "mirror" || this.cuts.length > 0;
+	}
 	private meX = 0;
 	private meAt = { x: 0, z: 0 };
 	update(dt: number, x: number, y = 0, z = 0) {
@@ -1939,6 +1958,7 @@ export class Country {
 			l.target.updateMatrixWorld();
 		}
 		this.carry(dt, x, y, z, a);
+		this.bareOf();
 		{
 			const b = this.surf.uBorder.value;
 			b.set(

@@ -490,6 +490,8 @@ export class World {
 			...(this.isPlain ? [] : Object.keys(PLACES)).map((id) => async () => {
 				await want(`place ${id}`);
 				await put(stage.country.add(id));
+				// the water there shows whoever has the picture a second time
+				if (id === "mirror") await put([stage.framing.double.mesh]);
 			}),
 		];
 		// what fails here is made when it is met, with a stop in the picture

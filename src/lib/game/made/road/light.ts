@@ -630,6 +630,171 @@ const HALL = /* glsl */ `
 	}
 `;
 /**
+ * The mirror: a black lake under torn cloud, and what was drowned in it. A town
+ * too far off to have windows; before it pylons that still carry their wires,
+ * and spires; and near by, the lamps of a street that goes on below. Everything
+ * in it is asked for by how high above the water it is, and below the line of
+ * the water the same thing is asked for again, so nothing is there twice and
+ * nothing is drawn but the sky.
+ */
+const LAKE = /* glsl */ `
+	float lH( float n ) {
+		return fract( fract( n * 0.61803 + 0.137 ) * ( fract( n * 0.31831 ) + 3.71 ) * 41.7 );
+	}
+	float lBar( float d, float w, float px ) {
+		return smoothstep( w + px, w - px * 0.3, abs( d ) );
+	}
+	/** Roofs and blocks, a skyline: and gaps where it went down altogether. */ float lTown( float s, float y, float px ) {
+		float a = 0.0;
+		{
+			float fk = 0.0;
+			float w = 47.0;
+			float q = s / w;
+			float i = floor( q );
+			float x = ( fract( q ) - 0.5 ) * w;
+			float h = lH( i + 31.0 * fk );
+			float big = smoothstep( 0.20, 0.75, lH( floor( i / 5.0 ) + 50.0 * fk ) );
+			if ( big < 0.02 ) return 0.0;
+			float half1 = w * ( 0.38 + 0.12 * lH( i + 5.0 ) );
+			float top = 6.0 + ( 12.0 + 84.0 * h * h * h ) * big;
+			float kind = lH( i + 77.0 );
+			if ( kind < 0.3 ) top -= ( x / half1 ) * 9.0 * h * big;
+			else if ( kind < 0.42 ) top += 26.0 * step( abs( x - half1 * 0.3 ), 1.6 ) * big;
+			else if ( kind < 0.6 ) top += 9.0 * step( abs( x ), half1 * 0.55 ) * big;
+			if ( y > top + px ) return 0.0;
+			a = max( a, smoothstep( top + px, top - px, y ) * smoothstep( half1 + px, half1 - px, abs( x ) ) * smoothstep( 0.02, 0.2, big ) );
+		}
+		return a;
+	}
+	/** Every so often a pylon, and between them a spire or a tower with its floors open. */ float lMid( float s, float y, float px ) {
+		float W = 168.0;
+		float q = s / W;
+		float i = floor( q );
+		float x = ( fract( q ) - 0.5 ) * W;
+		float a = 0.0;
+		if ( abs( x ) < 36.0 ) {
+			float Y = y + 26.0 * lH( i + 3.0 );
+			float X = x - ( lH( i + 9.0 ) - 0.5 ) * 0.17 * Y;
+			if ( abs( X ) < 26.0 && Y < 108.0 ) {
+				float w = mix( 11.0, 1.3, smoothstep( 0.0, 1.0, min( Y / 74.0, 1.0 ) ) );
+				a = lBar( abs( X ) - w, 0.55, px );
+				a = max( a, lBar( X, 0.4, px ) * step( 66.0, Y ) );
+				if ( abs( X ) < w && Y < 100.0 ) {
+					float c = Y / ( w * 1.5 + 2.5 );
+					float f = fract( c );
+					a = max( a, max( lBar( X - w * ( 2.0 * f - 1.0 ), 0.34, px ), lBar( X + w * ( 2.0 * f - 1.0 ), 0.34, px ) ) );
+				}
+				for ( int k = 0; k < 3; k++ ) {
+					float fk = float( k );
+					float L = 21.0 - fk * 4.0;
+					float d = Y - 70.0 - fk * 13.0;
+					float in1 = step( abs( X ), L );
+					a = max( a, in1 * max( lBar( d, 0.5, px ), lBar( d - 3.4 * ( 1.0 - abs( X ) / L ), 0.4, px ) ) );
+					a = max( a, lBar( abs( X ) - L, 0.35, px ) * step( abs( d + 2.2 ), 2.2 ) );
+				}
+				a *= smoothstep( 104.0 + px, 104.0 - px, Y );
+			}
+		}
+		/* the wires, from arm to arm */ {
+			float u = fract( q + 0.5 );
+			float j = floor( q + 0.5 );
+			float line = 66.0 - 26.0 * mix( lH( j + 2.0 ), lH( j + 3.0 ), u ) - 112.0 * u * ( 1.0 - u );
+			float d = min( abs( y - line ), abs( y - line - 13.0 ) );
+			if ( d < 0.10 + px && lH( j + 60.0 ) > 0.22 ) a = max( a, lBar( d, 0.10, px * 0.85 ) * 0.8 );
+		}
+		/* between two of them */ {
+			float z = fract( q + 0.5 ) - 0.5;
+			float j = floor( q + 0.5 ) + 200.0;
+			float kind = lH( j );
+			float xx = z * W - ( lH( j + 4.0 ) - 0.5 ) * 60.0;
+			float le = ( lH( j + 6.0 ) - 0.5 ) * 0.22;
+			float yy = y + 14.0 * lH( j + 8.0 );
+			xx -= le * yy;
+			if ( abs( xx ) > 46.0 ) return a;
+			if ( kind < 0.42 ) {
+				float b = max( smoothstep( 9.0 + px, 9.0 - px, abs( xx ) ) * step( yy, 41.0 ), smoothstep( 10.5 + px, 10.5 - px, abs( xx ) + max( 0.0, yy - 40.0 ) * 0.235 ) * step( 40.0, yy ) );
+				b *= 1.0 - step( abs( abs( xx ) - 3.6 ), 1.6 ) * step( 27.0, yy ) * step( yy, 36.0 - pow( abs( abs( xx ) - 3.6 ), 2.0 ) );
+				b = max( b, max( lBar( xx, 0.45, px ) * step( abs( yy - 88.0 ), 6.0 ), lBar( yy - 90.0, 0.45, px ) * step( abs( xx ), 2.6 ) ) );
+				b = max( b, smoothstep( 30.0 + px, 30.0 - px, abs( xx - 22.0 ) + max( 0.0, yy - 12.0 ) * 1.1 ) * step( yy, 28.0 ) * step( abs( xx - 24.0 ), 17.0 ) );
+				a = max( a, b );
+			}
+			else if ( kind < 0.74 ) {
+				float top = 52.0 + 34.0 * lH( j + 2.0 ) + 5.0 * floor( 3.0 * aN( vec2( xx * 0.17, j ) ) );
+				float b = step( abs( xx ), 13.0 ) * step( yy, top );
+				float fl = fract( yy / 7.0 );
+				float hole = step( 0.24, fl ) * step( 0.18, fract( ( xx + 13.0 ) / 5.2 ) ) * step( 0.55, lH( floor( yy / 7.0 ) * 3.0 + floor( ( xx + 13.0 ) / 5.2 ) + j ) ) * smoothstep( 1.4, 0.7, px );
+				a = max( a, b * ( 1.0 - hole ) );
+			}
+		}
+		return a;
+	}
+	/** The lamps of a street, and what is left of its fences. */ float lNear( float s, float y, float px ) {
+		float W = 31.0;
+		float q = s / W;
+		float i = floor( q );
+		float x = ( fract( q ) - 0.5 ) * W;
+		float a = 0.0;
+		if ( lH( i + 11.0 ) > 0.42 ) {
+			float sg = lH( i + 2.0 ) > 0.5 ? 1.0 : -1.0;
+			float h = 8.5 + 5.5 * lH( i + 4.0 );
+			float X = ( x - ( lH( i ) - 0.5 ) * 12.0 - ( lH( i + 7.0 ) - 0.5 ) * 0.30 * y ) * sg;
+			a = lBar( X, 0.13, px ) * step( y, h );
+			vec2 c = vec2( X - 1.3, y - h );
+			a = max( a, lBar( length( c ) - 1.3, 0.11, px ) * step( 0.0, c.y ) );
+			a = max( a, step( abs( X - 2.6 ), 0.55 ) * step( abs( y - h + 0.15 ), 0.28 ) );
+		}
+		float g = s / 1.9;
+		float gi = floor( g );
+		if ( y < 2.7 && aN( vec2( gi * 0.055, 21.0 ) ) > 0.62 ) {
+			float t = 1.0 + 1.6 * lH( gi ) * lH( gi + 40.0 );
+			a = max( a, lBar( ( fract( g ) - 0.5 ) * 1.9 - ( lH( gi + 8.0 ) - 0.5 ) * 0.5 * y, 0.09, px ) * step( y, t ) );
+			a = max( a, lBar( y - 0.75 - 0.2 * lH( gi + 3.0 ), 0.05, px ) );
+		}
+		return a;
+	}
+	/** One row of them, D metres off: how much of it is here. */
+#define ROW( D, MOST, PAINT, INK, FOOT, HOLD ) { float H = eyeH + el * D; if ( abs( H ) < MOST ) { float down = step( H, 0.0 ); float s = az * D + cameraPosition.x * sg + slip * D * smoothstep( 0.0, 0.12, - H / D ); H = abs( H ); float a = PAINT( s, H, px * D ); if ( a > 0.01 ) { vec3 t = mix( air, ink, INK ); /* the foot of it stands in the breath of the water */ t = mix( t, air, FOOT * exp( - H / ( D * 0.022 ) ) ); c = mix( c, t * ( 1.0 - 0.20 * down ), a * mix( 1.0, HOLD * smoothstep( 0.55, 0.12, - el ), down ) ); } } }
+	/** r is the way the eye looks, before the water has turned it round. */
+	void lake( inout vec3 c, vec3 r, vec3 mist ) {
+		float el = r.y / max( length( r.xz ), 0.001 );
+		float px = max( fwidth( el ), 0.0004 );
+		if ( abs( el ) > 0.27 ) return;
+		float sg = uAir[ 3 ].y > 0.35 ? -1.0 : 1.0;
+		float az = atan( r.x * sg, - r.z * sg );
+		float eyeH = max( 1.0, cameraPosition.y - uAir[ 29 ].x );
+		vec3 ink = vec3( 0.085, 0.050, 0.088 );
+		vec3 air = mist * 0.92;
+		/* on the water it trembles sideways, a row at a time */ float slip = el < 0.0 ? ( aN( vec2( log( max( - el, 0.002 ) ) * 40.0, uTime * 0.35 + az * 2.0 ) ) - 0.5 ) * 0.026 : 0.0;
+		ROW( 1050.0, 126.0, lTown, 0.30, 0.42, 0.55 ) ROW( 430.0, 106.0, lMid, 0.64, 0.42, 0.95 ) ROW( 105.0, 16.0, lNear, 0.90, 0.10, 0.95 )
+	}
+	/** Torn cloud, very high: long rags that all run one way, lit along their under side by what is low. */
+	vec3 rags( vec3 c, vec3 r, vec3 mist, vec3 top, float deep ) {
+		float up = smoothstep( 0.05, 0.20, r.y ) * smoothstep( 0.30, 0.18, deep );
+		if ( up < 0.01 ) return c;
+		vec2 q = vec2( r.x + r.z * 0.35, r.z - r.x * 0.35 ) / ( r.y + 0.11 );
+		q.x += uTime * 0.010;
+		vec2 w = q + ( aN( q * 0.9 + 3.0 ) - 0.5 ) * vec2( 0.26, -0.20 );
+		float n = aN( w * vec2( 0.55, 2.1 ) ) * 0.56 + aN( w * vec2( 1.9, 5.6 ) + 8.0 ) * 0.29;
+		if ( n < 0.27 ) return c;
+		float fine = aN( w * vec2( 6.5, 15.0 ) ) * 0.15;
+		n += fine;
+		float e = 0.010;
+		if ( n < 0.41 ) return c;
+		float a = smoothstep( 0.50 - e, 0.50 + e, n );
+		vec3 lit = mix( mist, vec3( 0.98, 0.72, 0.62 ) * ( 0.30 + 0.75 * dot( mist, vec3( 0.33 ) ) ), 0.65 );
+		c = mix( c, top * 0.62, smoothstep( 0.42 - e, 0.42 + e, n ) * up * 0.34 );
+		if ( a < 0.01 ) return c;
+		c = mix( c, mix( lit, top, smoothstep( 0.1, 0.55, r.y ) * 0.55 ), a * up * 0.46 );
+		c = mix( c, mix( top, lit, 0.30 ), smoothstep( 0.60 - e, 0.60 + e, n ) * up * 0.55 );
+		if ( n < 0.60 ) {
+			vec2 v = w + vec2( 0.03, 0.10 );
+			float n2 = aN( v * vec2( 0.55, 2.1 ) ) * 0.56 + aN( v * vec2( 1.9, 5.6 ) + 8.0 ) * 0.29 + fine;
+			c = mix( c, lit * 1.18, a * ( 1.0 - smoothstep( 0.50, 0.545, n2 ) ) * up * smoothstep( 0.6, 0.1, r.y ) * 0.6 );
+		}
+		return c;
+	}
+`;
+/**
  * For whoever else wants to draw it, after `AIR_GLSL`: needs `uTop`, `uAir` and
  * `uGrit`.
  */
@@ -682,7 +847,7 @@ export class Dome {
 				uniform float uFlip;
 				uniform float uRing;
 				uniform vec4 uStop;
-				${MIST}${NOISE2}${HALL}
+				${MIST}${NOISE2}${HALL}${LAKE}
 				void main() {
 					vec3 r = normalize( vRay );
 					float under = step( r.y, 0.0 ) * uFlip;
@@ -702,7 +867,7 @@ export class Dome {
 					/* a lid of cloud in torn sheets, each cut out with a knife: a paler edge, a darker belly */
 					vec2 q = vec2( r.x, r.z ) / ( r.y + 0.16 );
 					q.x += uTime * 0.006;
-					float n = aN( q * vec2( 1.1, 2.6 ) ) * 0.55 + aN( q * vec2( 2.7, 6.0 ) + 4.0 ) * 0.3 + aN( q * vec2( 7.0, 13.0 ) ) * 0.15;
+					float n = uFlip > 0.0 ? 0.0 : /* the lake has cloud of its own */ aN( q * vec2( 1.1, 2.6 ) ) * 0.55 + aN( q * vec2( 2.7, 6.0 ) + 4.0 ) * 0.3 + aN( q * vec2( 7.0, 13.0 ) ) * 0.15;
 					float up = smoothstep( 0.035, 0.16, r.y ) * ( 1.0 - uRoof ) * uLid;
 					float w = 0.012;
 					c = mix( c, mix( top, mist, 0.25 ) * 0.9, smoothstep( 0.44 - w, 0.44 + w, n ) * up * 0.6 );
@@ -714,6 +879,10 @@ export class Dome {
 							float edge = smoothstep( 0.44 - w, 0.44 + w, n ) * ( 1.0 - smoothstep( 0.44 - w, 0.44 + w, n2 - 0.035 ) );
 							c = mix( c, uAir[ 17 ].rgb * uAir[ 9 ].w, min( 1.0, edge * up * g * 1.5 ) );
 						}
+					}
+					if ( uFlip > 0.0 ) {
+						c = rags( c, r, mist, top, - normalize( vRay ).y );
+						lake( c, normalize( vRay ), mist );
 					}
 					if ( uStars > 0.0 ) {
 						vec2 sq = vec2( atan( r.x, -r.z ) * 60.0, asin( r.y ) * 60.0 );
@@ -737,11 +906,15 @@ export class Dome {
 					}
 					if ( uRoof > 0.0 ) c = mix( c, min( hall( r, mist ) * uAir[ 9 ].w + litAir( r, 150.0, 30.0 ) * smoothstep( 0.6, 0.0, h ), 1.0 ), uRoof );
 					if ( under > 0.5 && uAir[ 29 ].y > 0.0 ) {
-						vec4 T = uAir[ 30 ];
-						c = wordBank( c, eye, r, 400.0, uAir[ 29 ].y, uAir[ 0 ], uAir[ 3 ], T );
+						vec4 T = vec4( mix( uAir[ 30 ].rgb, uAir[ 6 ].rgb, uAir[ 61 ].y ), uAir[ 30 ].w );
+						/* while somebody stands in his light the water shows that light, and not another */ c = wordBank( c, eye, r, 400.0, uAir[ 29 ].y, uAir[ 0 ], uAir[ 3 ], T );
 					}
 					else c = airFrom( c, eye, r, 400.0, 1.0 );
-					c = mix( c, c * vec3( 0.93, 0.92, 0.95 ) * ( 1.0 - 0.42 * uAir[ 62 ].x ) + shiver * 0.05, under );
+					{
+						/* the lake is black: far out it holds the whole sky, and close by one looks into it */ float dp = smoothstep( 0.0, 0.34, - normalize( vRay ).y );
+						c = mix( c, c * mix( vec3( 0.86, 0.82, 0.88 ), vec3( 0.30, 0.25, 0.32 ), dp ) + shiver * 0.05, under );
+						c += vec3( 0.10, 0.075, 0.07 ) * uFlip * exp( - abs( normalize( vRay ).y ) * 130.0 ) * uAir[ 23 ].y;
+					}
 					if ( under > 0.5 ) {
 						/* from high up whoever stands there has water behind him, not sky: his light stands between him and the water */ vec3 r0 = normalize( vRay );
 						float dw = ( cameraPosition.y - uAir[ 29 ].x ) / max( - r0.y, 0.004 );

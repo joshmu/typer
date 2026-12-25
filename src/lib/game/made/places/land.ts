@@ -85,7 +85,7 @@ export const still: Lay = (x, z, away) => {
 	const m = Math.abs(away);
 	const pan = noise(x * 0.09, z * 0.16, 3);
 	const dry = ss(0.72, 0.8, pan) * ss(40, 20, m) * 0;
-	return L(-3.6, 0xf3d0c8, 1 - dry, 0);
+	return L(-3.6, 0x4a3340, 1 - dry, 0);
 };
 /** Black glass, dead level, and then no more of it. */
 export const page: Lay = (x, z, away) => {
