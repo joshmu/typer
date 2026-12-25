@@ -42,7 +42,8 @@ const BUILD = join(tmpdir(), `${NAME}-build`);
 
 /** Files a running server has read once, so a change to them needs a restart. */
 const CONFIG = ["package.json", "pnpm-lock.yaml", "vite.config.ts"];
-const SOURCES = [...CONFIG, "index.html", "public", "src"];
+/** All that the built site is made from. */
+export const SOURCES = [...CONFIG, "index.html", "public", "src"];
 
 const git = (...args) =>
 	execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).trim();

@@ -1,0 +1,148 @@
+# Settings and themes
+
+The settings page changes the theme, the caret, the text size, what a mistake does, live speed and key sound. Each change is kept at once, with no save button.
+
+## Sub-features
+
+- `set-theme` picks one of the themes, and hovering tries one on.
+- `set-caret` changes the caret's shape and whether it glides.
+- `set-text` changes the size of the text to type.
+- `set-typing` changes what a mistake does, and shows or hides live speed.
+- `set-sound` turns the key sound on.
+- `set-mode` remembers the last mode and option of the typing view.
+
+## How to get to it (user POV)
+
+- Choose the gear in the header, named `Settings`, or open `/settings`.
+- The mode, its option and the word list are chosen in the typing view itself.
+
+## Driving it with drive.mjs
+
+Preconditions:
+
+- `typer.mjs doctor` says `"ok": true`.
+
+- **Theme kept across a reload.** Choose `Dracula`, go to the typing view and reload. The page is in that theme before the app starts, and the text is in its colours.
+
+  ```js
+  await page.goto("/");
+  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Dracula" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dracula");
+  await shot("chosen");
+  await page.getByRole("link", { name: "type", exact: true }).click();
+  await page.addInitScript(() => {
+    new MutationObserver((_, observer) => {
+      const root = document.querySelector("#root");
+      if (!root) return;
+      observer.disconnect();
+      window.__first = [document.documentElement.dataset.theme, root.childElementCount];
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.reload();
+  await expect(page.getByTestId("typing-test")).toBeFocused();
+  // the theme, and what the app had drawn, as the page's empty root arrived
+  expect(await page.evaluate(() => window.__first)).toEqual(["dracula", 0]);
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(40, 42, 54)");
+  await expect(page.locator(".text-text-pending").first()).toHaveCSS("color", "rgb(127, 145, 197)");
+  ```
+
+- **Theme tried on.** Hover a theme without choosing it. The page takes its colours, and gives them back when the pointer leaves.
+
+  ```js
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Nord" }).hover();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "nord");
+  await shot("on");
+  await page.getByRole("heading", { name: "Settings" }).hover();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "lamplight");
+  ```
+
+- **Caret, size and live speed.** Choose a block caret, no glide, 30px text and no live speed. All four hold in the typing view and after a reload.
+
+  ```js
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "block", exact: true }).click();
+  await page.getByRole("button", { name: "Smooth caret" }).click();
+  await page.getByRole("button", { name: "30px" }).click();
+  await page.getByRole("button", { name: "Live WPM" }).click();
+  await shot("chosen");
+  await page.getByRole("link", { name: "type", exact: true }).click();
+  for (const when of ["at once", "after a reload"]) {
+    await expect(page.getByTestId("typing-test")).toBeFocused();
+    await expect(page.getByTestId("text-display")).toHaveCSS("font-size", "30px");
+    const caret = page.getByTestId("caret");
+    await expect(caret).toHaveClass(/caret-block/);
+    await expect(caret).not.toHaveClass(/caret-glide/);
+    await expect(page.getByTestId("live-wpm")).toHaveCount(0);
+    await shot(when);
+    if (when === "at once") await page.reload();
+  }
+  ```
+
+- **Stop on error.** Type a wrong letter with each setting. `off` goes on to the next letter, `letter` holds the cursor, and `word` starts the word again at its end.
+
+  ```js
+  const typed = page.locator('[data-testid="text-display"] :is(.text-correct, .text-error)');
+  const after = { off: ["txe", 3], letter: ["txh", 2], word: ["txe ", 0] };
+  for (const [setting, [keys, left]] of Object.entries(after)) {
+    await page.goto("/settings");
+    await page.getByRole("button", { name: setting, exact: true }).click();
+    await page.goto("/");
+    await page.getByRole("button", { name: "custom", exact: true }).click();
+    await page.getByTestId("text-input").fill("the quick brown fox");
+    await page.getByTestId("start-button").click();
+    await type(keys);
+    await expect(typed).toHaveCount(left);
+    await shot(setting);
+  }
+  ```
+
+- **Key sound.** Turn the key sound on and type. It is off at first, stays on after a reload, and each key makes a sound.
+
+  ```js
+  await page.addInitScript(() => {
+    window.__sounds = 0;
+    const start = AudioScheduledSourceNode.prototype.start;
+    AudioScheduledSourceNode.prototype.start = function (...when) {
+      window.__sounds++;
+      return start.apply(this, when);
+    };
+    const play = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...when) {
+      window.__sounds++;
+      return play.apply(this, when);
+    };
+  });
+  await page.goto("/settings");
+  const toggle = page.getByRole("button", { name: "Key sound" });
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await toggle.click();
+  await page.reload();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("link", { name: "type", exact: true }).click();
+  await expect(page.getByTestId("typing-test")).toBeFocused();
+  const before = await page.evaluate(() => window.__sounds);
+  await type((await text()).slice(0, 5));
+  await expect.poll(() => page.evaluate(() => window.__sounds)).toBe(before + 5);
+  ```
+
+- **Last mode.** Choose `words` and `50`, and reload. The same mode and option are ready.
+
+  ```js
+  await page.goto("/");
+  await page.getByRole("button", { name: "words", exact: true }).click();
+  await page.getByRole("button", { name: "50", exact: true }).click();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "words", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "50", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-testid="text-display"] > div > span')).toHaveCount(50);
+  ```
+
+## Gotchas
+
+- Preferences are in `localStorage` under `typer-preferences`, results in IndexedDB: clearing one leaves the other.
+- Clicking a theme also hovers it. Move the pointer away before saying that a theme was chosen.
+- Custom mode is not remembered, as its text is not kept: `/` opens a time test instead.
+- Contrast in every theme is measured, not judged by eye: `measure.mjs contrast`.
+- The Key sound step counts sounds started, not sound heard. Nobody has listened to it.
