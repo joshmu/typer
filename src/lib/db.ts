@@ -76,6 +76,17 @@ db.on("blocked", () => {
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
+const lateOpens = new Set<() => void>();
+
+/**
+ * Run `fn` when the database opens after failing at first. A query made in
+ * between has already fallen back, and Dexie won't run it again by itself.
+ */
+export function onLateOpen(fn: () => void): () => void {
+	lateOpens.add(fn);
+	return () => lateOpens.delete(fn);
+}
+
 /**
  * Open the database, trying again after each wait. Most failures pass: a busy
  * disk, a full one, a browser still starting. It never deletes anything, since
@@ -90,6 +101,7 @@ export async function openDatabase(
 	for (let attempt = 0; ; attempt++) {
 		try {
 			await database.open();
+			if (attempt > 0) for (const fn of [...lateOpens]) fn();
 			return true;
 		} catch (cause) {
 			if (attempt >= waits.length) {
