@@ -326,12 +326,20 @@ export class Lamp {
 			back = lerp(deep, long, a) * 0.8 + 0.7;
 			const span = lerp(long, deep, a);
 			size = Math.max(3.4, h * 0.86, (span * 0.92) / Math.max(1, n.wide));
-			const lead = Math.min(who.front * 0.75, 9) * (who.k > 1.5 ? 1 : 0.3);
+			/* right behind him; behind the front half of somebody very long */
+			const lead = long > 5 ? Math.min(who.front * 0.45, 6) : 0;
 			const y0 = who.y;
+			const b = who.body.root.position;
+			/*
+			 * where he is drawn, which is further back than where he is meant to be
+			 * if he is vast
+			 */
+			const near =
+				Math.abs(b.y - y0) < 12 && Math.hypot(b.x - who.x, b.z - who.z) < 24;
 			P.set(
-				who.x - Math.cos(who.yaw) * lead,
+				(near ? b.x : who.x) - Math.cos(who.yaw) * lead,
 				y0 + h * n.at,
-				who.z + Math.sin(who.yaw) * lead,
+				(near ? b.z : who.z) + Math.sin(who.yaw) * lead,
 			);
 		} else if (who === "end") {
 			const k = s.end.scale;

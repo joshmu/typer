@@ -12,7 +12,7 @@
 import * as THREE from "three";
 import type { State } from "../../contract";
 import { flat } from "../../scene/cast";
-import { AIR } from "../road/light";
+import { AIR, AIR_DATA } from "../road/light";
 import { type Mood, REST } from "./flavours/types";
 import type { Stage, Thing } from "./stage";
 
@@ -39,6 +39,10 @@ const SHAPES: Record<string, readonly [shape: number, big: number]> = {
  * as in the field.
  */
 const KEEP: Record<string, Partial<Mood>> = {
+	winter: { sky: 0.48, mist: 0.52, fill: 0.6, sun: 0.8 },
+	library: { sky: 0.7, mist: 0.62, fill: 0.7 },
+	valley: { sky: 0.7, mist: 0.75, near: 0.6, far: 0.6 },
+	harbour: { sky: 0.62, mist: 0.6, near: 0.35, far: 0.42, fill: 0.7 },
 	mirror: {
 		sky: 0.5,
 		mist: 0.5,
@@ -63,10 +67,10 @@ const KEEP: Record<string, Partial<Mood>> = {
 		mist: 0.46,
 		fill: 0.55,
 		sun: 0.9,
-		upK: 0.5,
+		upK: 0.4,
 		upR: 1,
-		upG: 0.36,
-		upB: 0.07,
+		upG: 0.15,
+		upB: 0.06,
 		upTo: 7,
 	},
 };
@@ -150,7 +154,10 @@ export class Staging {
 			const st = w?.state ?? cross;
 			const to =
 				st &&
-				(st.heat <= -1 || st.heat >= 1 || st.body < 0 || w?.noun === "moon")
+				(st.heat <= -1 ||
+					st.heat >= 1 ||
+					st.body < 0 ||
+					(w?.noun === "moon" && st.body < 1))
 					? 1
 					: 0;
 			this.pale += (to - this.pale) * Math.min(1, dt * 5);
@@ -191,9 +198,27 @@ export class Staging {
 		for (let i = 0; i < 3; i++) {
 			this.bend[i] += (b[i] * this.k - this.bend[i]) * Math.min(1, dt * 8);
 		}
-		AIR[61].set(live ? shape : 0, 0, 0, floor);
+		AIR[61].set(live ? shape : 0, this.k, 0, floor);
+		if (!live && this.at) {
+			/*
+			 * before anything has been said of him he stands before the plain light
+			 * of the place: one pale round, with an edge
+			 */
+			const { low } = this.s.country.light;
+			const k = this.k;
+			const D = AIR_DATA;
+			const c = [low.r, low.g, low.b];
+			const top = Math.max(...c, 0.01);
+			for (let i = 0; i < 3; i++) {
+				D[24 + i] += (Math.min(1, (c[i] / top) * 0.78) - D[24 + i]) * k;
+				D[36 + i] += (Math.min(1, (c[i] / top) * 0.92) - D[36 + i]) * k;
+			}
+			D[27] += (0.92 - D[27]) * k;
+			D[40] += (1.05 - D[40]) * k;
+			D[61] = Math.max(D[61], k);
+		}
 		AIR[62].set(this.bend[0], this.bend[1], this.bend[2], this.pale);
-		return 1 + (big - 1) * this.k;
+		return (1 + (big - 1) * this.k) * (1 + 0.45 * this.pale * this.k);
 	}
 	/**
 	 * What of the place may not stand there now: anything tall this side of the
@@ -209,7 +234,11 @@ export class Staging {
 			(w.z - eye.z) * nz +
 			behind +
 			1.5 +
-			(/mirror|circus/.test(this.s.view.place) ? 40 : 0);
+			(/winter/.test(this.s.view.place)
+				? 110
+				: /mirror|circus|library/.test(this.s.view.place)
+					? 40
+					: 0);
 		return (p: THREE.Vector3) => {
 			V.subVectors(p, eye);
 			const d = V.x * nx + V.z * nz;

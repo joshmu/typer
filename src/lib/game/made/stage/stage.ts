@@ -1173,7 +1173,8 @@ export class Stage {
 			this.note(
 				",".repeat(n),
 				b.s0 + 0.1,
-				up + 1.25,
+				/* what lies under another lane is priced from below, or it stands before the words over it */ up +
+					(away < -0.1 ? -1.35 : 1.25),
 				away,
 				`cost ${b.col} ${b.lane}`,
 				"help",
@@ -2865,6 +2866,14 @@ export class Stage {
 					w.o.visible = !hide;
 				}
 			}
+			const { hall } = this.country;
+			if (hall) {
+				for (const o of hall.root.children) {
+					if (o.name.startsWith("door")) {
+						o.visible = !(hide && this.lamp.staging.who);
+					}
+				}
+			}
 		}
 		const see = (b: Told, h: number) => {
 			b.root.getWorldPosition(V1);
@@ -3427,7 +3436,16 @@ export class Stage {
 	private aside(t: Thing) {
 		return flat(t.noun) || t.noun === "hill" || t.noun === "bridge"
 			? 0
-			: foot(t.noun).z1 * t.k * (t.k > 1.5 ? 1.12 : 1) + 0.85;
+			: foot(t.noun).z1 * t.k * (t.k > 1.5 ? 1.12 : 1) + 0.85 + this.reach(t);
+	}
+	/**
+	 * Plates of iron stand out further than what they are bolted to, and he leans
+	 * on his hands.
+	 */
+	private reach(t: Thing) {
+		return t.state.body > 0 && heavy(t.body)
+			? (t.noun === "demon" ? 1.9 : 0.8) * t.k
+			: 0;
 	}
 	private stand(t: Thing) {
 		if (t.fixed) {
@@ -3490,6 +3508,13 @@ export class Stage {
 				([x, y]) =>
 					[x * lane.k, Math.max(0, y * lane.k - y0) * less] as [number, number],
 			);
+			if (less < 1) {
+				t.lane = false;
+			}
+			/*
+			 * it is not on him any more but before him, and he is moved back as
+			 * anybody vast is
+			 */
 			const a = pts ? pts[0][0] : -foot(t.noun).x1 * t.k;
 			if (t.u + a < start) {
 				t.u = start - a;
@@ -3624,7 +3649,8 @@ export class Stage {
 				side: (x) => (how === "tiptoe" ? 0.5 : -0.45) * plateau(x, 0.42),
 				lift: (x) => dip * plateau(x, 0.3),
 			});
-			t.offT = f.z1 * t.k + (way.with.includes("bite") ? 0.75 : 1.0);
+			t.offT =
+				f.z1 * t.k + (way.with.includes("bite") ? 0.75 : 1.0) + this.reach(t);
 		}
 		if (t.u !== old) {
 			for (const o of this.things) {
@@ -4772,12 +4798,7 @@ export class Stage {
 		}
 		l.state = state;
 		l.tone = tone;
-		this.road.set(
-			l.id,
-			l.ch === " " && !l.solid
-				? { state, tone, ch: state === "next" ? "n" : " ", blank: true }
-				: { state, tone, either },
-		);
+		this.road.set(l.id, { state, tone, either });
 	}
 
 	// ---- weight
@@ -6051,7 +6072,8 @@ export class Stage {
 								own.drawn *
 								own.bounds.depth,
 						) *
-							big +
+							big *
+							t.show +
 						(own.reaching ?? 0)
 					: 0;
 		const clear =
@@ -6073,22 +6095,23 @@ export class Stage {
 			const c = Math.cos(t.yaw);
 			const n = Math.sin(t.yaw);
 			for (const o of own.wear.nature.soles) {
-				const x = o.at[0] * own.drawn;
-				const z = o.at[2] * own.drawn;
-				g = Math.min(
-					g,
-					this.country.ground(
-						r.position.x + c * x + n * z,
-						r.position.z - n * x + c * z,
-					),
+				const x = o.at[0] * own.drawn * t.show;
+				const z = o.at[2] * own.drawn * t.show;
+				const y = this.country.ground(
+					r.position.x + c * x + n * z,
+					r.position.z - n * x + c * z,
 				);
+				/* over the edge of what it stands on is not where it stands */
+				if (y > t.y - 3) {
+					g = Math.min(g, y);
+				}
 			}
 			r.position.y += (g - t.y) * big;
 		}
 		r.rotation.y = t.yaw;
 		r.scale.setScalar(t.show);
 		if (own) {
-			r.scale.setScalar(t.far ? 0.8 : 1);
+			r.scale.setScalar(t.far ? 0.8 : t.show);
 		}
 		if (t.noun === "river" && !own) {
 			r.visible = false;

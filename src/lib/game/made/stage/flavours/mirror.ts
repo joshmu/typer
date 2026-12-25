@@ -31,8 +31,8 @@ const mirror: Flavour = {
 		const dim = on
 			? (calm ? ease(0, 1, t) : ease(0, 0.2, t)) * (1 - 0.5 * ease(4, 8, t))
 			: 0;
-		m.sky = lerp(1, 0.92, dim);
-		m.mist = lerp(1, 0.94, dim);
+		m.sky = lerp(0.84, 0.76, dim);
+		m.mist = lerp(0.84, 0.78, dim);
 		/*
 		 * the sky above goes to the word, the sky below to its opposite, and the
 		 * line between them stays where it is

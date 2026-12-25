@@ -1081,7 +1081,7 @@ export class Country {
 		if (!g.boundingBox) {
 			g.computeBoundingBox();
 		}
-		return (g.boundingBox as THREE.Box3).max.y > 1.6 && !r.place.hall;
+		return (g.boundingBox as THREE.Box3).max.y > 1.6;
 	}
 	private heavyOf = 0;
 	/**

@@ -8,14 +8,10 @@
  */
 import * as THREE from "three";
 import { AIR_DATA } from "../../road/light";
-import type { Thing } from "../stage";
 import { clamp, ease, type Flavour, lerp } from "./types";
 
-/** Lime burning in gas: pale, and a little green against so much red. */
-
 /** Fire on smoke. */
-const EMBER = [0.6, 0.23, 0.09];
-const lime = { at: -99, big: false };
+const EMBER = [0.5, 0.14, 0.09];
 const LIME = [0.93, 0.91, 0.74] as const;
 
 const V = new THREE.Vector3();
@@ -27,7 +23,8 @@ const shade = {
 };
 /** Seconds between two bites. */
 const BEAT = 3.4;
-const FIRE = [1, 0.36, 0.07] as const;
+/* red, because orange is the rider's and the next letter's */
+const FIRE = [1, 0.17, 0.07] as const;
 export const biteAt = (clock: number) => {
 	const q = (clock % BEAT) / BEAT;
 	return q < 0.7
@@ -65,7 +62,7 @@ const circus: Flavour = {
 		shade.to.y += 17;
 		w.shade = shade;
 		w.sunFrom = null;
-		m.sun = 0.85 * lick * gulp * flare;
+		m.sun = 0.62 * lick * gulp * flare;
 		m.fill = 0.34 * gulp;
 		m.took = 0;
 		m.low = 0.1;
@@ -105,9 +102,6 @@ const circus: Flavour = {
 		 * pale edge of light picks them out
 		 */
 		const D = AIR_DATA;
-		const big = w.stage.strips.find(
-			(x) => x.giant && x.giant.until === 0,
-		)?.giant;
 		const c0 = on ? [q.hue.r, q.hue.g, q.hue.b] : EMBER;
 		const kk = on ? catches : 1;
 		for (let i = 0; i < 3; i++) {
@@ -127,54 +121,6 @@ const circus: Flavour = {
 		D[60] = 0.25;
 		D[61] = 0;
 		m.bank = 1;
-		/*
-		 * the limelight. Hardly ever: when a word has just made somebody huge into
-		 * something else, or when somebody huge stands across the lanes, and then
-		 * not again for a long while. One hard round from the high seats, and it
-		 * goes out
-		 */
-		const who = w.word.of as Thing | "end" | null;
-		const now_ =
-			!!big ||
-			(on &&
-				q.fresh &&
-				t > 0.2 &&
-				t < 0.6 &&
-				!!who &&
-				who !== "end" &&
-				who.h > 4);
-		if (now_ && c - lime.at > 34) {
-			lime.at = c;
-			lime.big = !!big;
-		}
-		if (c < lime.at) {
-			lime.at = -99;
-		}
-		const since = c - lime.at;
-		const l = calm
-			? ease(0, 1.2, since) * (1 - ease(3.4, 5.2, since))
-			: ease(0, 0.1, since) * (1 - ease(4.2, 5.0, since));
-		if (l > 0.002) {
-			if (big && lime.big) {
-				big.g.getWorldPosition(V);
-				D[0] = V.x;
-				D[1] = V.y + big.loom * 0.62;
-				D[2] = V.z;
-				D[3] = Math.min(11, big.loom * 0.62);
-				D[14] = 5;
-			} else if (who && who !== "end") {
-				D[1] = who.y + who.h * 0.58;
-				D[3] = Math.min(10.5, Math.max(4.5, who.h * 0.72));
-			}
-			for (let i = 0; i < 3; i++) {
-				D[24 + i] = lerp(D[24 + i], LIME[i], l);
-			}
-			D[27] = lerp(D[27], 0.98, l);
-			D[40] = lerp(D[40], 1, l);
-			D[41] = lerp(D[41], 0, l);
-			D[61] = l;
-			D[60] *= 1 - l;
-		}
 		/*
 		 * and the place itself is hauled about behind him like the flats of a
 		 * stage: the mouth; the pit, open to a cold night; the stands, close

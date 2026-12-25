@@ -210,7 +210,7 @@ export const PLAN: Record<string, PlaceLook & { surf: number }> = {
 		road: { block: 0x120b09, ink: 0xfff4e2 },
 		floor: 0x40261d,
 		sky: {
-			glow: 0xffb048,
+			glow: 0xe0603a,
 			glowPower: 0.75,
 			glowAt: [0.05, -0.06, -0.95],
 			mist: 0x6b1c24,
@@ -225,7 +225,7 @@ export const PLAN: Record<string, PlaceLook & { surf: number }> = {
 			disc: 0,
 			roof: 0,
 			lid: 0,
-			low: 0xc2481a,
+			low: 0xb8321f,
 			lowK: 0.45,
 			lowWide: 0.62,
 			lee: 0.5,

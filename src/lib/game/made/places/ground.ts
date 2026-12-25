@@ -76,13 +76,14 @@ export const GROUND_PARS = /* glsl */ `
 			float breath = 0.75 + 0.25 * sin( t * 0.7 + w * 12.0 );
 			float cr = smoothstep( 0.045 + deep * 0.10, 0.004, k ) + smoothstep( 0.03, 0.004, k2 ) * 0.3 * mid;
 			c *= 1.0 - 0.6 * smoothstep( 0.09, 0.03, k );
-			gGlow += mix( vec3( 0.75, 0.13, 0.015 ), vec3( 1.6, 0.62, 0.12 ), deep ) * cr * breath * ( 0.35 + 1.6 * deep );
+			gGlow += mix( vec3( 0.40, 0.022, 0.010 ), vec3( 0.75, 0.060, 0.022 ), deep ) * cr * breath * ( 0.35 + 1.6 * deep );
 			float skinK = k3( vec3( q * 0.10 + t * 0.03, t * 0.08 ) );
-			gGlow += deep * vec3( 1.15, 0.30, 0.035 ) * smoothstep( 0.35, 0.75, skinK ) * 0.9;
+			gGlow += deep * vec3( 0.20, 0.012, 0.008 ) * smoothstep( 0.35, 0.75, skinK ) * 0.9;
 			{
 				float ak = min( 1.0, dot( gAns, vec3( 0.7 ) ) );
 				gGlow = mix( gGlow, gAns * ( 1.5 * cr + 1.2 * deep * smoothstep( 0.30, 0.7, skinK ) ), ak );
 			}
+			/* it goes down while somebody stands before it */ gGlow *= 0.72 - 0.54 * uAir[ 61 ].y;
 			gEdge += ( g - 0.5 ) * 0.4 + ( w - 0.5 ) * 0.3;
 		}
 		else if ( s < 5.5 ) {

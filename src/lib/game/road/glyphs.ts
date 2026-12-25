@@ -6,6 +6,7 @@ import { CHARS, contours } from "./letters";
 
 // what made/ asks this file for
 export { blockWidth, UNIT } from "./letters";
+export { CHARS };
 
 /** Index of a character's cell in the atlas, -1 for a space or a character that
  * is not in it. */

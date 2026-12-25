@@ -486,6 +486,31 @@ export class Director {
 		const tv = Math.tan((fov * Math.PI) / 360);
 		const l = shot?.read;
 		if (l) {
+			/* nor may he himself leave by the top, while the words can be kept */
+			const m = shot?.points[0];
+			if (m) {
+				P.copy(m);
+				P.x -= x;
+				P.y -= y;
+				P.z -= z;
+				const d = P.dot(F);
+				if (d > 1) {
+					let room = Infinity;
+					for (let i = 0; i < Math.min(3, l.length); i++) {
+						V.copy(l[i]);
+						V.x -= x;
+						V.y -= y;
+						V.z -= z;
+						const q = V.dot(F);
+						if (q > 1) {
+							room = Math.min(room, V.dot(U) + 0.8 * tv * q);
+						}
+					}
+					over = Math.max(0, Math.min(P.dot(U) - 0.9 * tv * d, room));
+				}
+			}
+		}
+		if (l) {
 			for (let i = 0; i < Math.min(3, l.length); i++) {
 				P.copy(l[i]);
 				P.x -= x;
@@ -645,7 +670,11 @@ export class Director {
 				 * and he himself, if it can be had without the words getting too small
 				 */
 				P.subVectors(asked.points[0], V);
-				need = Math.max(need, (over - P.dot(R)) / (th * 0.8) - P.dot(F));
+				need = Math.max(
+					need,
+					(over - P.dot(R)) / (th * 0.8) - P.dot(F),
+					P.dot(U) / (tv * 0.92) - P.dot(F),
+				);
 			}
 			for (const p of read) {
 				P.subVectors(p, V);

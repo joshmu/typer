@@ -19,6 +19,7 @@ import type { Letter, Road } from "../../contract";
 import {
 	ATLAS,
 	blockWidth,
+	CHARS,
 	glyphAtlas,
 	glyphOf,
 	UNIT,
@@ -752,14 +753,19 @@ export class BlockRoad implements Road {
 		const o = i * STRIDE;
 		const gap = l.ch === " ";
 		a[o] = l.x;
-		a[o + 1] = l.y - (gap ? GAP_DOWN : 0);
+		/*
+		 * a space that is to be typed has a plate as well, with nothing on it: the
+		 * cell after the last
+		 */
+		const bar = gap && l.state === "next";
+		a[o + 1] = l.y - (gap && !bar ? GAP_DOWN : 0);
 		a[o + 2] = l.z;
 		a[o + 3] = blockWidth(l.ch);
 		a[o + 4] = l.yaw;
 		a[o + 5] = l.pitch;
-		a[o + 6] = glyphOf(
-			(l as Block).blank ? " " : (l as Block).hole ? "-" : l.ch,
-		);
+		a[o + 6] = bar
+			? CHARS.length
+			: glyphOf((l as Block).blank ? " " : (l as Block).hole ? "-" : l.ch);
 		a[o + 7] = this.tall(l);
 		a[o + 15] = a[o + 7] > 6 ? 0.95 : 0;
 		a[o + 16] = l.tilt ?? this.lean;

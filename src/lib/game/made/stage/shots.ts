@@ -625,6 +625,14 @@ export class Shots {
 			const back = about.back;
 			const like = back ? 0.8 : -0.06;
 			const facing = lerp(here, tr.heading(tr.uAt(g.s0 + 2)), 0.6);
+			const hot =
+				back &&
+				about.list.length > 0 &&
+				g.abouts.some((t) => t.u < u && t.state.heat > 0);
+			/*
+			 * before fire nobody can be found: then he keeps clear of it, and it is
+			 * all to the left of him
+			 */
 			return {
 				...base,
 				id: back ? "choice back" : "choice",
@@ -632,16 +640,20 @@ export class Shots {
 				yaw: facing,
 				points: [...pts, ...words, ...about.list.flatMap((x) => x.points)],
 				show: about.list,
-				turns: turns(back ? BEHIND : AHEAD),
-				like,
+				turns: turns(hot ? BACK : back ? BEHIND : AHEAD),
+				like: hot ? 0.4 : like,
 				along: [here, tr.heading(tr.uAt(g.s0 + 2))],
 				read: [...next, ...words],
 				px: px(back ? 22 : 20.5),
-				lead: back ? -0.42 : -0.6,
+				lead: hot ? 0.02 : back ? -0.28 : -0.6,
 				keep: 4 + words.length,
 				blend: 0.85,
 			};
 		}
+		const hot =
+			was &&
+			!!sh &&
+			sh.on.some((x) => x !== "end" && x.u < u && x.state.heat > 0);
 		if (showing && seen.length) {
 			return {
 				...base,
@@ -653,11 +665,11 @@ export class Shots {
 				yaw: lerp(here, ahead, 0.6),
 				points: [...pts, ...seen.flatMap((x) => x.points)],
 				show: seen,
-				turns: turns(was ? BEHIND : AHEAD),
-				like: was ? 0.8 : -0.05,
+				turns: turns(hot ? BACK : was ? BEHIND : AHEAD),
+				like: hot ? 0.4 : was ? 0.8 : -0.05,
 				along: [here],
 				px: px(21),
-				lead: was ? -0.42 : -0.62,
+				lead: hot ? 0.02 : was ? -0.28 : -0.62,
 				blend: 0.75,
 			};
 		}
@@ -875,16 +887,20 @@ export class Shots {
 			...base,
 			id: chased ? "chased" : "ride",
 			yaw: ahead,
-			elev: chased ? 0.05 : 0.1,
-			fov: chased ? 44 : 23,
-			lenses: [chased ? 44 : 23],
+			/*
+			 * a breath: wide, from higher up, so that there is much ground and a high
+			 * line of sky, and whoever is next is small and far off
+			 */
+			elev: chased ? 0.05 : 0.19,
+			fov: chased ? 44 : 40,
+			lenses: [chased ? 44 : 40],
 			points: [...pts, s.roadAt(at + 10, 0.3), ...(chased ? this.end() : [])],
 			show: chased ? [{ points: this.end(), weight: 1.5 }] : [],
 			turns: turns(chased ? [-0.1, 0.05, 0.2, 0.35, 0.5, 0.65] : [-0.14]),
 			like: chased ? 0.25 : -0.14,
 			along: [here],
 			safe: [-0.94, 0.88, -0.74, 0.66],
-			px: px(chased ? 22 : 28),
+			px: px(chased ? 22 : 24.5),
 			lead: chased ? 0.12 : -0.4,
 			blend: 1,
 		};
