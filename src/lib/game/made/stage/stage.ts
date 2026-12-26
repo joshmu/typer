@@ -52,6 +52,7 @@ import {
 	boneOf,
 	borrow,
 	type Chaser,
+	come,
 	flat,
 	foot,
 	give,
@@ -3561,9 +3562,7 @@ export class Stage {
 		t.y = V2.y;
 		t.yaw = this.track.heading(t.u);
 		if (isBridge(body)) {
-			/* there is no ground there at all, and a river a long way down */
-			t.cut = { x: t.x, z: t.z, yaw: t.yaw, half: 5.2, y: t.y - 15, ice: 0 };
-			this.country.cuts.push(t.cut);
+			this.spans(t);
 		} else if (flat(noun) && !far) {
 			t.cut = {
 				x: t.x,
@@ -6859,10 +6858,69 @@ export class Stage {
 		}
 	}
 	/**
+	 * Whoever was still being made when the road got to him was a stand-in, and
+	 * nothing here that asks who somebody is knew him: the road was laid over a
+	 * hill as over anybody, and its tail lay before the words. Now that he is
+	 * here he takes his own place, and the road is laid again as he wants it, if
+	 * I am not on it yet.
+	 */
+	private himself(t: Thing) {
+		const body = come(t.body);
+		if (body === t.body) {
+			return;
+		}
+		const r = body.root;
+		const o = t.body.root;
+		r.position.copy(o.position);
+		r.quaternion.copy(o.quaternion);
+		r.scale.copy(o.scale);
+		r.visible = o.visible;
+		o.removeFromParent();
+		this.scene.add(r);
+		t.body = body;
+		this.heavy(t);
+		if (isEditor(body)) {
+			body.holds(this.lastWord);
+		}
+		if (t.awake) {
+			body.act("wake");
+		}
+		if (isBridge(body)) {
+			this.spans(t);
+		}
+		const old = t.swell;
+		if (
+			!old ||
+			!(isHill(body) || isBridge(body)) ||
+			this.track.uAt(this.shownS) > old.u0 - 1
+		) {
+			return;
+		}
+		const { lift } = old;
+		this.across(t, -1e9);
+		const now = t.swell as Swell;
+		/* from one way of lying to the other, and no jump between them */
+		old.lift = (x) => lift(x) * (1 - now.k);
+	}
+	/** There is no ground there at all, and a river a long way down. */
+	private spans(t: Thing) {
+		const { country } = this;
+		country.rooms = country.rooms.filter(
+			(q) => q !== t.room && !t.more.includes(q),
+		);
+		t.room = null;
+		t.more = [];
+		country.contacts.give(t.patch);
+		t.patch = -1;
+		t.cut = { x: t.x, z: t.z, yaw: t.yaw, half: 5.2, y: t.y - 15, ice: 0 };
+		country.cuts.push(t.cut);
+	}
+	/**
 	 * One body, one frame: where it stands, how big, and what is being done to
 	 * it.
 	 */
 	private tend(t: Thing, dt: number) {
+		this.himself(t);
 		const { body } = t;
 		const r = body.root;
 		const c = this.clock;

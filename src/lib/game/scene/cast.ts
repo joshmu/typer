@@ -227,7 +227,17 @@ class Late implements Told {
 		this.root.removeFromParent();
 		this.real?.dispose();
 	}
+
+	/** Himself, once he is here. */
+	get self() {
+		return this.real;
+	}
 }
+
+/** Whoever this is, or the one it stands for as soon as he has come. The stage
+ * then takes him in its place, or it would never know a hill for a hill. */
+export const come = (body: Told): Told =>
+	(body instanceof Late && body.self) || body;
 
 /** The end once it has got round in front and stands in the road: the same body,
  * looking back the way it came from. */

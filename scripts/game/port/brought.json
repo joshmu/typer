@@ -200,7 +200,7 @@
 		"src/lib/game/made/stage/send.ts": "b38726c02e03cf717525dc264176e3c3d7771a47",
 		"src/lib/game/made/stage/shots.ts": "326d142bceb772c66e6abf4dad1f7ff29bd93a47",
 		"src/lib/game/made/stage/slab.ts": "ebb8bf445eb132d46793f7917f2869d7bde6f4e8",
-		"src/lib/game/made/stage/stage.ts": "2d1ecbcd0797d6f76615ebc4b62db06c168bcb7c",
+		"src/lib/game/made/stage/stage.ts": "917ab8b1ad32e29a77d0f6f86436e3b0386eb0d8",
 		"src/lib/game/made/stage/staging.ts": "aaa538a5989ec185c6cf8764273650d3abc4d37a",
 		"src/lib/game/made/stage/strike.ts": "f40c2e9c40598bc7657d5f188a97c76855bd444c",
 		"src/lib/game/made/stage/strip.ts": "59a77345ccc783442582ac43746efcb552410568",
@@ -240,8 +240,8 @@
 			"laidOut": "defe85ca728113a85f800250018d93569447bdfa"
 		},
 		"stage/cast.ts": {
-			"source": "54d00df7cbab16a60da666d5b85f6a836f8ada3c",
-			"laidOut": "f83e1c00f532bd4861e1da7e5664158f8e085401"
+			"source": "4964b66d57ca8beed521e4405cd01b570a17b0ab",
+			"laidOut": "1c596099384576b50a28c30039de2cb31b189e61"
 		},
 		"stage/making.ts": {
 			"source": "69ad36d0384dc68d5bbc5948a240013a3dd3a263",
