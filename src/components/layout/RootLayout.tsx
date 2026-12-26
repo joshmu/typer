@@ -93,7 +93,7 @@ export default function RootLayout(props: ParentProps) {
 				</a>
 				<nav
 					aria-label="Main"
-					class="flex items-center gap-5 font-display text-sm font-medium tracking-wide sm:gap-7"
+					class="flex items-center gap-2 whitespace-nowrap font-display text-sm font-medium tracking-wide sm:gap-7"
 				>
 					<For each={LINKS}>
 						{(link) => (
