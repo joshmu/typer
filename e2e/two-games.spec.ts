@@ -1,5 +1,10 @@
 import type { Page } from "@playwright/test";
-import { expectPicture, PATIENCE, withoutPainting } from "./fixtures/come-true";
+import {
+	expectPhase,
+	expectPicture,
+	PATIENCE,
+	withoutPainting,
+} from "./fixtures/come-true";
 import { expect, test } from "./fixtures/se-stub";
 
 const OF_COME_TRUE = /\/lib\/game\/|\/components\/game\/|three/;
@@ -68,12 +73,11 @@ test("after a click on the header, Enter takes the name that is offered", async 
 	page,
 }) => {
 	test.setTimeout(PATIENCE);
-	const shell = page.getByTestId("game-shell");
 	await withoutPainting(page);
 	await page.goto("/horde");
 	await page.getByRole("link", { name: "come true" }).click();
-	await expect(shell).toHaveAttribute("data-phase", "choosing");
+	await expectPhase(page, "choosing");
 	await page.keyboard.press("Enter");
-	await expect(shell).not.toHaveAttribute("data-phase", "choosing");
+	await expectPhase(page, "waiting");
 	await expect(page).toHaveURL(/\/game$/);
 });
