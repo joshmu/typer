@@ -20,7 +20,14 @@ Names for the concepts the code is organised around. Use these terms in code, te
 - **Cursor**: a throwaway feed that starts at the committed position. The session reads ahead from it, and reading ahead never changes the committed position.
 - **Book percent**: committed word offset divided by the book's total words.
 
-## Come True (the game)
+## Horde (the game at `/horde`)
+
+- **Sim**: the pure, deterministic fixed-timestep simulation. `step()` is its only mutator.
+- **Sim event**: a fact the sim reports about a tick (kill, breach, absorb, hit, powerup). Events are deterministic but are not part of the hashed game state.
+- **Combo**: the kill streak that multiplies score and decays over ticks. Its decay window can be changed by perks.
+- **HUD view**: a pure projection of game state into what the HUD shows (combo fraction, multiplier, boss, wave label).
+
+## Come True (the game at `/game`)
 
 - **Ride**: one game, from the first letter to the last. In the code a **run** is a ride's number: run 1 is somebody's first.
 - **Road**: the sentence being typed. It is laid in **lines**: a link, a result, sometimes lanes, a setup, and a gap.

@@ -6,7 +6,7 @@ description: Prove that a merged commit of Typer is really live at https://typer
 
 # Verify a Typer release
 
-Siblings: `verify-typer-site` proves a checkout of the site before a merge, and owns the scripts used here; `verify-typer-game` proves `/game`.
+Siblings: `verify-typer-site` proves a checkout of the site before a merge, and owns the scripts used here; `verify-typer-game` proves Come True, the game at `/game`. Horde, the game at `/horde`, has `e2e/horde.spec.ts`.
 
 Vercel builds every push to `main` and puts it live at <https://typer.joshmu.dev>. This skill only reads the live site. What it writes, it writes in throwaway browser profiles.
 

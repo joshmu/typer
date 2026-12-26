@@ -1,12 +1,12 @@
 ---
 
 name: verify-typer-site
-description: Prove how Typer's website behaves in a real browser from this checkout - typing tests, books, results, settings and themes, keyboard and focus - and measure time per keystroke, contrast, layout shift and downloads. Use to verify a change to anything but the game before a merge, or to review one independently. Not for the game at /game, nor for the live site.
+description: Prove how Typer's website behaves in a real browser from this checkout - typing tests, books, results, settings and themes, keyboard and focus - and measure time per keystroke, contrast, layout shift and downloads. Use to verify a change to anything but the two games before a merge, or to review one independently. Not for Come True at /game or Horde at /horde, nor for the live site.
 ---
 
 # Verify the Typer site
 
-Siblings: `verify-typer-game` proves `/game`; `verify-typer-release` proves <https://typer.joshmu.dev> after a merge. This skill owns the scripts that both of them use.
+Siblings: `verify-typer-game` proves Come True, the game at `/game`; `e2e/horde.spec.ts` proves Horde, the game at `/horde`, which has no skill; `verify-typer-release` proves <https://typer.joshmu.dev> after a merge. This skill owns the scripts that both of them use.
 
 Typer is a static web app: no server of its own, no login, no seed data. What a person types is kept in their browser, in IndexedDB (`TyperDB`) and `localStorage` (`typer-preferences`). Everything below runs from the root of the checkout, needs `pnpm install` done, and Chromium for Playwright (`pnpm exec playwright install chromium`).
 

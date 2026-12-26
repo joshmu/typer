@@ -8,7 +8,7 @@ The settings page changes the theme, the caret, the text size, what a mistake do
 - `set-caret` changes the caret's shape and whether it glides.
 - `set-text` changes the size of the text to type.
 - `set-typing` changes what a mistake does, and shows or hides live speed.
-- `set-sound` turns the sound on, which is the game's as well.
+- `set-sound` turns the sound on, which is Come True's as well.
 - `set-words` draws the words from a list of the most common 200, 1,000 or 5,000.
 - `set-mode` remembers the last mode and option of the typing view.
 

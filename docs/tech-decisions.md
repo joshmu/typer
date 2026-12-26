@@ -236,19 +236,19 @@ const [theme, setTheme] = makePersisted(createSignal("dark"), {
 
 ---
 
-## 11. Game rendering: three.js
+## 11. Come True rendering: three.js
 
-**Context:** The game's picture is a dark road under giants, laid out of a few hundred letters, with up to ten animated bodies, all restyled (ice, paper, iron, fire) while it moves. The game before it used Babylon.js.
+**Context:** Come True's picture is a dark road under giants, laid out of a few hundred letters, with up to ten animated bodies, all restyled (ice, paper, iron, fire) while it moves. Horde, the game that was here already, uses Babylon.js, and still does: this record is about Come True only.
 
-| Option        | For                                                                                                                                            | Against                                                                                                                                                                                                                                                                      |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **three.js**  | Small when tree-shaken. Materials can be changed at the level of a shader line, which the states need. Instancing and batching for the letters | We write our own loader, warm-up and quality control                                                                                                                                                                                                                         |
-| Babylon.js    | An engine with everything in it, and already here                                                                                              | A bigger download: the earlier game's code came to 535 KB gzipped, against 739 KB for a first ride in this one and 1343 KB for all of it, most of that bodies and places. Shader chunks are fetched one by one at run time, and changing a material means replacing it whole |
-| WebGL by hand | Smallest                                                                                                                                       | Skinning, shadows and lights would all be ours to maintain                                                                                                                                                                                                                   |
+| Option        | For                                                                                                                                            | Against                                                                                                                                                                                                                                                           |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **three.js**  | Small when tree-shaken. Materials can be changed at the level of a shader line, which the states need. Instancing and batching for the letters | We write our own loader, warm-up and quality control                                                                                                                                                                                                              |
+| Babylon.js    | An engine with everything in it, and already here                                                                                              | A bigger download: Horde's code came to 535 KB gzipped, against 739 KB for a first ride in this one and 1343 KB for all of it, most of that bodies and places. Shader chunks are fetched one by one at run time, and changing a material means replacing it whole |
+| WebGL by hand | Smallest                                                                                                                                       | Skinning, shadows and lights would all be ours to maintain                                                                                                                                                                                                        |
 
 **Decision:** three.js, pinned to an exact version, because the scene patches its shader chunks by name. Read the release notes before moving it, and look at the picture afterwards: a renamed chunk fails quietly.
 
-**Consequences:** the scene is one lazy entry (`src/lib/game/index.ts`) and nothing else on the site may import three.js. The build's budget check holds both.
+**Consequences:** the scene is one lazy entry (`src/lib/game/index.ts`) and nothing else on the site may import three.js. The site has two engines, one for each game, and nobody downloads both by opening one: the build's budget check holds that. Record 15 says why both games stay.
 
 ---
 
@@ -321,3 +321,17 @@ How the tool works:
 **If that turns out too slow** on an ordinary laptop, the shapes that the first picture waits for (Vellum and the end, 815 KB) can be written to files by the same code. `shaped()` is the one door they all go through, so nothing else would change.
 
 **This ends.** When the draft is no longer changed, the tool, the plan and `brought.json` go, and `made/` is ordinary code that may be edited.
+
+---
+
+## 15. Two games, side by side
+
+**Context:** Come True was first built to take Horde's place at `/game`. They are different games: Horde is short, loud and about speed, Come True is a long sentence with choices in it.
+
+**Decision:** both stay. Come True is at `/game`, Horde at `/horde`, and both are in the header. Horde is as it was: only its folders (`src/lib/horde/`, `src/components/horde/`, `public/horde/`) and its address are new.
+
+**Consequences:**
+
+- Two engines are in `package.json`. Each is fetched only on its own game's page.
+- They share the header, the preferences and the database, where each has tables of its own (`gameRuns`; `rideProgress` and `rideRecords`). Nothing else, so either can be changed, or go, without the other.
+- An address with `/game?seed=` from before Come True opens Come True now.
