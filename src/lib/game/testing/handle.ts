@@ -13,6 +13,7 @@ import type {
 	Who,
 } from "./contract";
 import { LettersSeen } from "./letters-seen";
+import { inTheWay } from "./loose-seen";
 
 /** The longest step that a frame of the game itself may take. */
 const LONGEST_STEP = 0.05;
@@ -158,5 +159,6 @@ export function createTestHandle(game: Game): TestHandle<Game> {
 		},
 
 		bodies: () => bodiesNow(stage),
+		inTheWay: () => inTheWay(stage),
 	};
 }

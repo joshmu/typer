@@ -4,6 +4,9 @@ export const LIMITS = {
 	/** A word that is just laid comes up from under the road, and may take so
 	 * many frames to be there. It is not let off once it is a letter's turn. */
 	letters: { px: 22, contrast: 4.5, comes: 12 },
+	/** Of the picture, for anything that was thrown or has fallen. A slab of the
+	 * road beside the rider is a hundredth. */
+	loose: { share: 0.1 },
 	/** Flashes in any one second, over a quarter of the picture. */
 	flashes: { most: 3, share: 0.25 },
 	/** Half of somebody's outline has to stand out, in nine looks out of ten. */

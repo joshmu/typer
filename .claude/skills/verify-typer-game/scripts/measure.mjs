@@ -31,6 +31,7 @@ import {
 	judgeBodies,
 	judgeFlashes,
 	judgeLetters,
+	judgeLoose,
 	judgeMoves,
 	judgeOutlines,
 	lookAt,
@@ -89,7 +90,9 @@ export async function measure({ server, beside, recording, parts, only }) {
 		say("looking at every frame");
 		const seen = await lookAt({ url, recording, parts });
 		errors.push(...seen.errors);
-		if (wants("letters")) lines.push(...judgeLetters(seen));
+		if (wants("letters")) {
+			lines.push(...judgeLetters(seen), ...judgeLoose(seen));
+		}
 		if (wants("moves")) lines.push(...judgeMoves(seen, recording));
 		if (wants("outlines")) lines.push(...judgeOutlines(seen.looks));
 		if (wants("flashes")) {

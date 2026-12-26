@@ -9,7 +9,14 @@ const LOOKS_A_SECOND = 4;
 
 /** One second of the ride, looked at from inside the page. */
 function lookAtSecond([frames, every, whole]) {
-	const rows = { flips: [], looks: [], bodies: [], laid: [], hidden: [] };
+	const rows = {
+		flips: [],
+		looks: [],
+		bodies: [],
+		laid: [],
+		hidden: [],
+		loose: [],
+	};
 	for (let i = 0; i < frames; i++) {
 		__step();
 		const frame = window.__frame;
@@ -28,6 +35,8 @@ function lookAtSecond([frames, every, whole]) {
 		);
 		for (const letter of came) rows.laid.push({ frame, ...letter });
 		for (const letter of hidden) rows.hidden.push({ frame, ...letter });
+		const loose = __comeTrue.inTheWay();
+		if (loose.length) rows.loose.push([frame, loose]);
 		if (blind) rows.laid.push({ frame, ...blind, isBlind: true });
 		if (frame % every) continue;
 		const outlines = {};
@@ -72,6 +81,7 @@ export async function lookAt({ url, recording, parts, calm, whole = true }) {
 		bodies: [],
 		laid: [],
 		hidden: [],
+		loose: [],
 		errors: opened.errors,
 	};
 	try {
@@ -91,7 +101,7 @@ export async function lookAt({ url, recording, parts, calm, whole = true }) {
 					FRAMES_A_SECOND / LOOKS_A_SECOND,
 					whole,
 				]);
-				for (const kind of ["flips", "looks", "bodies", "laid", "hidden"]) {
+				for (const kind of Object.keys(rows)) {
 					all[kind].push(...rows[kind]);
 				}
 				at += frames;
@@ -285,6 +295,37 @@ function unlike(a, b) {
 	const straight = [far(a.colour, b.colour), far(a.block, b.block)];
 	const crossed = [far(a.colour, b.block), far(a.block, b.colour)];
 	return Math.min(Math.max(...straight), Math.max(...crossed));
+}
+
+/** Whether anything that was thrown or has fallen comes between the lens and
+ * what has to be seen. */
+export function judgeLoose({ loose, looks }) {
+	const when = (some) => some.map(([frame]) => seconds(frame));
+	const before = loose.filter(([, pieces]) =>
+		pieces.some(({ hidesRider, letters }) => hidesRider || letters.length),
+	);
+	const shareIn = ([, pieces]) => Math.max(...pieces.map(({ share }) => share));
+	const largest = loose.toSorted((a, b) => shareIn(b) - shareIn(a))[0];
+	const most = largest ? shareIn(largest) : 0;
+	const large = loose.filter((row) => shareIn(row) > LIMITS.loose.share);
+	return [
+		line(
+			"loose-before",
+			"nothing loose is before the rider or those letters",
+			"0 frames",
+			looks.length ? before.length : null,
+			when(before),
+		),
+		line(
+			"loose-large",
+			"and none of it fills the picture",
+			`${LIMITS.loose.share * 100}% of it`,
+			looks.length ? `${round(most * 100, 1)}%` : null,
+			when(large),
+			largest ? `the largest was at ${seconds(largest[0])} s` : "",
+			largest && seconds(largest[0]),
+		),
+	];
 }
 
 /** Whether the picture shows the ride that is being typed. */

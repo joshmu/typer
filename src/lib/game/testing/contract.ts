@@ -121,6 +121,16 @@ export interface Sample {
 	ahead: string | null;
 }
 
+/** Something loose that has come before what has to be seen, or that takes up a
+ * good deal of the picture. */
+export interface InTheWay {
+	/** How much of the picture its outline has inside, from 0 to 1. */
+	share: number;
+	hidesRider: boolean;
+	/** The ids of the next letters that it is before. */
+	letters: number[];
+}
+
 export type Point = [x: number, y: number, z: number];
 
 export interface Limb {
@@ -174,6 +184,9 @@ export interface TestHandle<Inside = Game> {
 	info(): Cost;
 	sample(): Sample;
 	bodies(): BodyNow[];
+	/** What has been thrown or has fallen, and is now before the rider or one of
+	 * the next letters, or large in the picture. */
+	inTheWay(): InTheWay[];
 
 	/** The game itself, for tests of how this version is made. Not a part of
 	 * the contract. */
