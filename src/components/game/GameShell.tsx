@@ -490,6 +490,8 @@ export default function GameShell() {
 	}
 
 	onMount(() => {
+		// a click on the header leaves the keyboard on its link, and Enter with it
+		takeKeys();
 		void open();
 		// from the site's own settings
 		if (params.has("settings")) openOptions();

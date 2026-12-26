@@ -63,3 +63,17 @@ test("the header goes from one game to the other and back", async ({
 	await expect(page.getByRole("heading", { name: "Horde" })).toBeVisible();
 	expect(errors).toEqual([]);
 });
+
+test("after a click on the header, Enter takes the name that is offered", async ({
+	page,
+}) => {
+	test.setTimeout(PATIENCE);
+	const shell = page.getByTestId("game-shell");
+	await withoutPainting(page);
+	await page.goto("/horde");
+	await page.getByRole("link", { name: "come true" }).click();
+	await expect(shell).toHaveAttribute("data-phase", "choosing");
+	await page.keyboard.press("Enter");
+	await expect(shell).not.toHaveAttribute("data-phase", "choosing");
+	await expect(page).toHaveURL(/\/game$/);
+});
