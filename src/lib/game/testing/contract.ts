@@ -115,7 +115,8 @@ export interface Sample {
 	next: LetterSeen[];
 	/** The plate of a space, while a space is what has to be typed. */
 	space: { x: number; y: number; px: number } | null;
-	/** Every letter of every option, while there is a choice in front. */
+	/** Every letter of every option, while there is a choice in front, or of
+	 * every name that can be typed, while one is asked for. */
 	options: LetterSeen[] | null;
 	/** Whose noun "ahead" is now, or null when nobody is near. */
 	ahead: string | null;

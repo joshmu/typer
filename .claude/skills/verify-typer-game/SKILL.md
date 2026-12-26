@@ -188,7 +188,7 @@ It stops the server that you started here, and nothing else. It refuses one that
 - `inspect()`: `phase`, `wants`, `text`, `options`, `quality`, `sentence`, `finds`, and of `view` at least `time`, `wpm`, `ground`, `place`, `chapter`, `run`, `lead`, `danger`, `streak`, `hat`, `over`, `why`, `ahead`, `behind`, `hero`, `lane` and `hops`
 - `recording()`, and `replay(setup, keys)` with `advance(seconds)`: the same keys give the same ride and the same pictures, with every body there from the start and no clock but this one
 - `draw(without?)` for `rider`, `pursuer` and `ahead`, `gpu()` and `info()`
-- `sample()`: the next seven letters, where each is, how big, and whether it is covered
+- `sample()`: the next seven letters, where each is, how big, and whether it is covered. While a name is asked for, `options` has the letters of every name that can be typed
 - `inTheWay()`: every loose piece that is before the rider or one of those letters, or large in the picture
 - `bodies()`: where everybody is who is drawn, whether he is just coming or going behind the land, and for each foot or hand its place, the height of the road under it, and whether it is meant to be standing still
 

@@ -103,7 +103,8 @@ interface Later {
 export class Game {
 	/** To read, not to change. */
 	phase: Phase = "waiting";
-	private choose: Choose | null = null;
+	/** To read, not to change. */
+	choose: Choose | null = null;
 	private names: Names | null = null;
 	/** When a name was typed whole whose rider isn't here yet. */
 	private chosenAt: number | null = null;

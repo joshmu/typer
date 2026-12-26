@@ -166,7 +166,7 @@
 		"src/lib/game/made/stage/bounds.ts": "8dfe4ddee28e79967ac8466b27c5595478d36821",
 		"src/lib/game/made/stage/brain.ts": "fe6603ec3179ca4801adb8ea602051244114d356",
 		"src/lib/game/made/stage/camera.ts": "fccbbda87eede8439e305e296d134edce2603d3d",
-		"src/lib/game/made/stage/choose.ts": "2f82d653f1c8562e8ffd92b84c868e1e971a4c5f",
+		"src/lib/game/made/stage/choose.ts": "5df4c02fb383894d34a0ac1d95fd5da260358b8f",
 		"src/lib/game/made/stage/country.ts": "6eb1ab301f9f6ed8dd6dd1087b475124885d7603",
 		"src/lib/game/made/stage/doors.ts": "904bdea952639d36f9d15f4b7db42d2613b1bdd1",
 		"src/lib/game/made/stage/double.ts": "53215fe11307f71c5f9c2e113d052fbdb9e6a6e7",
@@ -272,8 +272,8 @@
 			"laidOut": "2cf542aeef20ce37afb9c0213205cabf6605202b"
 		},
 		"stage/names.ts": {
-			"source": "6cf682f1a24888e6f0613e77f8f24398e61f6adb",
-			"laidOut": "612e3dcc566b2bc948bf1cc24a41fa876dc0fc79"
+			"source": "237a5984eacd461344640c62d562908f93e4509b",
+			"laidOut": "177e18354d92b2782179f6eb5f9bc59cb9ea9cf2"
 		}
 	}
 }

@@ -1,7 +1,13 @@
+import type { Page } from "@playwright/test";
+import { WHO } from "../src/lib/game/made/stage/who";
+import { newProgress } from "../src/lib/game/progress";
 import type { Recording } from "../src/lib/game/testing/contract";
 import {
+	expectPhase,
+	expectPicture,
 	hurry,
 	inspect,
+	openQuestion,
 	openRide,
 	PATIENCE,
 	withoutPainting,
@@ -67,3 +73,75 @@ test.describe("the test handle", () => {
 		expect((await inspect(page)).view.time).toBe(again.now.view.time);
 	});
 });
+
+/** What a player reads his next letters at, as tall as an x at 1440 by 900. The
+ * names on the old road behind are far off, and are smaller. Whether they stand
+ * out can't be told here, where the picture is as coarse as it can be: the skill
+ * verify-typer-game does that. */
+const NAMES = {
+	size: { width: 1440, height: 900 },
+	px: { near: 22, far: 18 },
+};
+
+/** Of the names that can be typed, those on the old road stood behind its
+ * blocks for half a day, and nothing said so. */
+test.describe("the names of those who may ride", () => {
+	test.setTimeout(3 * PATIENCE);
+
+	const cases: [who: string, unlocks: string[]][] = [
+		["whoever comes for the first time", []],
+		["whoever has won them all", WHO.map(({ rule }) => `hero:${rule}`)],
+	];
+	for (const [who, unlocks] of cases) {
+		test(`can all be read by ${who}`, async ({ page }) => {
+			await withoutPainting(page);
+			await openQuestion(page);
+			await page.setViewportSize(NAMES.size);
+			if (unlocks.length) {
+				await keepProgress(page, unlocks);
+				await page.reload();
+				await expectPhase(page, "choosing");
+			}
+			await expectPicture(page);
+			const letters = await page.evaluate(() => {
+				window.__paintAgain?.();
+				return window.__comeTrue?.sample().options ?? [];
+			});
+			const open = WHO.filter(
+				({ won, rule }) => !won || unlocks.includes(`hero:${rule}`),
+			);
+			const names = open.map(({ id }) => id);
+			expect(letters.map(({ letter }) => letter).join("")).toBe(names.join(""));
+			const near = names.slice(0, 3).join("").length;
+			for (const [i, letter] of letters.entries()) {
+				const { px } = NAMES;
+				const what = `letter ${i + 1}, ${letter.letter}`;
+				expect(letter, what).toMatchObject({ onScreen: true, covered: false });
+				expect(letter.px, what).toBeGreaterThan(i < near ? px.near : px.far);
+			}
+		});
+	}
+});
+
+/** Leaves what somebody has who has opened all of this. */
+function keepProgress(page: Page, unlocks: readonly string[]) {
+	const progress = newProgress();
+	progress.saved.unlocks = [...unlocks];
+	return page.evaluate(
+		(row) =>
+			new Promise<void>((resolve, reject) => {
+				const open = indexedDB.open("TyperDB");
+				open.onerror = () => reject(open.error);
+				open.onsuccess = () => {
+					const change = open.result.transaction("rideProgress", "readwrite");
+					change.objectStore("rideProgress").put(row);
+					change.oncomplete = () => {
+						open.result.close();
+						resolve();
+					};
+					change.onerror = () => reject(change.error);
+				};
+			}),
+		progress,
+	);
+}

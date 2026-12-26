@@ -4,6 +4,7 @@ Ten riders, each with a rule and a way of moving of their own. Four are there fr
 
 ## Sub-features
 
+- `who-names` shows every name that can be typed, whole and easy to read.
 - `who-each` lets each of the four be chosen by typing the name, and it is they who ride.
 - `who-differs` looks and moves differently for each.
 - `who-locked` doesn't answer to somebody who has not been won.
@@ -18,6 +19,50 @@ Ten riders, each with a rule and a way of moving of their own. Four are there fr
 ## Driving it with drive.mjs
 
 Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/drive.mjs characters`.
+
+- **Every name can be read.** Look at the question on a first visit, and again as somebody who has won all ten. Nothing stands in front of a letter, each is in the picture, tall enough and light enough against its block. The names on the old road behind are smaller. Look at the shots. The same without contrast is in `e2e/game-handle.spec.ts`.
+
+  ```js
+  const look = async (page, name) => {
+    await page.locator('[data-testid="game-shell"][data-picture="here"]').waitFor();
+    await page.waitForTimeout(2500);
+    await seen("rider");
+    const letters = await page.evaluate(() =>
+      __comeTrue.sample().options.map((one) => ({ ...one, contrast: __look.contrast(one) })),
+    );
+    const least = (key) => Math.min(...letters.map((one) => one[key]));
+    note(name, { letters: letters.length, px: least("px"), contrast: least("contrast") });
+    await shot(name);
+    expect(letters.filter(({ covered, onScreen }) => covered || !onScreen)).toEqual([]);
+    expect(least("px")).toBeGreaterThan(18);
+    expect(least("contrast")).toBeGreaterThan(4.5);
+    return letters.length;
+  };
+  expect(await look(await open(""), "first-visit")).toBe(18);
+  const page = await open("", { runs: 3 });
+  await page.waitForFunction(() => __comeTrue.game.choose);
+  await page.evaluate(
+    () =>
+      new Promise((done) => {
+        const { all } = __comeTrue.game.choose.names;
+        const open = indexedDB.open("TyperDB");
+        open.onsuccess = () => {
+          const change = open.result.transaction("rideProgress", "readwrite");
+          const table = change.objectStore("rideProgress");
+          const row = table.get("come-true");
+          row.onsuccess = () => {
+            row.result.saved.unlocks = all.map(({ rule }) => `hero:${rule}`);
+            table.put(row.result);
+          };
+          change.oncomplete = () => done(open.result.close());
+        };
+      }),
+  );
+  await page.reload();
+  await phase("choosing");
+  await page.waitForFunction(() => window.__comeTrue);
+  expect(await look(page, "all-ten")).toBe(53);
+  ```
 
 - **Each of the four.** Type each name, ride forty letters, and look at the rider. The rules know them, and the four pictures are not the same. Look at the shots.
 

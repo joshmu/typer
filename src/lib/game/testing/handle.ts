@@ -14,6 +14,7 @@ import type {
 } from "./contract";
 import { LettersSeen } from "./letters-seen";
 import { inTheWay } from "./loose-seen";
+import { lettersOf } from "./names-seen";
 
 /** The longest step that a frame of the game itself may take. */
 const LONGEST_STEP = 0.05;
@@ -146,6 +147,7 @@ export function createTestHandle(game: Game): TestHandle<Game> {
 
 		sample() {
 			const reading = stage.reading();
+			const choose = game.phase === "choosing" ? game.choose : null;
 			letters.paint();
 			const see = letters.see.bind(letters);
 			return {
@@ -153,7 +155,9 @@ export function createTestHandle(game: Game): TestHandle<Game> {
 				shot: reading.shot,
 				next: reading.next.map(see),
 				space: letters.space(),
-				options: reading.options?.map(see) ?? null,
+				options:
+					(choose ? lettersOf(stage, choose) : reading.options)?.map(see) ??
+					null,
 				ahead: thingAhead(stage)?.noun ?? null,
 			};
 		},

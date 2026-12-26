@@ -59,7 +59,8 @@ const TURN = [-0.4, 0.5, -0.9, 0.2, 2.4, -0.3, 2.8, 0.6, 2.2];
 const EACH = 4.6;
 export class Choose {
 	private figures: Figure[] = [];
-	private ids: number[][] = [];
+	/** The blocks of each name that can be typed, for whoever looks at them. */
+	readonly ids: number[][] = [];
 	private deck: number[] = [];
 	private group = new THREE.Group();
 	clock = 0;
@@ -124,6 +125,11 @@ export class Choose {
 					post: i % 9 === 4 ? 16 : i % 9 === 3 || i % 9 === 5 ? 2.6 : 1.5,
 					tone: "road",
 					state: "ahead",
+					/*
+					 * with a size of its own it is not one of the words to come, which
+					 * are drawn as if they were nearer: it stood before the names on it
+					 */
+					scale: 1,
 				}),
 			);
 		}

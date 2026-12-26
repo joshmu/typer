@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { type Stage, X_HEIGHT } from "../made/stage/stage";
 import type { LetterSeen } from "./contract";
 
-type Reading = ReturnType<Stage["reading"]>["next"][number];
+export type Reading = ReturnType<Stage["reading"]>["next"][number];
 
 /** Nearer than this to the edge is off the picture. */
 const MARGIN = 6;

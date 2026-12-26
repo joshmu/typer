@@ -32,7 +32,7 @@ const HIGH = {
 	down: 0.62,
 	out: 2.0,
 	middle: -16.05,
-	width: 18.4,
+	width: 17.2,
 	widestGap: 1.1,
 };
 
