@@ -17,14 +17,24 @@ test("the header's come true link opens the game", async ({ page }) => {
 	await expect(page.getByTestId("game-shell")).toBeVisible();
 });
 
-test("the home page loads nothing of the game", async ({ page }) => {
+test("the header's horde link opens the game arena", async ({ page }) => {
+	await page.goto("/");
+	await page.getByRole("link", { name: "horde" }).click();
+	await expect(page).toHaveURL(/\/horde$/);
+	await expect(page.getByTestId("game-shell")).toBeVisible();
+	await expect(page.locator("canvas")).toBeVisible();
+});
+
+test("the home page loads nothing of either game", async ({ page }) => {
 	const asked: string[] = [];
 	page.on("request", (request) => asked.push(new URL(request.url()).pathname));
 	await page.goto("/");
 	await expect(page.getByTestId("typing-test")).toBeVisible();
 	await page.waitForLoadState("networkidle");
 	expect(asked.length).toBeGreaterThan(0);
-	expect(asked.filter((path) => /\/game\/|three/.test(path))).toEqual([]);
+	expect(
+		asked.filter((path) => /\/(game|horde)\/|three|babylon/.test(path)),
+	).toEqual([]);
 });
 
 test("the header marks the current page", async ({ page }) => {
@@ -32,6 +42,7 @@ test("the header marks the current page", async ({ page }) => {
 	for (const [path, name] of [
 		["/", "type"],
 		["/library", "library"],
+		["/horde", "horde"],
 		["/game", "come true"],
 		["/settings", "Settings"],
 	] as const) {

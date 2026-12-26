@@ -10,6 +10,7 @@ const Home = lazyPage(() => import("./routes/Home"));
 const About = lazyPage(() => import("./routes/About"));
 const Settings = lazyPage(() => import("./routes/Settings"));
 const Game = lazyPage(() => import("./routes/Game"));
+const Horde = lazyPage(() => import("./routes/Horde"));
 const Library = lazyPage(() => import("./routes/Library"));
 const NotFound = lazyPage(() => import("./routes/NotFound"));
 
@@ -29,6 +30,7 @@ render(
 			<Route path="/settings" component={Settings} />
 			<Route path="/library" component={Library} />
 			<Route path="/game" component={Game} />
+			<Route path="/horde" component={Horde} />
 			<Route path="*" component={NotFound} />
 		</Router>
 	),

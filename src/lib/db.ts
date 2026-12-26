@@ -23,20 +23,35 @@ export interface TypingResult {
 	option?: string;
 }
 
+export interface GameRun {
+	id?: number;
+	score: number;
+	wave: number;
+	kills: number;
+	wpm: number;
+	accuracy: number;
+	durationSeconds: number;
+	seed: number;
+	timestamp: number;
+}
+
 export class TyperDB extends Dexie {
 	results!: Table<TypingResult, number>;
 	bookProgress!: Table<BookProgress, number>;
 	cachedBooks!: Table<CachedBook, string>;
+	gameRuns!: Table<GameRun, number>;
 	rideProgress!: Table<RideProgress, string>;
 	rideRecords!: Table<RideRecord & { id?: number }, number>;
 
 	constructor(name = "TyperDB") {
 		super(name);
 
-		this.version(5).stores({
+		this.version(6).stores({
 			results: "++id, timestamp, mode, wpm, [mode+wpm]",
 			bookProgress: "++id, &bookId, lastAccessedAt",
 			cachedBooks: "&bookId, cachedAt",
+			// Horde: runs by score for the best one, by time for the latest.
+			gameRuns: "++id, timestamp, score, wave",
 			// Come True: one row of progress, and the last few rides key by key.
 			rideProgress: "&id",
 			rideRecords: "++id, &began",

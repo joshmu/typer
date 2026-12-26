@@ -1,7 +1,7 @@
 /**
- * Fails when the site's downloads outgrow their limits, or when a page other
- * than /game would load any of the game, or a player the test handle. Run after
- * a build:
+ * Fails when the site's downloads outgrow their limits, when a page would load
+ * a game that is not its own (Come True is at /game, Horde at /horde), or a
+ * player the test handle. Run after a build:
  *
  *   pnpm build && pnpm check:budgets
  *
@@ -27,6 +27,9 @@ const LIMITS = {
 	"first ride": 750 * KB,
 	/** The same with every creature and rider, each fetched when it is needed. */
 	everything: 1.6 * KB * KB,
+	/** All the code of Horde: its page, Babylon.js, and the shaders and words
+	 * that come later. Its pictures are files of their own. */
+	horde: 610 * KB,
 };
 /** Recorded sounds, which come beside a ride and are never waited for: they
  * begin once there is something to type, for whoever plays with sound. */
@@ -54,6 +57,11 @@ const FIRST_RIDERS = [
 const RUNNER = "src/lib/game/made/bodies/rider.ts";
 /** Only with ?testMode=1, so no player pays for it. */
 const TESTING = "src/lib/game/testing/handle.ts";
+const HORDE = "src/lib/horde/render/loop.ts";
+const HORDE_PAGE = "src/routes/Horde.tsx";
+/** What each engine leaves in its code, however it is cut up. */
+const THREE = "__THREE__";
+const BABYLON = "BJS - ";
 const OTHER_PAGES = ["Home", "About", "Settings", "Library", "NotFound"].map(
 	(name) => `src/routes/${name}.tsx`,
 );
@@ -126,6 +134,7 @@ const everything = without(
 	shell,
 	page,
 );
+const horde = without(allOf(HORDE_PAGE, allOf(HORDE, new Set(shell))), shell);
 const isBody = (chunk) => chunk.includes("/made/bodies/");
 const namesOf = (chunks) =>
 	new Set([...chunks].filter(isBody).map((chunk) => manifest[chunk].name));
@@ -149,6 +158,7 @@ const sizes = {
 	page: gzipped(without(page, shell, home)),
 	"first ride": Math.max(...FIRST_RIDERS.map(rideWith)),
 	everything: gzipped(everything) + gzippedFiles(workerFiles(() => true)),
+	horde: gzipped(horde),
 };
 
 const packs = Object.entries(JSON.parse(readFileSync(SOUNDS, "utf8")));
@@ -185,9 +195,37 @@ for (const [name, limit] of Object.entries(limits)) {
 for (const rider of FIRST_RIDERS) {
 	if (!manifest[rider]) problems.push(`${rider} is not a chunk of its own`);
 }
-for (const entry of [SHELL, PAGE, ...OTHER_PAGES]) {
-	const leaked = [...chunksOf(entry)].filter((chunk) => game.has(chunk));
+for (const entry of [SHELL, PAGE, HORDE_PAGE, ...OTHER_PAGES]) {
+	const leaked = [...chunksOf(entry)].filter(
+		(chunk) => game.has(chunk) || chunk === HORDE,
+	);
 	if (leaked.length) problems.push(`${entry} loads ${leaked.join(", ")}`);
+}
+const has = (mark) => (chunk) =>
+	readFileSync(join(DIST, manifest[chunk].file), "utf8").includes(mark);
+for (const [who, chunks, engine, mark] of [
+	["Come True", [...page, ...everything], "Babylon.js", BABYLON],
+	["Horde", [...horde], "three.js", THREE],
+	...[SHELL, HORDE_PAGE, ...OTHER_PAGES].map((entry) => [
+		entry,
+		[...chunksOf(entry)],
+		"Babylon.js",
+		BABYLON,
+	]),
+]) {
+	if (chunks.some(has(mark))) problems.push(`${who} loads ${engine}`);
+}
+// a small part of an engine may not carry its mark
+const site = OTHER_PAGES.reduce(
+	(seen, name) => allOf(name, seen),
+	new Set(shell),
+);
+const shared = without([...page, ...everything], shell, site);
+const both = [...shared].filter((chunk) => horde.has(chunk));
+if (both.length) problems.push(`both games load ${both.join(", ")}`);
+// so that a mark that has changed doesn't pass for an engine that is not there
+if (![...horde].some(has(BABYLON)) || ![...everything].some(has(THREE))) {
+	problems.push("the engines can't be told apart any more");
 }
 for (const entry of [GAME, PAGE]) {
 	if (chunksOf(entry).has(TESTING)) problems.push(`${entry} loads ${TESTING}`);

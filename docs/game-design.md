@@ -1,6 +1,6 @@
 # Come True: game design and architecture
 
-Come True is the game at `/game`. The road is one long sentence, and you ride along it by typing. Every few seconds it leaves a gap: _into a bear that is_ **[iron / wet / tiny]**. The word you type comes true, first of the bear, then of you when you meet it, then of the end, the full stop with arms that is eating the sentence behind you.
+Come True is the game at `/game`. Typer has another one, Horde, at `/horde`: [horde-design.md](horde-design.md). The road is one long sentence, and you ride along it by typing. Every few seconds it leaves a gap: _into a bear that is_ **[iron / wet / tiny]**. The word you type comes true, first of the bear, then of you when you meet it, then of the end, the full stop with arms that is eating the sentence behind you.
 
 This page says how the game works, where its parts are, and what must stay true when it changes. Words in the code are in [CONTEXT.md](../CONTEXT.md). Most of the game's code is written here by a tool from a draft that is still changing: which files those are, how to bring a change in, and what is still missing is in [game-move.md](game-move.md). **Never edit a file in `made/`.** Why it is built this way is in [tech-decisions.md](tech-decisions.md), records 11, 12 and 14.
 

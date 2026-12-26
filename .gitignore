@@ -23,6 +23,12 @@ Thumbs.db
 test-results/
 playwright-report/
 
+# Visual probe output
+.probe/
+
+# Sprite generation cache (scripts/gen-sprites.mjs), committed outputs live in public/horde/
+.sprites-cache/
+
 # Vercel
 .vercel/
 
