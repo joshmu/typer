@@ -398,6 +398,11 @@ const CLIMB = 1.7;
 const OVER = new Set(["climb", "ladder", "slip", "slide", "crack", "carry"]);
 const HOP = new Set(["step", "stub"]);
 
+/**
+ * How steeply the road may come down behind a hill that has got up: down for
+ * one along.
+ */
+const STEEP = 0.95;
 export class Stage {
 	readonly scene: THREE.Scene;
 	readonly camera: THREE.PerspectiveCamera;
@@ -4148,15 +4153,40 @@ export class Stage {
 		const si = Math.sin(slope);
 		const co = Math.cos(slope);
 		/* it lies along the land, and the road over it with it */
-		t.swell = tr.swell(u0, L, {
-			lift: (x) => {
-				const y = on(slope ? x + (on(x) * t.ease * si) / L : x);
-				return (
-					((y > 0.05 ? y + deep * Math.min(1, y) : y) * t.ease +
-						(t.plate ?? 0) * Math.min(1, Math.max(0, y))) /
-						co +
-					chord(u0 + x * L)
-				);
+		const lies = (x: number) => {
+			if (x >= 1) {
+				return 0;
+			}
+			const y = on(slope ? x + (on(x) * t.ease * si) / L : x);
+			return (
+				((y > 0.05 ? y + deep * Math.min(1, y) : y) * t.ease +
+					(t.plate ?? 0) * Math.min(1, Math.max(0, y))) /
+					co +
+				chord(u0 + x * L)
+			);
+		};
+		/*
+		 * It was laid over a hill asleep. Awake it is three times as high and no
+		 * longer, and its far side a wall that nobody can read on: then the road
+		 * comes down past its end, no steeper than STEEP
+		 */
+		const more = isHill(t.body) ? 18 : 0;
+		const all = L + more;
+		t.swell = tr.swell(u0, all, {
+			lift: (q) => {
+				const d = q * all;
+				let y = lies(d / L);
+				if (more && t.ease > 1.02 && d > L * 0.4) {
+					const fall = lerp(6, STEEP, clamp((t.ease - 1) / 0.5, 0, 1));
+					for (let i = 16; i <= 40; i++) {
+						const c = (i / 40) * L;
+						if (c >= d) {
+							break;
+						}
+						y = Math.max(y, lies(i / 40) - (d - c) * fall);
+					}
+				}
+				return y;
 			},
 		});
 		t.offT = 0;
