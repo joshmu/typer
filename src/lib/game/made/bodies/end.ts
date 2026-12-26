@@ -406,6 +406,8 @@ export class End implements Chaser {
 	readonly p: Puppet;
 	grip: THREE.Vector3 | null = null;
 	hushed = false;
+	/** Along the road: no hand comes down further on than this. */
+	stop = Infinity;
 	lurk = 0;
 	/**
 	 * The top of the road there, if there is any: no hand comes down below that.
@@ -595,11 +597,13 @@ export class End implements Chaser {
 			h0.u >= 1 &&
 			h1.u >= 1 &&
 			(s > front.to + 0.35 || front.to - rear.to > 3.4 * k * 0.5) &&
-			!this.hushed
+			!this.hushed &&
+			Math.min(front.to + 0.5, this.stop) > rear.to + 0.4
 		) {
 			rear.T = clamp(0.62 - pace * 0.03, 0.3, 0.62);
-			rear.to = this.letterAt(
-				Math.max(s + pace * rear.T * 0.8, front.to + 0.5),
+			rear.to = Math.min(
+				this.letterAt(Math.max(s + pace * rear.T * 0.8, front.to + 0.5)),
+				this.stop,
 			);
 			rear.from.copy(rear.at);
 			rear.u = 0;

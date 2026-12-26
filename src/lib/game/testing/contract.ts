@@ -133,7 +133,8 @@ export interface Limb {
 
 export interface BodyNow {
 	/** "rider", "pursuer", or the noun of a thing, with a number behind it from
-	 * the second of its kind on. */
+	 * the second of its kind on. Somebody small is there twice: far off under his
+	 * own name, and "by the road". "far off" is a figure of nobody who is here. */
 	who: string;
 	at: Point;
 	/** It is coming up from behind the land, or going down behind it, which is

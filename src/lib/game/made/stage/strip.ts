@@ -34,7 +34,7 @@ export const SPOT: Record<Lane["side"], readonly [up: number, away: number]> = {
 	right: [-0.9, -4.4],
 };
 /** No road between one clause and the next: this is where he jumps. */
-export const LEAP = 3.3;
+export const LEAP = 2.5;
 /** How long, before the first of them, the road takes to rise. */
 export const RAMP = 7;
 

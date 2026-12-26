@@ -142,6 +142,25 @@ function fills(noun: string, body: Told, scale: number) {
 	}
 	return f;
 }
+/**
+ * He goes along with the picture, and he is a mountain: the rider shoots off at
+ * a key and a lens changes in a frame, and he does neither. As fast as anybody
+ * may go here, metres a second.
+ */
+const FAST = 28;
+/**
+ * Seconds in which somebody who has been made small comes up by the road, or
+ * goes down there.
+ */
+const COMES = 0.3;
+/**
+ * The same one in another body: it stands as the first did, and goes on from
+ * there.
+ */
+const like = (b: unknown, a: unknown) =>
+	(heavy(b as Told) as { like?: (o: unknown) => void } | null)?.like?.(
+		heavy(a as Told),
+	);
 const POOL: THREE.Matrix4[] = [];
 /**
  * How he stood a frame ago, in his own measure: a metre of his over how far off
@@ -332,6 +351,20 @@ export class Framing {
 		wide: number;
 		mid: number;
 	} | null = null;
+	/**
+	 * How much of whoever is small is there by the road. Not there at all:
+	 * nothing is kept.
+	 */
+	private small = new WeakMap<Thing, number>();
+	/**
+	 * The small one that was by the road when he grew: he himself is over there
+	 * now, and this goes down.
+	 */
+	private left: { noun: string; body: Told; k: number; n: number } | null =
+		null;
+	/** Where over there he is, across the picture, and where in the world. */
+	private slide = { x: 0, v: 0 };
+	private stay = new THREE.Vector3();
 	private cast = shadow();
 	/** Himself again in the water of the mirror. */
 	readonly double = new Double();
@@ -344,7 +377,61 @@ export class Framing {
 		this.first = true;
 		this.up1 = false;
 		this.dismiss();
+		this.parted();
+		this.gone_();
+		this.small = new WeakMap();
 		this.last = "";
+	}
+	/**
+	 * One of those who stand over there only, on his way down while another of
+	 * them comes up.
+	 */
+	private parting: { noun: string; body: Told } | null = null;
+	private parted() {
+		const l = this.parting;
+		if (!l) {
+			return;
+		}
+		this.parting = null;
+		l.body.root.removeFromParent();
+		give(l.noun, l.body, true);
+	}
+	private gone_() {
+		const l = this.left;
+		if (!l) {
+			return;
+		}
+		this.left = null;
+		l.body.root.removeFromParent();
+		give(l.noun, l.body, true);
+	}
+	/** Is he over there, or still on his way down? */
+	shows(id: unknown) {
+		return this.star?.id === id || this.old?.id === id;
+	}
+	/**
+	 * He grows again: whoever stood for him over there gets his place by the
+	 * road, and goes down into it.
+	 */
+	private swap(t: Thing) {
+		const l = this.lone!;
+		this.lone = null;
+		this.gone_();
+		like(t.body, l.body);
+		t.body.update(0);
+		const r = l.body.root;
+		const o = t.body.root;
+		l.body.set(l.state, true);
+		black(l.body, 2);
+		r.position.copy(o.position);
+		r.quaternion.copy(o.quaternion);
+		this.left = {
+			noun: l.noun,
+			body: l.body,
+			k: o.scale.x,
+			n: this.small.get(t) ?? 0,
+		};
+		this.small.delete(t);
 	}
 	private dismiss() {
 		const l = this.lone;
@@ -361,11 +448,25 @@ export class Framing {
 			return null;
 		}
 		if (this.lone && this.lone.noun !== noun) {
-			this.dismiss();
+			/* the picture was his: he goes down first */
+			if (
+				this.lone.body.root === this.star?.root &&
+				this.rise > 0.3 &&
+				!this.old &&
+				!this.parting
+			) {
+				this.parting = this.lone;
+				this.lone = null;
+			} else {
+				this.dismiss();
+			}
 		}
 		if (!this.lone) {
 			const body = borrow(noun);
 			body.set({ ...state, size: Math.max(0, state.size) }, true);
+			if (this.star?.noun === noun) {
+				like(body, this.star.body);
+			}
 			this.s.scene.add(body.root);
 			this.lone = { noun, body, state };
 		}
@@ -701,12 +802,44 @@ export class Framing {
 				);
 			}
 		}
-		/* nobody else that is large is drawn */
+		/*
+		 * nobody else that is large is drawn; and whoever is small comes up by the
+		 * road and goes down there, and is not found there
+		 */
 		for (const t of s.things) {
 			if (!t.rides && !ROAD.has(t.noun) && !flat(t.noun)) {
-				t.body.root.visible =
-					!!q &&
-					(q.id === t || (t.state.size < 0 && q.id === `alone ${t.noun}`));
+				const r = t.body.root;
+				const was = this.small.get(t);
+				if (q && q.id === t) {
+					if (was && this.lone?.noun === t.noun) {
+						this.swap(t);
+					}
+					this.small.delete(t);
+					r.visible = true;
+					continue;
+				}
+				const by = !!q && t.state.size < 0 && q.id === `alone ${t.noun}`;
+				const n = was === undefined ? 0 : clamp(was + (by ? dt : -dt) / COMES);
+				if (by || n > 0) {
+					this.small.set(t, n);
+				} else {
+					this.small.delete(t);
+				}
+				r.visible = n > 0;
+				if (n > 0 && n < 1) {
+					r.scale.multiplyScalar(ease(n));
+				}
+			}
+		}
+		if (this.left) {
+			const l = this.left;
+			l.n -= dt / COMES;
+			if (l.n <= 0) {
+				this.gone_();
+			} else {
+				l.body.root.visible = true;
+				l.body.root.scale.setScalar(l.k * ease(l.n));
+				l.body.update(dt);
 			}
 		}
 		for (const g of s.guidesAll) {
@@ -727,6 +860,13 @@ export class Framing {
 				);
 			} else {
 				this.old = null;
+			}
+		}
+		if (this.parting) {
+			if (this.old?.root === this.parting.body.root) {
+				this.parting.body.update(dt);
+			} else {
+				this.parted();
 			}
 		}
 		if (this.lone) {
@@ -761,6 +901,7 @@ export class Framing {
 				}
 			}
 		}
+		const fresh = this.first || !dt;
 		if (this.first) {
 			this.first = false;
 			this.az = yaw;
@@ -844,7 +985,7 @@ export class Framing {
 				? g0
 				: this.floor + (g0 - this.floor) * (1 - Math.exp(-dt * 7));
 		this.up1 = true;
-		const foot0 = E.y + ((this.floor - E.y) / far0) * d - 0.01 * H;
+		let foot0 = E.y + ((this.floor - E.y) / far0) * d - 0.01 * H;
 		{
 			T.copy(E)
 				.addScaledVector(N, d)
@@ -868,9 +1009,39 @@ export class Framing {
 				0.4,
 			);
 		}
-		T.copy(E)
-			.addScaledVector(N, d)
-			.addScaledVector(R, sx * d * th);
+		{
+			/*
+			 * he starts from rest and comes to rest, and in the world he is no faster
+			 * than anybody else: what the camera does in a hurry he makes up for
+			 * afterwards
+			 */
+			const o = this.slide;
+			const to = sx * d * th;
+			if (fresh) {
+				o.x = to;
+				o.v = 0;
+			} else {
+				const w = 7;
+				const e = Math.exp(-w * dt);
+				const x = o.x - to;
+				const k = (o.v + w * x) * dt;
+				o.v = (o.v - w * k) * e;
+				o.x = to + (x + k) * e;
+			}
+			T.copy(E).addScaledVector(N, d).addScaledVector(R, o.x).setY(foot0);
+			if (!fresh) {
+				const far = T.distanceTo(this.stay);
+				const most = (FAST + 6 * Math.max(0, far - 24)) * dt;
+				/* and where the whole road turns round he is not left behind */
+				if (far > most && far < 90) {
+					T.sub(this.stay)
+						.multiplyScalar(most / far)
+						.add(this.stay);
+				}
+			}
+			this.stay.copy(T);
+			foot0 = T.y;
+		}
 		T.y = foot0 - H * 1.1 * (1 - risen);
 		const k2 = VAST * q.scale;
 		const y2 = yaw + 0.3;

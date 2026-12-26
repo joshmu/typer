@@ -136,6 +136,10 @@ export const X_HEIGHT = 0.525;
  * Where the middle of the leaning face is, from the letter's own spot: out
  * towards the camera, and down.
  */
+/**
+ * A hand of the end is so long along the road, from its middle to its claws.
+ */
+const REACH = 1.9;
 const FACE_OUT = RIDGE.z + RIDGE.depth / 2 + Math.cos(TILT) * 0.58;
 const FACE_DOWN = Math.sin(TILT) * 0.58;
 interface Let {
@@ -1254,7 +1258,7 @@ export class Stage {
 		this.laidS =
 			s -
 			LEAP +
-			(lanes.lanes.some((l) => l.cells[lanes.cols - 1].who) ? 3.0 : 1.4);
+			(lanes.lanes.some((l) => l.cells[lanes.cols - 1].who) ? 2.2 : 1.4);
 		this.stepped = false;
 		this.laneDown = { from: this.laidS, rise: st.rise };
 	}
@@ -1696,6 +1700,8 @@ export class Stage {
 	/** How far over the road he runs. */
 	laneUp = 0;
 	laneAway = 0;
+	/** Where he was when he was caught. */
+	private caughtS: number | null = null;
 	private over_(
 		dt: number,
 		on: Let,
@@ -1786,6 +1792,11 @@ export class Stage {
 		const cs = `${text} `;
 		const lane = o.lane ?? -1;
 		let prev = into[into.length - 1];
+		/*
+		 * the words before these may still be closing up, and these come with them,
+		 * or they come up in front of the last of them
+		 */
+		const slip = lane < 0 && into === this.path && prev ? prev.s - prev.sT : 0;
 		if (lane < 0 && this.stepped) {
 			s += 0.16;
 		}
@@ -1805,7 +1816,7 @@ export class Stage {
 			const l: Let = {
 				id: 0,
 				ch,
-				s: s + w / 2,
+				s: s + w / 2 + slip,
 				sT: s + w / 2,
 				w,
 				side: o.side ?? 0,
@@ -3234,7 +3245,7 @@ export class Stage {
 				this.country.sees(V1, 4 + h * 0.9);
 		};
 		for (const x of this.guides) {
-			x.body.root.visible = this.framing.star?.id === x.body;
+			x.body.root.visible = this.framing.shows(x.body);
 		}
 		/* nor does the wall he climbs stand before somebody large */
 		for (const w of this.props) {
@@ -3267,7 +3278,7 @@ export class Stage {
 		}
 		for (const st of this.strips) {
 			if (st.giant) {
-				if (this.framing.star?.id === st.giant.who) {
+				if (this.framing.shows(st.giant.who)) {
 					st.giant.who.root.visible = true;
 				} else {
 					st.giant.who.root.visible = false;
@@ -5844,15 +5855,20 @@ export class Stage {
 		}
 		const r = () => this.phys.rnd01();
 		this.where(this.path[i], V5);
+		/*
+		 * right behind him they fly back the way he came: before him there are
+		 * words
+		 */
+		const near = 3 * clamp((6 - this.shownS + s) / 3, 0, 1);
 		for (let k = 0; k < 2; k++) {
 			this.phys.lump(
 				"stone",
 				V5.x + (r() - 0.5) * 1.2 + Math.sin(h) * 0.5,
 				V5.y - 0.9,
 				V5.z + Math.cos(h) * 0.6,
-				(r() - 0.5) * 2 + Math.sin(h) * 1.6,
+				(r() - 0.5) * 2 + Math.sin(h) * 1.6 - near * Math.cos(h),
 				1.2 + r() * 1.4,
-				(r() - 0.2) * 1.5 + Math.cos(h) * 1.6,
+				(r() - 0.2) * 1.5 + Math.cos(h) * 1.6 + near * Math.sin(h),
 				7,
 			);
 		}
@@ -6413,10 +6429,33 @@ export class Stage {
 			last.ch === " " &&
 			nx.s - last.s > 1.9;
 		const on = over ? nx : last;
-		const goal = this.pos
-			? (over ? nx.s - nx.w * 0.45 : on.s + on.w * 0.2) -
-				(this.pos >= path.length && this.gap ? 1 : 0)
+		/*
+		 * he waits for it at the very edge, on the slab of the space; who needs no
+		 * ground has set out already
+		 */
+		const wide = this.pos ? path[this.pos + 1] : undefined;
+		const edge =
+			!!wide &&
+			nx.lane < 0 &&
+			nx.ch === " " &&
+			nx.id >= 0 &&
+			wide.s - nx.s > 1.9;
+		let goal = this.pos
+			? (over
+					? nx.s - nx.w * 0.45
+					: edge
+						? nx.s +
+							(kindOf(this.rider).goes === "hovers"
+								? Math.min(1.7, (wide.s - nx.s) * 0.45)
+								: nx.w * 0.2)
+						: on.s + on.w * 0.2) - (this.pos >= path.length && this.gap ? 1 : 0)
 			: -0.9;
+		/* caught is caught: the road goes on in front of him, and he does not */
+		if (this.over === "lost" && this.pos) {
+			goal = Math.min(goal, (this.caughtS ??= this.shownS));
+		} else {
+			this.caughtS = null;
+		}
 		/* he stands back from the options, so that he hides none of them */
 		this.rideS.step(goal, dt);
 		this.shownS =
@@ -7198,6 +7237,15 @@ export class Stage {
 				!t.gone &&
 				Math.abs(t.u - this.track.uAt(this.shownS)) < t.hw + 1,
 		);
+		{
+			/* no hand comes down on what is still to be typed, nor its claws */
+			const l = this.over ? undefined : path[this.pos];
+			(this.end as { stop?: number }).stop = l
+				? l.s - l.w / 2 - REACH
+				: this.gap && !this.over
+					? this.gap.s0 - REACH
+					: Infinity;
+		}
 		this.end.update(dt, this.along, this.fallS, this.hero.position, this.near);
 		const f = this.eatenEnd;
 		const r = this.end.root;

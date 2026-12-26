@@ -1437,6 +1437,10 @@ class Vellum extends PulledHero {
 		this.foldV += 6;
 		this.lids = -0.25;
 	}
+	/** The road has lifted him already, and the page carries on up by itself. */
+	hop() {
+		this.vy += 1.1;
+	}
 	protected sim(h: number) {
 		const N = VELLUM;
 		const H = this.hover;
@@ -1462,7 +1466,7 @@ class Vellum extends PulledHero {
 			/* quick hands fly higher */ (0.74 + 0.3 * clamp(this.rate / 8)) *
 			(this.mode === "swim" ? 1.25 : 1) *
 			/* where the road drops away the page does not: it sails out over the edge */ (1 +
-				0.9 * smooth(0.3, 1.0, -this.tilt));
+				0.35 * smooth(0.3, 1.0, -this.tilt));
 		H.bend = -this.turn / Math.max(1, this.gv);
 		if (this.plant.on) {
 			this.plant.t += h;
@@ -1481,6 +1485,16 @@ class Vellum extends PulledHero {
 			Math.abs(this.gv) < 0.12 ? 0 : this.gv,
 		);
 		H.step(h);
+		{
+			/*
+			 * however he was thrown up there: any higher and he is no longer with his
+			 * letter
+			 */
+			const up = this.y - this.under - N.air.rise * this.k - 0.2;
+			if (up > 0) {
+				H.vy -= (Math.min(70, 140 * up) + 9 * Math.max(0, H.vy)) * h;
+			}
+		}
 		this.u = H.vx;
 		this.vy = H.vy;
 		this.vz = H.vz;

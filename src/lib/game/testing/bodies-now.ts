@@ -92,17 +92,38 @@ function nameOf(thing: Thing): string {
 }
 
 /** What the picture of the giants keeps to itself: who has it, how far up he is,
- * and who is on his way down. */
+ * who is on his way down, and the figures that stand over there, or are on their
+ * way down, for somebody who is small or not here yet. */
 interface Changing {
-	star: { root: THREE.Object3D } | null;
-	old: { root: THREE.Object3D } | null;
+	star: Shown | null;
+	old: Shown | null;
 	rise: number;
+	lone: Figure | null;
+	parting: Figure | null;
 }
 
-function isPassing(stage: Stage, { body }: Thing): boolean {
-	const { star, old, rise } = stage.framing as unknown as Changing;
-	return body.root === old?.root || (rise < 1 && body.root === star?.root);
+interface Shown {
+	noun: string;
+	root: THREE.Object3D;
 }
+
+interface Figure {
+	noun: string;
+	body: { root: THREE.Object3D };
+}
+
+const changing = ({ framing }: Stage) => framing as unknown as Changing;
+
+function isPassing(stage: Stage, root: THREE.Object3D): boolean {
+	const { star, old, rise } = changing(stage);
+	return root === old?.root || (rise < 1 && root === star?.root);
+}
+
+/** Who such a figure is for, if he is here. */
+const smallOne = (stage: Stage, figure: Figure): Thing | undefined =>
+	stage.things.find(
+		({ gone, noun, state }) => !gone && noun === figure.noun && state.size < 0,
+	);
 
 export function bodiesNow(stage: Stage): BodyNow[] {
 	stage.scene.updateMatrixWorld();
@@ -117,13 +138,34 @@ export function bodiesNow(stage: Stage): BodyNow[] {
 		const at = placeOf((stage.end as unknown as End).p.b("ball"));
 		bodies.push({ who: "pursuer", at, limbs: handsOf(stage) });
 	}
-	for (const thing of stage.things) {
+	const listed = new Set<THREE.Object3D>();
+	const add = (who: string, { root }: { root: THREE.Object3D }) => {
+		listed.add(root);
 		// whoever doesn't have the picture is put where he will be seen next
-		if (thing.gone || !thing.body.root.visible) continue;
-		const at = placeOf(thing.body.root);
-		const now: BodyNow = { who: nameOf(thing), at, limbs: [] };
-		if (isPassing(stage, thing)) now.isPassing = true;
+		if (!root.visible) return;
+		const now: BodyNow = { who, at: placeOf(root), limbs: [] };
+		if (isPassing(stage, root)) now.isPassing = true;
 		bodies.push(now);
+	};
+	// Who has been made small is seen twice: large and far off, and by the road.
+	// The large one keeps the name, whichever body he is drawn with, so that he
+	// is caught if he moves when the bodies change places.
+	const twice = new Set<Thing>();
+	const { lone, parting, star, old } = changing(stage);
+	for (const figure of [lone, parting]) {
+		if (!figure) continue;
+		const small = smallOne(stage, figure);
+		if (small) twice.add(small);
+		add(small ? nameOf(small) : `${figure.noun} far off`, figure.body);
+	}
+	for (const thing of stage.things) {
+		if (thing.gone) continue;
+		const name = nameOf(thing);
+		add(twice.has(thing) ? `${name} by the road` : name, thing.body);
+	}
+	// whoever stands across the lanes, or at the end of a fork
+	for (const one of [star, old]) {
+		if (one && !listed.has(one.root)) add(`${one.noun} far off`, one);
 	}
 	return bodies;
 }

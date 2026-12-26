@@ -204,6 +204,24 @@ export abstract class Giant implements Heavy {
 		}
 	}
 	private still = 0;
+	/**
+	 * It takes over from another of its kind: in the same moment of its life,
+	 * with every joint where the other had it.
+	 */
+	like(o: this) {
+		this.t = o.t;
+		this.up = o.up;
+		this.act_ = o.act_;
+		this.at = o.at;
+		this.look.copy(o.look);
+		for (const [n, f] of o.hang) {
+			const g = this.hang.get(n);
+			if (g) {
+				g.a.copy(f.a);
+				g.v.copy(f.v);
+			}
+		}
+	}
 	act(what: Act) {
 		this.act_ = what;
 		this.at = 0;
