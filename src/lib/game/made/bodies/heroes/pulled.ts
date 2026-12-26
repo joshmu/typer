@@ -317,10 +317,13 @@ export abstract class PulledHero extends Hero<Pulled> {
 				 * never so far behind that the reader loses him; on a steep place less
 				 */
 				this.fore +=
-					((this.room > 0.6 ? this.ahead : 0) - this.fore) *
-					(1 - Math.exp(-h * 5));
+					((this.room > 0.6
+						? this.ahead * (1 - 0.5 * smooth(0.2, 0.5, this.quiet))
+						: 0) -
+						this.fore) *
+					(1 - Math.exp(-h * (this.room > 0.6 ? 14 : 5)));
 				const last =
-					-0.55 + this.fore + 0.5 * smooth(0.25, 0.9, Math.abs(this.tilt));
+					-0.25 + this.fore + 0.5 * smooth(0.25, 0.9, Math.abs(this.tilt));
 				if (this.o < last) {
 					this.u +=
 						(-90 * (this.o - last) + 9 * Math.max(0, this.gv - this.u)) * h;

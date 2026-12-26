@@ -6027,6 +6027,38 @@ export class Stage {
 		const h = this.hero.position;
 		phys.update(dt, this.country.clockNow, h.x, h.y, h.z);
 	}
+	/**
+	 * He and the letters that are next, or those of every word on offer, are what
+	 * nothing loose may come before.
+	 */
+	private sighted() {
+		const { sight } = this.phys;
+		sight.look(this.camera);
+		if (!this.over) {
+			const h = this.hero.position;
+			sight.keep(V5.set(h.x, h.y + 0.5, h.z), 0.6);
+			sight.keep(V5.set(h.x, h.y + 1.8, h.z), 0.6);
+			let n = 0;
+			for (let i = this.pos; i < this.path.length && n < 7; i++) {
+				const l = this.path[i];
+				if (l.ch === " ") {
+					continue;
+				}
+				n++;
+				sight.keep(this.face(l), 0.4);
+			}
+			if (n < 7) {
+				for (const g of this.gap?.lanes ?? []) {
+					for (const l of g.lets) {
+						if (l.ch !== " ") {
+							sight.keep(this.face(l), 0.4);
+						}
+					}
+				}
+			}
+		}
+		this.phys.clear_();
+	}
 	private solidOf(id: string, hull: () => ReturnType<typeof box>) {
 		let h = this.hard.get(id);
 		if (!h) {
@@ -6118,6 +6150,7 @@ export class Stage {
 		this.country.sun.follow(this.at.x, this.at.y, this.at.z);
 		this.marking();
 		this.camera.matrixWorldInverse.copy(this.camera.matrixWorld).invert();
+		this.sighted();
 		{
 			const y = this.director.yaw;
 			this.country.away = this.lamp.staging.inTheWay(
@@ -6219,7 +6252,7 @@ export class Stage {
 				s.stairs || l.level !== undefined
 					? 0
 					: l.ch === " "
-						? s.pitch * 0.4
+						? s.pitch * (0.4 + 0.6 * ease3((Math.abs(s.pitch) - 0.2) / 0.3))
 						: s.pitch + (l.rise ? Math.atan(l.rise) : 0),
 			tilt: TILT,
 			roll: 0,
@@ -6448,7 +6481,8 @@ export class Stage {
 							(kindOf(this.rider).goes === "hovers"
 								? Math.min(1.7, (wide.s - nx.s) * 0.45)
 								: nx.w * 0.2)
-						: on.s + on.w * 0.2) - (this.pos >= path.length && this.gap ? 1 : 0)
+						: on.s + on.w * 0.2) -
+				(this.pos >= path.length && this.gap ? 0.5 : 0)
 			: -0.9;
 		/* caught is caught: the road goes on in front of him, and he does not */
 		if (this.over === "lost" && this.pos) {
@@ -6460,7 +6494,7 @@ export class Stage {
 		this.rideS.step(goal, dt);
 		this.shownS =
 			goal - this.shownS > 1.7
-				? this.shownS + Math.max((goal - this.shownS) * 7, 11) * dt
+				? this.shownS + Math.max((goal - this.shownS) * 11, 17) * dt
 				: damp(this.shownS, goal, 15, dt);
 		const sp = track.at(this.shownS, S2);
 		const y0 = this.pos
@@ -6490,7 +6524,7 @@ export class Stage {
 		V1.z -= Math.cos(sp.heading) * (this.pos ? on.side : 0);
 		at.x = damp(at.x, V1.x, 22, dt);
 		at.z = damp(at.z, V1.z, 22, dt);
-		at.y = damp(at.y, V1.y + y0, V1.y + y0 > at.y ? 32 : 18, dt);
+		at.y = damp(at.y, V1.y + y0, V1.y + y0 > at.y ? 32 : 26, dt);
 		if (this.clock <= dt * 1.5) {
 			at.copy(V1);
 		}
@@ -7397,8 +7431,8 @@ export class Stage {
 			const mid = this.face(l);
 			const h = S1.heading;
 			const p = S1.stairs ? 0 : S1.pitch;
-			mid.y += l.plank.y;
-			/* where the slab is now, sagging or thrown */
+			mid.y += l.id >= 0 ? this.road.over(l.id) : 0;
+			/* where the slab is drawn */
 			return {
 				id: l.id,
 				ch: l.ch,

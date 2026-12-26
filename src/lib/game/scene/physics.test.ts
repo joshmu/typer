@@ -1,8 +1,10 @@
 // @vitest-environment node
+import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { Air } from "../made/physics/air";
 import { CUSHION, Hover } from "../made/physics/hover";
 import { box, shatter } from "../made/physics/hull";
+import { Physics } from "../made/physics/index";
 import { type Ground, Solver } from "../made/physics/solver";
 
 /**
@@ -123,5 +125,75 @@ describe("whoever floats", () => {
 		}
 		expect(lowest).toBeGreaterThan(-0.05);
 		expect(him.x).toBeCloseTo(15, 0);
+	});
+});
+
+describe("what somebody runs over", () => {
+	it("is not driven before him, however fast he comes", () => {
+		const solver = new Solver(flat, 8);
+		const stone = solver.add({ hull: box(1, 1, 1), at: [4, 0.5, 0] });
+		const turn = [0, 0, 0, 1] as const;
+		const body = solver.add({
+			hull: box(3, 3, 3),
+			at: [0, 1.5, 0],
+			driven: true,
+		});
+		let fastest = 0;
+		for (let i = 1; i <= SECOND; i++) {
+			solver.drive(body, (25 * i) / SECOND, 1.5, 0, ...turn);
+			solver.step(STEP);
+			fastest = Math.max(fastest, solver.move[stone * 6]);
+		}
+		expect(solver.pose[body * 7]).toBeCloseTo(25, 1);
+		expect(fastest).toBeLessThan(10);
+	});
+});
+
+describe("what is loose", () => {
+	/** A lens beside the road, the rider under it on the left, and the words. */
+	const camera = new PerspectiveCamera(40, 1.6, 0.1, 500);
+	camera.position.set(4, 3, 20);
+	camera.lookAt(4, 1, 0);
+	camera.updateMatrixWorld();
+	const rider = new Vector3(0, 1.5, 0);
+	const letters = [1, 2, 3, 4, 5, 6, 7].map((x) => new Vector3(x, 0, 0.5));
+
+	/** Throws stones from here and there at the lens, and says how often one was
+	 * between it and the rider or a letter. */
+	function throwStones(isHeld: boolean): number {
+		const physics = new Physics(null, () => -5);
+		let before = 0;
+		for (let i = 0; i < 4 * SECOND; i++) {
+			if (i % 10 === 0) {
+				const side = (i / 10) % 5;
+				const from = [side * 3 - 4, 3 - side, -1] as const;
+				physics.lump("stone", ...from, 4 - side, 5, 14);
+			}
+			physics.update(STEP, i * STEP, 0, 0, 0);
+			const { sight, solid } = physics;
+			sight.look(camera);
+			for (const seen of [rider, ...letters]) sight.keep(seen, 0.4);
+			if (isHeld) physics.clear_();
+			for (const body of physics.bodies) {
+				const at = new Vector3().fromArray(solid.pose, body * 7);
+				const far = camera.position.distanceTo(at);
+				at.project(camera);
+				const hides = [rider, ...letters].some((seen) => {
+					const { x, y } = seen.clone().project(camera);
+					const isNearer = far < camera.position.distanceTo(seen) - 1;
+					return isNearer && Math.hypot(at.x - x, at.y - y) < 0.05;
+				});
+				if (hides) before++;
+			}
+		}
+		return before;
+	}
+
+	it("comes before the rider and the next letters if nothing holds it", () => {
+		expect(throwStones(false)).toBeGreaterThan(0);
+	});
+
+	it("never does, whatever threw it", () => {
+		expect(throwStones(true)).toBe(0);
 	});
 });

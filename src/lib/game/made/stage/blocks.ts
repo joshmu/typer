@@ -566,7 +566,7 @@ export class BlockRoad implements Road {
 						up = vec3( up.z * sy - sp * up.y * cy, up.y * cp, up.z * cy + sp * up.y * sy );
 						float nextTo = distance( iPlace.xyz, uNext.xyz );
 						if ( prof.w > 0.5 && st < 1.5 && iPose.w == 0.0 ) {
-							vec4 near = projectionMatrix * vec4( mvPosition.xyz * ( 1.0 - min( 0.4, ( 1.1 + 5.0 * smoothstep( 0.6, 0.0, uTime - iWhen.x ) + /* the seven to come count as near as the next one, so nothing on the way to them gets in front; never nearer than that, or they would cross him who rides */ clamp( nextTo - 1.0, 0.0, 4.0 ) * smoothstep( 15.0, 9.0, nextTo ) ) / max( length( mvPosition.xyz ), 1.0 ) ) ), 1.0 );
+							vec4 near = projectionMatrix * vec4( mvPosition.xyz * ( 1.0 - min( 0.4, ( 1.8 + 5.0 * smoothstep( 0.6, 0.0, uTime - iWhen.x ) + /* the seven to come count as near as the next one, so nothing on the way to them gets in front; never nearer than that, or they would cross him who rides */ clamp( nextTo - 1.0, 0.0, 4.0 ) * smoothstep( 15.0, 9.0, nextTo ) ) / max( length( mvPosition.xyz ), 1.0 ) ) ), 1.0 );
 							gl_Position.z = near.z / near.w * gl_Position.w;
 						}
 						if ( iPose.w > 0.0 && tone > 4 ) {
@@ -831,6 +831,25 @@ export class BlockRoad implements Road {
 	 * Where a slab of the road is, against where it belongs: how far down or up,
 	 * how far over, whether it is there yet, how cracked.
 	 */
+	/**
+	 * How far over its own place its face is drawn just now: sagging, thrown, or
+	 * stood up because it is the next.
+	 */
+	over(id: number) {
+		const i = this.slot.get(id);
+		if (i === undefined) {
+			return 0;
+		}
+		const o = i * STRIDE;
+		const at = (s: number) =>
+			s < 0.5 ? 0 : s < 1.5 ? 0.24 : s < 2.5 ? -0.13 : s < 3.5 ? -0.05 : 0;
+		const k =
+			1 -
+			(1 - Math.min(1, Math.max(0, (this.time - this.arr[o + 13]) / 0.13))) **
+				3;
+		const a = at(this.arr[o + 10]);
+		return this.dar[i * 8 + 4] + a + (at(this.arr[o + 9]) - a) * k;
+	}
 	flex(id: number, y: number, lean: number, hidden: boolean, crack: number) {
 		const i = this.slot.get(id);
 		if (i === undefined) {

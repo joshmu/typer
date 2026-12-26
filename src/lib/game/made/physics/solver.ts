@@ -93,6 +93,8 @@ const SLOP = 0.004;
 const MARGIN = 0.03;
 const PUSH = 2.2;
 const STILL = 0.1;
+/** The fastest that anything the picture moves pushes what is loose. */
+const SHOVE = 5;
 const ROUSE = 0.22;
 const CON = 24; // numbers kept for each contact
 const DEAD = 0;
@@ -314,6 +316,27 @@ export class Solver implements Rigid {
 		this.count = this.top = this.nt = this.nc = this.live = this.beat = 0;
 		this.ak.fill(-1);
 		this.table.fill(0);
+	}
+	/** Put it over by so much, and take what it had against that way. */
+	shift(i: number, x: number, y: number, z: number) {
+		const o = i * 7;
+		const m = i * 6;
+		const { pose, move } = this;
+		this.wake(i);
+		pose[o] += x;
+		pose[o + 1] += y;
+		pose[o + 2] += z;
+		const l = Math.hypot(x, y, z) || 1;
+		x /= l;
+		y /= l;
+		z /= l;
+		const v = move[m] * x + move[m + 1] * y + move[m + 2] * z;
+		if (v < 0) {
+			move[m] -= v * x;
+			move[m + 1] -= v * y;
+			move[m + 2] -= v * z;
+		}
+		this.place(i);
 	}
 	private wakeNear(i: number) {
 		const b = this.box;
@@ -1567,6 +1590,19 @@ export class Solver implements Rigid {
 				}
 				move.fill(0, m, m + 6);
 				continue;
+			}
+			{
+				/*
+				 * whoever comes over in a hurry runs over what lies there and does not
+				 * drive it before him: a stone is given no more than this
+				 */
+				const l = Math.hypot(move[m], move[m + 1], move[m + 2]);
+				if (l > SHOVE) {
+					for (let k = 0; k < 3; k++) {
+						pose[o + k] += move[m + k] * dt * (1 - SHOVE / l);
+						move[m + k] *= SHOVE / l;
+					}
+				}
 			}
 			let x =
 				g[o + 6] * -pose[o + 3] +

@@ -65,7 +65,7 @@ const COMMON_TELL = /* glsl */ `
 	{
 		/* the field a word that may be chosen is written on: its own colour, deep, as signs along a road are, so that white can be read on it */ float hl = dot( hue, vec3( 0.2126, 0.7152, 0.0722 ) );
 		hue = max( mix( vec3( hl ), hue, 1.75 ), 0.0 );
-		hue *= 0.114 / max( dot( hue, vec3( 0.2126, 0.7152, 0.0722 ) ), 0.02 );
+		hue *= 0.080 / max( dot( hue, vec3( 0.2126, 0.7152, 0.0722 ) ), 0.02 );
 	}
 	bool wrong = st > 2.5 && st < 3.5;
 	bool here = wrong && st > 3.2;

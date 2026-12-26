@@ -148,6 +148,8 @@ function fills(noun: string, body: Told, scale: number) {
  * may go here, metres a second.
  */
 const FAST = 28;
+/** So far may he be left behind by the picture before he gives up. */
+const BEHIND = 14;
 /**
  * Seconds in which somebody who has been made small comes up by the road, or
  * goes down there.
@@ -157,10 +159,13 @@ const COMES = 0.3;
  * The same one in another body: it stands as the first did, and goes on from
  * there.
  */
-const like = (b: unknown, a: unknown) =>
-	(heavy(b as Told) as { like?: (o: unknown) => void } | null)?.like?.(
-		heavy(a as Told),
-	);
+const like = (b: unknown, a: unknown) => {
+	const first = heavy(a as Told);
+	/* whose body is still being made has no pose to give */
+	if (first) {
+		(heavy(b as Told) as { like?: (o: unknown) => void } | null)?.like?.(first);
+	}
+};
 const POOL: THREE.Matrix4[] = [];
 /**
  * How he stood a frame ago, in his own measure: a metre of his over how far off
@@ -365,6 +370,12 @@ export class Framing {
 	/** Where over there he is, across the picture, and where in the world. */
 	private slide = { x: 0, v: 0 };
 	private stay = new THREE.Vector3();
+	/**
+	 * The road turns round and the picture with it, faster than he may go: he
+	 * goes down where he stands, and comes up where he belongs once it is slower.
+	 */
+	private dives = false;
+	private aim = new THREE.Vector3();
 	private cast = shadow();
 	/** Himself again in the water of the mirror. */
 	readonly double = new Double();
@@ -374,6 +385,7 @@ export class Framing {
 		this.star = this.old = null;
 		this.box = null;
 		this.rise = 0;
+		this.dives = false;
 		this.first = true;
 		this.up1 = false;
 		this.dismiss();
@@ -776,6 +788,7 @@ export class Framing {
 			}
 			if (!same) {
 				this.rise = 0;
+				this.dives = false;
 				this.since = s.clock;
 			}
 			this.first = !same;
@@ -910,7 +923,9 @@ export class Framing {
 		R.set(Math.cos(yaw), 0, -Math.sin(yaw));
 		N.set(-Math.sin(yaw), 0, -Math.cos(yaw));
 		E.copy(c.position);
-		this.rise = Math.min(1, this.rise + dt / (calm ? 1.6 : 0.42));
+		this.rise = this.dives
+			? Math.max(0, this.rise - dt / 0.35)
+			: Math.min(1, this.rise + dt / (calm ? 1.6 : 0.42));
 		/*
 		 * he is nearly all there at once, before the other has gone: the light is
 		 * never left with nobody in it
@@ -1029,11 +1044,19 @@ export class Framing {
 				o.x = to + (x + k) * e;
 			}
 			T.copy(E).addScaledVector(N, d).addScaledVector(R, o.x).setY(foot0);
+			const need = fresh ? 0 : T.distanceTo(this.aim) / dt;
+			this.aim.copy(T);
 			if (!fresh) {
 				const far = T.distanceTo(this.stay);
-				const most = (FAST + 6 * Math.max(0, far - 24)) * dt;
-				/* and where the whole road turns round he is not left behind */
-				if (far > most && far < 90) {
+				const most = FAST * dt;
+				if (!this.dives) {
+					this.dives = far > BEHIND && need > FAST * 1.3;
+				} else if (!this.rise && need < FAST * 1.3) {
+					this.dives = false;
+				}
+				if (this.dives) {
+					T.set(this.stay.x, foot0, this.stay.z);
+				} else if (this.rise && far > most) {
 					T.sub(this.stay)
 						.multiplyScalar(most / far)
 						.add(this.stay);

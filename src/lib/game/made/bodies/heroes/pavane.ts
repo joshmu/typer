@@ -1040,7 +1040,7 @@ const Qc = new THREE.Quaternion();
 const Qn = new THREE.Quaternion();
 const Qk = new THREE.Quaternion();
 class Pavane extends PulledHero {
-	protected ahead = 2.1;
+	protected ahead = 1.3;
 	private pts: Points;
 	private q: THREE.Vector3[] = REST.map((r) => V(...r));
 	private pin: THREE.Vector3[] = LINES.map(() => V());

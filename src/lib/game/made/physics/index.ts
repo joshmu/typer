@@ -15,6 +15,7 @@ import { box, dice, type Hull, prism, shatter } from "./hull";
 import { Birds, Cables, Paper, ring } from "./lines";
 import { Chips, Dust } from "./loose";
 import { MATTER, Rubble, type Stuff } from "./rubble";
+import { Sight } from "./sight";
 import { Solver } from "./solver";
 
 export { type Limb, limb } from "./cloth";
@@ -125,7 +126,15 @@ export class Physics {
 	 * Milliseconds the last frame took, steps it did, and the most of anything so
 	 * far.
 	 */
-	readonly cost = { ms: 0, steps: 0, worst: 0, awake: 0, most: 0, snapped: 0 };
+	readonly cost = {
+		ms: 0,
+		steps: 0,
+		worst: 0,
+		awake: 0,
+		most: 0,
+		snapped: 0,
+		broke: 0,
+	};
 	/**
 	 * Told when something heavy lands: where, how hard. For the camera and the
 	 * ear.
@@ -494,6 +503,7 @@ export class Physics {
 		}
 	}
 	private settle(i: number) {
+		this.held[i] = 0;
 		for (let k = 0; k < 7; k++) {
 			this.was[i * 7 + k] = this.solid.pose[i * 7 + k];
 		}
@@ -654,15 +664,8 @@ export class Physics {
 		this.lap("cloth");
 	}
 	private show() {
-		const k = this.acc / H;
 		const a = this.acc;
-		const p = this.solid.pose;
-		const w = this.was;
 		for (const i of this.order) {
-			const t = this.tags[i];
-			if (!t) {
-				continue;
-			}
 			if (
 				this.solid.asleep(i) &&
 				this.time - this.born[i] > 1 &&
@@ -671,45 +674,7 @@ export class Physics {
 				continue;
 			}
 			this.shown[i] = this.solid.asleep(i) ? this.born[i] : -1;
-			const o = i * 7;
-			const x = w[o] + (p[o] - w[o]) * k;
-			const y = w[o + 1] + (p[o + 1] - w[o + 1]) * k;
-			const z = w[o + 2] + (p[o + 2] - w[o + 2]) * k;
-			const s =
-				w[o + 3] * p[o + 3] +
-					w[o + 4] * p[o + 4] +
-					w[o + 5] * p[o + 5] +
-					w[o + 6] * p[o + 6] <
-				0
-					? -1
-					: 1;
-			let qx = w[o + 3] + (p[o + 3] * s - w[o + 3]) * k;
-			let qy = w[o + 4] + (p[o + 4] * s - w[o + 4]) * k;
-			let qz = w[o + 5] + (p[o + 5] * s - w[o + 5]) * k;
-			let qw = w[o + 6] + (p[o + 6] * s - w[o + 6]) * k;
-			const l = 1 / Math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw);
-			qx *= l;
-			qy *= l;
-			qz *= l;
-			qw *= l;
-			if (t.kind === 1) {
-				this.road?.loose(
-					t.id,
-					x,
-					y,
-					z,
-					qx,
-					qy,
-					qz,
-					qw,
-					t.cy,
-					t.cz,
-					t.deep,
-					t.crack,
-				);
-			} else {
-				this.rubble.place(t.geo, x, y, z, qx, qy, qz, qw);
-			}
+			this.lay(i);
 		}
 		this.field.show();
 		this.chips.show(a);
@@ -719,6 +684,97 @@ export class Physics {
 		this.birds.show(a);
 		for (const h of this.hung) {
 			h.show();
+		}
+	}
+	/** One loose piece where it is now. */
+	private lay(i: number) {
+		const t = this.tags[i];
+		if (!t) {
+			return;
+		}
+		const k = this.acc / H;
+		const p = this.solid.pose;
+		const w = this.was;
+		const o = i * 7;
+		const x = w[o] + (p[o] - w[o]) * k;
+		const y = w[o + 1] + (p[o + 1] - w[o + 1]) * k;
+		const z = w[o + 2] + (p[o + 2] - w[o + 2]) * k;
+		const s =
+			w[o + 3] * p[o + 3] +
+				w[o + 4] * p[o + 4] +
+				w[o + 5] * p[o + 5] +
+				w[o + 6] * p[o + 6] <
+			0
+				? -1
+				: 1;
+		let qx = w[o + 3] + (p[o + 3] * s - w[o + 3]) * k;
+		let qy = w[o + 4] + (p[o + 4] * s - w[o + 4]) * k;
+		let qz = w[o + 5] + (p[o + 5] * s - w[o + 5]) * k;
+		let qw = w[o + 6] + (p[o + 6] * s - w[o + 6]) * k;
+		const l = 1 / Math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw);
+		qx *= l;
+		qy *= l;
+		qz *= l;
+		qw *= l;
+		if (t.kind === 1) {
+			this.road?.loose(
+				t.id,
+				x,
+				y,
+				z,
+				qx,
+				qy,
+				qz,
+				qw,
+				t.cy,
+				t.cz,
+				t.deep,
+				t.crack,
+			);
+		} else {
+			this.rubble.place(t.geo, x, y, z, qx, qy, qz, qw);
+		}
+	}
+	/** What has to be seen this frame. */
+	readonly sight = new Sight();
+	private held = new Uint8Array(400);
+	/**
+	 * Once the lens is where it will be, and `sight` knows what is to be seen:
+	 * whatever is loose keeps out of the way. What can't get out of it in a
+	 * quarter of a second goes to pieces.
+	 */
+	clear_() {
+		const { solid, was, sight, held } = this;
+		sight.wall();
+		for (let q = this.order.length - 1; q >= 0; q--) {
+			const i = this.order[q];
+			const n = sight.shut(
+				solid.corners(i),
+				(solid.shape(i) as Hull).v.length / 3,
+				A,
+			);
+			if (!n) {
+				held[i] = 0;
+				continue;
+			}
+			const x = A.x * n;
+			const y = A.y * n;
+			const z = A.z * n;
+			const o = i * 7;
+			if (++held[i] > 15 && n > 0.2) {
+				held[i] = 0;
+				this.cost.broke++;
+				this.chips
+					.colour(0x868a88)
+					.spray(was[o], was[o + 1], was[o + 2], 12, 2, 0.09);
+				this.drop(i);
+				continue;
+			}
+			solid.shift(i, x, y, z);
+			was[o] += x;
+			was[o + 1] += y;
+			was[o + 2] += z;
+			this.lay(i);
 		}
 	}
 	private lapsed = 0;

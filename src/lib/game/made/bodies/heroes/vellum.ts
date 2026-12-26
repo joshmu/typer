@@ -47,13 +47,13 @@ export const VELLUM = {
 	 */
 	air: {
 		...CUSHION.page,
-		rise: 0.74,
+		rise: 0.64,
 		firm: 1.6,
 		quiet: 0.21,
 		long: 0.85,
 		wide: 0.55,
 		mass: 0.7,
-		lean: 0.34,
+		lean: 0.24,
 		hz: 1.05,
 		tight: 0.46,
 		power: 3.0,
@@ -1344,7 +1344,7 @@ const MX = new THREE.Matrix4();
 const Qa = new THREE.Quaternion();
 const UP = V(0, 1, 0);
 class Vellum extends PulledHero {
-	protected ahead = 2.1;
+	protected ahead = 1.4;
 	lift = 0.4;
 	/** Air under the page, metres of the world. */
 	get clear() {
@@ -1466,7 +1466,7 @@ class Vellum extends PulledHero {
 			/* quick hands fly higher */ (0.74 + 0.3 * clamp(this.rate / 8)) *
 			(this.mode === "swim" ? 1.25 : 1) *
 			/* where the road drops away the page does not: it sails out over the edge */ (1 +
-				0.35 * smooth(0.3, 1.0, -this.tilt));
+				0.1 * smooth(0.3, 1.0, -this.tilt));
 		H.bend = -this.turn / Math.max(1, this.gv);
 		if (this.plant.on) {
 			this.plant.t += h;
@@ -1478,7 +1478,7 @@ class Vellum extends PulledHero {
 			}
 		}
 		H.follow(
-			this.tx + this.g + this.fore,
+			this.tx + Math.min(this.g, 0.25) + this.fore,
 			-0.04,
 			1,
 			0,
@@ -1490,9 +1490,9 @@ class Vellum extends PulledHero {
 			 * however he was thrown up there: any higher and he is no longer with his
 			 * letter
 			 */
-			const up = this.y - this.under - N.air.rise * this.k - 0.2;
+			const up = this.y - this.under - N.air.rise * this.k - 0.05;
 			if (up > 0) {
-				H.vy -= (Math.min(70, 140 * up) + 9 * Math.max(0, H.vy)) * h;
+				H.vy -= (Math.min(110, 220 * up) + 9 * Math.max(0, H.vy)) * h;
 			}
 		}
 		this.u = H.vx;

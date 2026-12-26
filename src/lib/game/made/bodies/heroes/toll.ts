@@ -1344,7 +1344,7 @@ interface Blade {
 	load: number;
 }
 class Toll extends PulledHero {
-	protected ahead = 1.65;
+	protected ahead = 1.45;
 	private ph = 0;
 	private swing = { x: 0, vx: 0, z: 0, vz: 0, c: 0, cv: 0 };
 	private sit = 0;
