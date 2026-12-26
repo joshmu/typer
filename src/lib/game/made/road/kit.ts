@@ -12,8 +12,8 @@ import { GIVE, weight } from "../bodies/heavy";
 import { WIND } from "../physics/air";
 import { FIELD } from "../physics/field";
 import { RING, ring } from "../physics/lines";
-import { SURFACE } from "../places/surface";
 import { GRAIN } from "./grain";
+import { MATTER, matter } from "./matter";
 
 export type V3 = [number, number, number];
 /**
@@ -636,107 +636,7 @@ const LIVE = /* glsl */ `
 #endif
 	}
 `;
-/**
- * What things are made of, drawn in metres so that a thing ten times the size
- * has ten times the grain and not a grain ten times the size. It fades out
- * before it can shimmer.
- */
-const MADE = /* glsl */ `
-	varying vec4 vLoc;
-	varying vec2 vSelf;
-	float kh( vec2 p ) {
-		p = fract( p * vec2( 0.1031, 0.1137 ) );
-		p += dot( p, p.yx + 19.19 );
-		return fract( p.x * p.y * 7.31 );
-	}
-	${GRAIN}
-	float kn( vec2 p ) {
-		return grain2( p );
-	}
-	void made( inout vec3 c ) {
-		vec3 q = vLoc.xyz;
-		float k = floor( vLoc.w + 0.5 );
-		float seed = floor( vSelf.y * 40.0 );
-		float px = max( fwidth( q.x ) + fwidth( q.y ), fwidth( q.z ) * 0.7 );
-		float mid = 1.0 - smoothstep( 0.10, 0.45, px );
-		float fine = 1.0 - smoothstep( 0.02, 0.10, px );
-		if ( k < 1.5 ) {
-			/* the cut edge of a thousand sheets: gatherings, single sheets, damp that has crept in from one end */ float lx = q.x + q.z;
-			float g = kn( vec2( lx * 3.4 + seed, q.y * 0.05 ) );
-			float s = kn( vec2( lx * 22.0, q.y * 0.35 + seed ) );
-			float gap = smoothstep( 0.10, 0.02, abs( fract( lx * 1.7 + 0.12 * g ) - 0.5 ) );
-			float damp = kn( vec2( lx * 0.9 + seed, q.y * 0.35 ) );
-			c *= 0.74 + 0.30 * g * mid + 0.30 * s * fine;
-			c *= 1.0 - 0.45 * gap * mid;
-			c = mix( c, c * vec3( 0.55, 0.44, 0.32 ), smoothstep( 0.52, 0.78, damp ) * 0.75 );
-			gEdge = ( g - 0.5 ) * 0.5 + ( s - 0.5 ) * 0.3 * fine;
-		}
-		else if ( k < 2.5 ) {
-			/* a spine in cloth or hide: bands, a label with the ink nearly gone, sun on the top, hands on the middle, dust */ float h = abs( vSelf.x );
-			float v = q.y / max( h, 0.01 ) + 0.5;
-			float n = kn( q.xy * vec2( 1.1, 0.5 ) + seed );
-			float w = kn( q.xy * vec2( 9.0, 3.0 ) + seed );
-			float band = 0.0;
-			for ( int i = 0; i < 4; i++ ) {
-				float at = 0.14 + 0.235 * float( i ) + 0.02 * kh( vec2( seed, float( i ) ) );
-				float d = ( v - at ) * h;
-				band += smoothstep( 0.16, 0.10, abs( d ) ) * 0.7 - smoothstep( 0.12, 0.0, abs( d + 0.20 ) ) * 0.8;
-			}
-			float has = step( 0.45, kh( vec2( seed, 5.0 ) ) );
-			float lv = ( v - 0.735 ) * h;
-			float label = has * smoothstep( 0.62, 0.58, abs( lv ) ) * step( 0.02, abs( q.z ) );
-			c *= 0.66 + 0.5 * n + 0.26 * ( w - 0.5 ) * fine;
-			c *= 1.0 + 0.85 * band * mid;
-			float gilt = smoothstep( 0.05 + px, 0.03, abs( fract( v * 4.255 - 0.36 ) - 0.5 ) * h / 4.255 );
-			c = mix( c, vec3( 0.36, 0.26, 0.12 ), gilt * step( 0.4, kh( vec2( seed, 9.0 ) ) ) * 0.55 * mid * step( 0.35, w ) );
-			float line = step( 0.35, fract( lv * 3.6 ) ) * step( 0.3, kn( vec2( q.x * 8.0, floor( lv * 3.6 ) + seed ) ) );
-			c = mix( c, mix( vec3( 0.42, 0.34, 0.20 ), vec3( 0.10, 0.07, 0.05 ), line * 0.65 * fine ) * ( 0.7 + 0.5 * n ), label * 0.8 );
-			c = mix( c, c * 1.5 + 0.03, smoothstep( 0.86, 1.0, v ) * 0.6 );
-			float tear2 = smoothstep( 0.70, 0.76, kn( q.xy * vec2( 1.7, 0.8 ) + seed * 3.0 ) );
-			c = mix( c, vec3( 0.33, 0.27, 0.18 ), tear2 * 0.55 * mid );
-			gEdge = band * 0.5 + ( w - 0.5 ) * 0.4 * fine + tear2 * 0.2;
-		}
-		else if ( k < 3.5 ) {
-			/* old timber: long grain, shakes, pegs, the pale line where a thousand years of hands or dust have been */ bool tall = vSelf.x > 0.0;
-			float L = tall ? q.y : q.x;
-			float A = tall ? q.x + q.z : q.y + q.z;
-			float g = kn( vec2( A * 5.0 + 0.4 * sin( L * 0.5 ), L * 0.24 + seed ) );
-			float f = kn( vec2( A * 26.0, L * 0.9 + seed ) );
-			float sh = smoothstep( 0.06, 0.02, abs( kn( vec2( A * 2.1 + seed, L * 0.09 ) ) - 0.5 ) );
-			float pw = A * 0.55 + 0.2;
-			float strip = floor( pw );
-			float pl = abs( fract( L / 13.0 + kh( vec2( strip, seed ) ) ) - 0.5 ) * 13.0;
-			float seam = min( fract( pw ), 1.0 - fract( pw ) ) / 0.55;
-			float joint = max( smoothstep( 0.05 + px, 0.03, pl ), 0.75 * smoothstep( 0.035 + px, 0.015, seam ) );
-			c *= 0.86 + 0.28 * kh( vec2( strip, seed + 2.0 ) );
-			vec2 pg = vec2( abs( pl - 0.35 ), abs( fract( A * 0.8 ) - 0.5 ) / 0.8 );
-			float peg = smoothstep( 0.12 + px, 0.09, length( pg ) );
-			c *= 0.60 + 0.55 * g + 0.30 * ( f - 0.5 ) * fine;
-			c *= 1.0 - 0.75 * max( sh * mid, joint * mid );
-			c = mix( c, c * 0.45, peg * mid * 0.8 );
-			gEdge = ( g - 0.5 ) * 0.6 + ( f - 0.5 ) * 0.3 * fine - sh * 0.4;
-		}
-		else if ( k < 4.5 ) {
-			float r = kn( q.xy * 1.3 + seed );
-			float w = kn( ( q.xy + q.z ) * 7.0 );
-			vec2 b = abs( fract( vec2( q.x + q.z, q.y ) / 1.1 ) - 0.5 ) * 1.1;
-			float bolt = smoothstep( 0.10 + px, 0.07, length( b ) );
-			c *= 0.75 + 0.4 * w;
-			c = mix( c, vec3( 0.13, 0.070, 0.038 ), smoothstep( 0.50, 0.85, r * 0.85 + w * 0.15 ) * 0.5 );
-			c = mix( c, c * 2.0 + 0.02, bolt * mid );
-			gEdge = ( w - 0.5 ) * 0.3;
-		}
-		else {
-			float r = length( q.xy );
-			float a = atan( q.y, q.x );
-			float roll = fract( r * 7.0 - a / 6.2832 );
-			c *= 0.62 + 0.42 * smoothstep( 0.1, 0.4, roll ) * mid + 0.2 * kn( q.xy * 3.0 + seed );
-			gEdge = ( roll - 0.5 ) * 0.3 * mid;
-		}
-		/* dust lies on whatever looks up */ float up = inverseTransformDirection( normalize( vNormal ), viewMatrix ).y;
-		c = mix( c, vec3( 0.21, 0.19, 0.15 ), smoothstep( 0.45, 0.8, up ) * ( 0.55 + 0.35 * kn( q.xz * 0.8 ) ) );
-	}
-`;
+/** What the things built here are made of is in `matter.ts`, with the land. */
 /** Shared by every prop. `uWind` can be eased by the place. */
 export const kitUniforms = {
 	uTime: { value: 0 },
@@ -756,136 +656,53 @@ export function storyMaterial() {
 	if (story) {
 		return story;
 	}
-	story = new THREE.MeshLambertMaterial();
-	story.customProgramCacheKey = () => "story-prop";
-	story.onBeforeCompile = (s) => {
-		Object.assign(s.uniforms, kitUniforms, weight);
-		s.vertexShader = s.vertexShader
-			.replace(
-				"#include <common>",
-				`
-#include <common>
-					${LIVE}
-					varying vec4 vTint;
-					varying float vLit;
-					varying float vMat;
-					varying vec3 vWhere;
-					varying vec3 vFace;
-					varying vec4 vLoc;
-					varying vec2 vSelf;
-				`,
-			)
-			.replace(
-				"#include <beginnormal_vertex>",
-				`
-					vec3 objectNormal = normal;
-					vec3 lived = position;
-					live( lived, objectNormal );
-				`,
-			)
-			.replace(
-				"#include <begin_vertex>",
-				`
-					vec3 transformed = lived;
-					vTint = tint;
-					vLit = max( fx.z, 0.0 );
-					vLoc = vec4( pivot, max( -fx.z, 0.0 ) );
-					vSelf = vec2( fx.y, tint.r * 7.0 + tint.g * 13.0 );
-					vMat = max( -fx.w, 0.0 );
+	/*
+	 * its fragment shader is the land's (`matter.ts`): one of its own cost a
+	 * first visit a third of a second
+	 */
+	story = matter(
+		"story-prop",
+		new THREE.MeshLambertMaterial(),
+		MATTER.prop,
+		(s) => {
+			Object.assign(s.uniforms, kitUniforms, weight);
+			s.vertexShader = s.vertexShader
+				.replace("#include <common>", `#include <common>\n${LIVE}\n`)
+				.replace(
+					"#include <beginnormal_vertex>",
+					`
+						vec3 objectNormal = normal;
+						vec3 lived = position;
+						live( lived, objectNormal );
+					`,
+				)
+				.replace(
+					"#include <begin_vertex>",
+					`
+						vec3 transformed = lived;
+						vTint = tint;
+						vLoc = vec4( pivot, max( -fx.z, 0.0 ) );
+						vSelf = vec2( fx.y, tint.r * 7.0 + tint.g * 13.0 );
+						vMarks = vec4( max( fx.z, 0.0 ), max( -fx.w, 0.0 ), vSheen, vDark );
 #ifdef USE_INSTANCING
-					{
-						float sc = length( instanceMatrix[ 1 ].xyz );
-						vWhere = position * vec3( length( instanceMatrix[ 0 ].xyz ), sc, length( instanceMatrix[ 2 ].xyz ) ) + vec3( iKind.x * 91.0, 0.0, iKind.x * 37.0 );
-						vFace = normal;
-					}
+						{
+							float sc = length( instanceMatrix[ 1 ].xyz );
+							vAt = position * vec3( length( instanceMatrix[ 0 ].xyz ), sc, length( instanceMatrix[ 2 ].xyz ) ) + vec3( iKind.x * 91.0, 0.0, iKind.x * 37.0 );
+							vNow = normal;
+						}
 #else
-					vWhere = position;
-					vFace = normal;
+						vAt = position;
+						vNow = normal;
 #endif
 #ifdef USE_INSTANCING
-					vLoc.xyz *= vec3( length( instanceMatrix[ 0 ].xyz ), length( instanceMatrix[ 1 ].xyz ), length( instanceMatrix[ 2 ].xyz ) );
-					vSelf.x *= length( instanceMatrix[ 1 ].xyz );
-					float shift = ( iKind.x - 0.5 ) * 0.16;
-					vTint.rgb *= 1.0 + shift * vec3( 1.0, 0.7, 0.2 );
+						vLoc.xyz *= vec3( length( instanceMatrix[ 0 ].xyz ), length( instanceMatrix[ 1 ].xyz ), length( instanceMatrix[ 2 ].xyz ) );
+						vSelf.x *= length( instanceMatrix[ 1 ].xyz );
+						float shift = ( iKind.x - 0.5 ) * 0.16;
+						vTint.rgb *= 1.0 + shift * vec3( 1.0, 0.7, 0.2 );
 #endif`,
-			);
-		s.fragmentShader = s.fragmentShader
-			.replace(
-				"#include <common>",
-				`
-#include <common>
-					varying vec4 vTint;
-					varying float vLit;
-					varying float vMat;
-					varying vec3 vWhere;
-					varying vec3 vFace;
-					varying float vSheen;
-					varying float vDark;
-					uniform float uLamp;
-					uniform float uShade;
-					uniform float uTime;
-				` + SURFACE,
-			)
-			.replace(
-				"#include <normal_pars_fragment>",
-				`#include <normal_pars_fragment>\n${MADE}`,
-			)
-			.replace(
-				"#include <color_fragment>",
-				`
-					diffuseColor.rgb = vTint.rgb * vTint.rgb * ( vTint.rgb * 0.305306011 + 0.682171111 ) + vTint.rgb * 0.012522878;
-					diffuseColor.rgb *= mix( 1.0 - 0.38 * uShade, 1.0, vTint.a );
-					diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.93, 0.88, 0.72 ), vSheen * 0.42 );
-#ifdef USE_FOG
-					gAns = answer( cameraPosition + vFogRay );
-#endif
-					if ( vMat > 0.5 ) surface( diffuseColor.rgb, vWhere, normalize( vFace ), vMat, uTime );
-					if ( vLoc.w > 0.5 ) made( diffuseColor.rgb );
-				`,
-			)
-			.replace(
-				"#include <aomap_fragment>",
-				`
-					{
-						float softK = vMat > 4.5 && vMat < 5.5 ? 1.0 : vMat > 7.5 && vMat < 8.5 ? 0.94 : 0.0;
-						if ( softK > 0.0 ) {
-							vec3 wn = inverseTransformDirection( normal, viewMatrix );
-							float up = wn.y * 0.5 + 0.5;
-							float bk = max( dot( wn, normalize( vec3( 0.42, 0.62, -0.66 ) ) ), 0.0 );
-							float lf = max( dot( wn, normalize( vec3( -0.75, 0.25, 0.60 ) ) ), 0.0 );
-							vec3 so = diffuseColor.rgb * ( mix( hemisphereLights[ 0 ].groundColor, hemisphereLights[ 0 ].skyColor, up * up ) * ( 0.22 + 0.55 * lf + 0.35 * up ) + directionalLights[ 0 ].color * bk * bk * 0.42 ) * RECIPROCAL_PI * 1.5;
-							reflectedLight.directDiffuse = mix( reflectedLight.directDiffuse, so, softK );
-							reflectedLight.indirectDiffuse *= 1.0 - softK;
-						}
-					}
-					reflectedLight.directDiffuse *= 1.0 - vDark;
-					reflectedLight.indirectDiffuse *= mix( 1.0, vTint.a, uShade );
-					{
-						float ak = min( 1.0, dot( gAns, vec3( 0.55 ) ) );
-						vec3 lit = mix( diffuseColor.rgb, gAns * ( 0.35 + 0.9 * dot( diffuseColor.rgb, vec3( 0.33 ) ) ), ak );
-						totalEmissiveRadiance += lit * vLit * uLamp * mix( 1.0, min( 1.2, dot( gLamp, gLamp ) * 0.5 ), uAir[ 23 ].w ) + gHeat;
-					}
-					if ( vMat > 0.5 ) {
-						vec3 v = normalize( vViewPosition );
-						vec3 back = normalize( ( viewMatrix * vec4( 0.42, 0.62, -0.66, 0.0 ) ).xyz );
-						float e = 1.0 - max( dot( v, normal ), 0.0 );
-						float rim = smoothstep( 0.62, 0.68, e + gEdge * 0.22 ) * smoothstep( 0.10, 0.2, dot( normal, back ) + gEdge * 0.3 );
-						totalEmissiveRadiance += ( diffuseColor.rgb * 0.8 + 0.03 ) * rim * directionalLights[ 0 ].color * 0.3;
-						if ( gWet > 0.0 ) {
-							vec3 w = inverseTransformDirection( reflect( -v, normal ), viewMatrix );
-							totalEmissiveRadiance += hemisphereLights[ 0 ].skyColor * gWet * ( 0.05 + 0.6 * pow( e, 4.0 ) ) * smoothstep( 0.0, 0.1, w.y + gEdge * 0.2 );
-						}
-					}
-					if ( vLoc.w > 0.5 ) {
-						/* where it turns away towards the light it has an edge */ vec3 rv = normalize( vViewPosition );
-						vec3 src = normalize( ( viewMatrix * vec4( normalize( uAir_source.xyz + vec3( 0.0, 0.35, 0.0 ) ), 0.0 ) ).xyz );
-						float re = 1.0 - max( dot( rv, normal ), 0.0 );
-						float rim = smoothstep( 0.42, 0.62, re + gEdge * 0.25 ) * smoothstep( 0.05, 0.35, dot( normal, src ) + gEdge * 0.2 );
-						totalEmissiveRadiance += ( diffuseColor.rgb * 1.6 + 0.03 ) * uAir_glow.rgb * rim * vTint.a * mix( 1.0, beamLit( cameraPosition + vFogRay ) * 1.3 + 0.35, uAir_beamC.a );
-					}
-				`,
-			);
-	};
+				);
+		},
+	);
 	return story;
 }
 export function storyDepth() {

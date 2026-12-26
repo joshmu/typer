@@ -40,8 +40,8 @@ export const NOISE = /* glsl */ `
 		return smoothstep( w + a, w, d ) * min( 1.0, w * 2.2 / max( a, 0.0001 ) );
 	}
 `;
+/** `NOISE` goes before it. */
 export const SURFACE = /* glsl */ `
-	${NOISE}
 	vec3 gHeat = vec3( 0.0 );
 	float gWet = 0.0;
 	void surface( inout vec3 c, vec3 p, vec3 n, float m, float t ) {

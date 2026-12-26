@@ -107,7 +107,27 @@ export class Early {
 			this.later.push([o, o.parent as THREE.Object3D]);
 			o.removeFromParent();
 		}
+		/*
+		 * No letter lies there yet, and what is not drawn is not finished: so one
+		 * of each does, from here to the first picture.
+		 */
+		const road: [THREE.InstancedBufferGeometry, number][] = [];
+		this.road.root.traverse((o) => {
+			const g = (o as THREE.Mesh).geometry as THREE.InstancedBufferGeometry;
+			if (g?.isInstancedBufferGeometry && !g.instanceCount) {
+				road.push([g, g.instanceCount]);
+				g.instanceCount = 1;
+			}
+		});
+		/*
+		 * Three.js asks for this when it meets the rubble, and an answer waits
+		 * until the card has done all it was given: more than half a second in
+		 * which the page could do nothing, if it is first asked then
+		 */
+		r.extensions.has("WEBGL_multi_draw");
+		this.longFirst(r);
 		const all = link(r, scene, camera);
+		this.road.ink();
 		/*
 		 * the others as soon as nobody waits for a processor any more. Then the
 		 * first of them can be finished in the moment in which the picture is there
@@ -131,15 +151,6 @@ export class Early {
 		for (const [m] of show) {
 			m.visible = true;
 		}
-		const road: [THREE.InstancedBufferGeometry, number][] =
-			[]; /* no letter lies there yet, and one that is not drawn is not ready */
-		this.road.root.traverse((o) => {
-			const g = (o as THREE.Mesh).geometry as THREE.InstancedBufferGeometry;
-			if (g?.isInstancedBufferGeometry && !g.instanceCount) {
-				road.push([g, g.instanceCount]);
-				g.instanceCount = 1;
-			}
-		});
 		dot(r, () => r.render(scene, camera));
 		r.getContext().flush();
 		for (const [g, n] of road) {
@@ -148,6 +159,30 @@ export class Early {
 		drawn(r, scene);
 		for (const [m, v] of show) {
 			m.visible = v;
+		}
+	}
+	/**
+	 * Only a few are linked at a time, in the order in which they were asked for,
+	 * and the card finishes one behind the other. So those that keep it longest
+	 * are asked for first: it has something to do from the first moment, and the
+	 * short ones find room beside them.
+	 */
+	private longFirst(r: THREE.WebGLRenderer) {
+		const long: THREE.Object3D[] = [this.country.dome.mesh];
+		this.scene.traverseVisible((o) => {
+			const m = (o as THREE.Mesh).material as
+				| THREE.MeshLambertMaterial
+				| undefined;
+			if (m?.isMeshLambertMaterial) {
+				long.push(o);
+			}
+		});
+		for (const o of long) {
+			const kids = o.children;
+			o.children = [];
+			/* `link` waits for them and hears what goes wrong */
+			r.compile(o, this.camera, this.scene);
+			o.children = kids;
 		}
 	}
 	/**
@@ -255,6 +290,8 @@ export class Early {
 	 */
 	leave() {
 		this.stand.visible = false;
+		/* if nobody waited for `ready` */
+		this.road.ink();
 	}
 }
 /**

@@ -368,7 +368,7 @@ export class BlockRoad implements Road {
 	readonly uniforms = {
 		uTime: { value: 0 },
 		uQuake: { value: new THREE.Vector4() },
-		uAtlas: { value: glyphAtlas() },
+		uAtlas: { value: null as THREE.DataTexture | null },
 		uRaise: { value: 0.055 },
 		uCell: {
 			value: new THREE.Vector3(
@@ -683,6 +683,13 @@ export class BlockRoad implements Road {
 	 * nothing on it moves. The surface is made again, once; both are kept as they
 	 * are if nothing is new.
 	 */
+	/**
+	 * Draws the letters, a twelfth of a second of work: once the shaders have
+	 * been asked for, which nothing else should wait behind.
+	 */
+	ink() {
+		this.uniforms.uAtlas.value ??= glyphAtlas();
+	}
 	made(of: keyof typeof SLABS, face: Face) {
 		if (BlockRoad.slab !== SLABS[of]) {
 			BlockRoad.slab = SLABS[of];

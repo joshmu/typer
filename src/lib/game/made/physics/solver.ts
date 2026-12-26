@@ -981,6 +981,13 @@ export class Solver implements Rigid {
 				const q = x * vb[i] + y * vb[i + 1] + z * vb[i + 2];
 				if (q < s) {
 					s = q;
+					/*
+					 * further in than another side is already: it only goes deeper, and
+					 * is not asked for
+					 */
+					if (s - da[f] <= bestA) {
+						break;
+					}
 				}
 			}
 			s -= da[f];
@@ -1004,6 +1011,9 @@ export class Solver implements Rigid {
 				const q = x * va[i] + y * va[i + 1] + z * va[i + 2];
 				if (q < s) {
 					s = q;
+					if (s - db[f] <= bestB) {
+						break;
+					}
 				}
 			}
 			s -= db[f];
@@ -1020,7 +1030,8 @@ export class Solver implements Rigid {
 		const cx = pose[b * 7] - pose[a * 7];
 		const cy = pose[b * 7 + 1] - pose[a * 7 + 1];
 		const cz = pose[b * 7 + 2] - pose[a * 7 + 2];
-		let bestE = -1e9;
+		/* an edge has to beat both sides by this much, or nobody asks after it */
+		let bestE = Math.min(reach, Math.max(bestA, bestB) + 0.012);
 		let ex = 0;
 		let ey = 0;
 		let ez = 0;
@@ -1087,6 +1098,9 @@ export class Solver implements Rigid {
 						const q = x * vb[k] + y * vb[k + 1] + z * vb[k + 2];
 						if (q < lo) {
 							lo = q;
+							if (lo - hi <= bestE) {
+								break;
+							}
 						}
 					}
 					const s = lo - hi;

@@ -1099,6 +1099,8 @@ export class Wear {
 	private shook = 9;
 	private gelled: THREE.BufferGeometry | null = null;
 	private first!: THREE.SkinnedMesh;
+	/** What its iron is drawn with. */
+	private plate!: THREE.Material;
 	/**
 	 * With nothing on it, and with something: the short way of drawing it and the
 	 * long.
@@ -1278,9 +1280,17 @@ export class Wear {
 		const ms = material(a);
 		const mv = material(b);
 		this.mats.push(shade, glass, ms, mv);
+		/*
+		 * plates are solid, and lie over each other and over their own backs. Drawn
+		 * as glass is, the card worked every one of them out and laid it over the
+		 * last: up to 1.7 ms of a picture in which somebody large wears them
+		 */
+		const iron = (this.plate = material(u));
+		(iron.userData.solid as { value: number }).value = 1;
+		this.mats.push(iron);
 		Object.assign(this.extra, {
 			ice: add("ice", glass, true),
-			iron: add("iron", same, true),
+			iron: add("iron", iron, true),
 			fire: add("fire", same, false),
 			drip: add("drip", same, false),
 			smoke: add("smoke", ms, false),
@@ -1486,8 +1496,10 @@ export class Wear {
 		show("iron", iron > 0.01);
 		show("fire", burn > 0.01);
 		show("drip", w.wet > 0.01 && paper < 0.5);
+		const way = solid.on ? THREE.NoBlending : THREE.CustomBlending;
+		this.plate.blending = way;
 		if (this.worn) {
-			this.worn.blending = solid.on ? THREE.NoBlending : THREE.CustomBlending;
+			this.worn.blending = way;
 		}
 		const clean = Math.max(ice, iron, burn, w.wet, dry, paper) <= 0.003;
 		if (this.bare && this.worn) {
