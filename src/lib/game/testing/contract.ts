@@ -113,6 +113,8 @@ export interface Sample {
 	/** The next letters to type, spaces left out: seven, or fewer where the road
 	 * is only laid as far as the next choice. */
 	next: LetterSeen[];
+	/** The plate of a space, while a space is what has to be typed. */
+	space: { x: number; y: number; px: number } | null;
 	/** Every letter of every option, while there is a choice in front. */
 	options: LetterSeen[] | null;
 	/** Whose noun "ahead" is now, or null when nobody is near. */

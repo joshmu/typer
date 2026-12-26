@@ -75,6 +75,25 @@ export class LettersSeen {
 		};
 	}
 
+	/** The plate that is lit when a space has to be typed: in the middle of its
+	 * block, and as high up as a letter would be. */
+	space(): { x: number; y: number; px: number } | null {
+		const { stage } = this;
+		const next = stage.path[stage.pos];
+		if (next?.ch !== " ") return null;
+		const mid = stage.face(next);
+		mid.y += next.plank.y;
+		const middle = mid.clone().project(stage.camera);
+		const top = mid.clone();
+		top.y += X_HEIGHT;
+		top.project(stage.camera);
+		return {
+			x: (middle.x * 0.5 + 0.5) * innerWidth,
+			y: (0.5 - middle.y * 0.5) * innerHeight,
+			px: ((top.y - middle.y) * innerHeight) / 2,
+		};
+	}
+
 	/** A place on the face of a letter, in CSS pixels. */
 	private onScreen({ mid, along, up }: Reading, across: number, high: number) {
 		const point = this.scratch

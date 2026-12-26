@@ -151,6 +151,7 @@ export function createTestHandle(game: Game): TestHandle<Game> {
 				time: stage.clock,
 				shot: reading.shot,
 				next: reading.next.map(see),
+				space: letters.space(),
 				options: reading.options?.map(see) ?? null,
 				ahead: thingAhead(stage)?.noun ?? null,
 			};

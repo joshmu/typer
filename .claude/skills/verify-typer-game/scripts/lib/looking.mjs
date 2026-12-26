@@ -21,7 +21,7 @@ function lookAtSecond([frames, every, whole]) {
 		rows.bodies.push([frame, __comeTrue.bodies()]);
 		const { phase, view, text } = __comeTrue.inspect();
 		if (phase !== "riding" || view.over) continue;
-		const { next, options, ahead } = __comeTrue.sample();
+		const { next, space, options, ahead } = __comeTrue.sample();
 		const { coming, came, blind, hidden } = __look.follow(
 			next,
 			text[0] !== " ",
@@ -43,6 +43,7 @@ function lookAtSecond([frames, every, whole]) {
 			ahead,
 			outlines,
 			text,
+			space,
 			next: next.map((letter) => ({
 				...letter,
 				isComing: coming.includes(letter.id),
@@ -306,9 +307,11 @@ export function judgeMoves({ looks, bodies }, recording) {
 	const share = known.length ? 1 - dark.length / known.length : 0;
 
 	const standing = rows.filter(({ outlines }) => outlines.rider);
-	const distance = ({ outlines, next }) => {
+	// a space is typed as well, and before a jump the next letter is far beyond it
+	const distance = ({ outlines, next, space }) => {
 		const { x, y } = outlines.rider.feet;
-		return Math.hypot(x - next[0].x, y - next[0].y) / next[0].px;
+		const to = space ?? next[0];
+		return Math.hypot(x - to.x, y - to.y) / next[0].px;
 	};
 	const lost = standing.filter((look) => distance(look) > away);
 	const furthest = Math.max(0, ...standing.map(distance));
