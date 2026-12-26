@@ -1,0 +1,9 @@
+You will hear several separate sounds, one after the other, each followed by about a second of silence. They were made for a computer game. Nothing tells you what they are meant to be.
+
+For each, in order and numbered, one line:
+- what it sounds like to you (a thing and what it does),
+- recorded or synthetic to your ear,
+- how heavy and large it feels, 0 to 10,
+- quality for a premium action game, 0 to 10, and the main flaw if there is one.
+
+If there are more than five, name the best three and the worst three. Say how many sounds you heard. Be exact; don't guess at things you can't hear. Under 400 words.

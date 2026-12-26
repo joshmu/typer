@@ -14,6 +14,7 @@
 		"lint": "biome lint .",
 		"format": "biome format . --write",
 		"check": "biome check .",
+		"check:budgets": "node scripts/check-budgets.mjs",
 		"gen:assets": "node --experimental-strip-types scripts/gen-assets.ts",
 		"prepare": "husky"
 	},
@@ -28,7 +29,8 @@
 		"dexie": "^4.4.7",
 		"motion": "^15.0.2",
 		"solid-js": "^1.9.20",
-		"tailwindcss": "^4.3.5"
+		"tailwindcss": "^4.3.5",
+		"three": "0.188.0"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.11",
@@ -39,6 +41,7 @@
 		"@testing-library/jest-dom": "^7.0.1",
 		"@types/canvas-confetti": "1.9.0",
 		"@types/node": "^26.6.11",
+		"@types/three": "0.188.0",
 		"fake-indexeddb": "^6.2.9",
 		"husky": "^9.1.7",
 		"jsdom": "^31.0.1",

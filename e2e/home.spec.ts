@@ -10,12 +10,31 @@ test("about page is accessible", async ({ page }) => {
 	await expect(page.locator("text=About Typer")).toBeVisible();
 });
 
+test("the header's come true link opens the game", async ({ page }) => {
+	await page.goto("/");
+	await page.getByRole("link", { name: "come true" }).click();
+	await expect(page).toHaveURL(/\/game$/);
+	await expect(page.getByTestId("game-shell")).toBeVisible();
+});
+
 test("the header's horde link opens the game arena", async ({ page }) => {
 	await page.goto("/");
 	await page.getByRole("link", { name: "horde" }).click();
-	await expect(page).toHaveURL(/\/game$/);
+	await expect(page).toHaveURL(/\/horde$/);
 	await expect(page.getByTestId("game-shell")).toBeVisible();
 	await expect(page.locator("canvas")).toBeVisible();
+});
+
+test("the home page loads nothing of either game", async ({ page }) => {
+	const asked: string[] = [];
+	page.on("request", (request) => asked.push(new URL(request.url()).pathname));
+	await page.goto("/");
+	await expect(page.getByTestId("typing-test")).toBeVisible();
+	await page.waitForLoadState("networkidle");
+	expect(asked.length).toBeGreaterThan(0);
+	expect(
+		asked.filter((path) => /\/(game|horde)\/|three|babylon/.test(path)),
+	).toEqual([]);
 });
 
 test("the header marks the current page", async ({ page }) => {
@@ -23,7 +42,8 @@ test("the header marks the current page", async ({ page }) => {
 	for (const [path, name] of [
 		["/", "type"],
 		["/library", "library"],
-		["/game", "horde"],
+		["/horde", "horde"],
+		["/game", "come true"],
 		["/settings", "Settings"],
 	] as const) {
 		await page.goto(path);
@@ -42,12 +62,6 @@ test("about moves to a footer link", async ({ page }) => {
 		.getByRole("link", { name: "about" })
 		.click();
 	await expect(page).toHaveURL(/\/about$/);
-});
-
-test("/horde redirects to /game and keeps the query", async ({ page }) => {
-	await page.goto("/horde?seed=42&testMode=1");
-	await expect(page).toHaveURL(/\/game\?seed=42&testMode=1$/);
-	await expect(page.getByTestId("game-shell")).toBeVisible();
 });
 
 test("the mode bar holds only the typing modes", async ({ page }) => {

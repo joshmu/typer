@@ -30,10 +30,10 @@ jobs:
         # threshold, so the artifact always reflects what this runner drew.
         run: |
           git rev-parse HEAD
-          pnpm exec playwright test game.spec.ts --update-snapshots all
+          pnpm exec playwright test horde.spec.ts --update-snapshots all
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: linux-snapshots
-          path: e2e/game.spec.ts-snapshots/
+          path: e2e/horde.spec.ts-snapshots/
           retention-days: 30

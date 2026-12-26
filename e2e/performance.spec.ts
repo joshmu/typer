@@ -99,10 +99,10 @@ test("keydown handler with key sound on stays within the 16ms frame budget at p9
 	expect(clicks).toHaveLength(KEYSTROKES);
 });
 
-test("game keystroke round-trip stays within the 16ms frame budget at p95", async ({
+test("horde keystroke round-trip stays within the 16ms frame budget at p95", async ({
 	page,
 }) => {
-	await page.goto("/game?seed=42&testMode=1");
+	await page.goto("/horde?seed=42&testMode=1");
 	await page.waitForFunction(() => window.__game !== undefined);
 
 	// step past the opening intermission so live enemies exist to type against;
@@ -127,12 +127,12 @@ test("game keystroke round-trip stays within the 16ms frame budget at p95", asyn
 	const max = sorted[sorted.length - 1];
 
 	console.log(
-		`game keystroke latency — p95: ${p95.toFixed(2)}ms, max: ${max.toFixed(2)}ms`,
+		`horde keystroke latency — p95: ${p95.toFixed(2)}ms, max: ${max.toFixed(2)}ms`,
 	);
 
 	expect(
 		p95,
-		`p95 game keystroke round-trip should be under ${KEYSTROKE_BUDGET_MS}ms`,
+		`p95 horde keystroke round-trip should be under ${KEYSTROKE_BUDGET_MS}ms`,
 	).toBeLessThan(KEYSTROKE_BUDGET_MS);
 });
 
@@ -159,7 +159,7 @@ test("the first shot and kill build no shaders once the arena is ready", async (
 			};
 		}
 	});
-	await page.goto("/game?seed=42&testMode=1");
+	await page.goto("/horde?seed=42&testMode=1");
 	await page.waitForFunction(() => window.__game !== undefined);
 	await page.evaluate(() => window.__game?.stepTicks(200));
 	await page.waitForFunction(() => window.__game?.renderReady() === true);

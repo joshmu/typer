@@ -1,6 +1,8 @@
 import Dexie, { type Table } from "dexie";
 import type { BookProgress, CachedBook } from "./core/types/book";
 import { DatabaseError } from "./core/types/errors";
+import type { RideProgress } from "./game/progress";
+import type { RideRecord } from "./game/recorder";
 
 export interface TypingResult {
 	id?: number;
@@ -38,29 +40,21 @@ export class TyperDB extends Dexie {
 	bookProgress!: Table<BookProgress, number>;
 	cachedBooks!: Table<CachedBook, string>;
 	gameRuns!: Table<GameRun, number>;
+	rideProgress!: Table<RideProgress, string>;
+	rideRecords!: Table<RideRecord & { id?: number }, number>;
 
 	constructor(name = "TyperDB") {
 		super(name);
 
-		this.version(1).stores({
-			results: "++id, timestamp, mode, [mode+wpm]",
-		});
-
-		this.version(2).stores({
-			results: "++id, timestamp, mode, [mode+wpm]",
+		this.version(6).stores({
+			results: "++id, timestamp, mode, wpm, [mode+wpm]",
 			bookProgress: "++id, &bookId, lastAccessedAt",
 			cachedBooks: "&bookId, cachedAt",
-		});
-
-		// v3: plain wpm index, for ordering results by wpm across modes.
-		this.version(3).stores({
-			results: "++id, timestamp, mode, wpm, [mode+wpm]",
-		});
-
-		// v4: Horde run history — score indexed for best-run lookup, timestamp
-		// for recent-runs ordering. Existing tables carry forward unchanged.
-		this.version(4).stores({
+			// Horde: runs by score for the best one, by time for the latest.
 			gameRuns: "++id, timestamp, score, wave",
+			// Come True: one row of progress, and the last few rides key by key.
+			rideProgress: "&id",
+			rideRecords: "++id, &began",
 		});
 	}
 }

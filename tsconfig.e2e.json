@@ -1,11 +1,12 @@
 {
 	"extends": "./tsconfig.json",
 	"compilerOptions": {
-		"types": ["node"]
+		"types": ["vite/client", "node"]
 	},
 	"include": [
 		"e2e",
 		"playwright.config.ts",
-		"src/components/game/GameShell.tsx"
+		"src/components/game/GameShell.tsx",
+		"src/components/horde/GameShell.tsx"
 	]
 }

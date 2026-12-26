@@ -53,13 +53,13 @@ const page = await context.newPage();
 await attach(page);
 
 // 1) real session start overlay
-await page.goto(`${BASE}/game?seed=${SEED}`);
+await page.goto(`${BASE}/horde?seed=${SEED}`);
 await page.getByTestId("game-shell").waitFor();
 await page.waitForTimeout(600);
 await page.screenshot({ path: `${OUT}/probe-start.png` });
 
 // 2) testMode: deterministic stepped frames
-await page.goto(`${BASE}/game?seed=${SEED}&testMode=1`);
+await page.goto(`${BASE}/horde?seed=${SEED}&testMode=1`);
 await page.waitForFunction(() => window.__game !== undefined);
 await page.waitForFunction(() => window.__game?.renderReady() === true);
 
@@ -80,7 +80,7 @@ await page.screenshot({ path: `${OUT}/probe-late.png` });
 // 3) typing: lock a target and type half its word so shots are mid-flight
 if (DO_KEYS) {
 	// fresh run for a clean field
-	await page.goto(`${BASE}/game?seed=${SEED}&testMode=1`);
+	await page.goto(`${BASE}/horde?seed=${SEED}&testMode=1`);
 	await page.waitForFunction(() => window.__game !== undefined);
 	await page.evaluate(() => window.__game?.stepTicks(260));
 	// type first half of the nearest enemy's word, one key per rendered frame,

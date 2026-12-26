@@ -112,6 +112,28 @@ This is the implementation of the "pre-compute caret positions at render time" r
 
 The total is what a page downloads before anything is typed, as `measure.mjs downloads` counts it. `/` is at about 81KB. The largest parts are the chunk with Dexie (31KB), the app shell with Solid and the router (20KB) and the typing view (16KB). The results view and its animations (37KB) load once typing starts, so nothing that `/` needs before then may import them.
 
+Both games are outside that total: only `/game` loads Come True, and only `/horde` loads Horde. `pnpm check:budgets`, after a build, fails when any other page would load one of them, when three.js gets into Horde or Babylon.js into Come True, or when a game outgrows its own limits.
+
+Horde has one: <610KB gz for all its code, Babylon.js with the shaders it fetches later among it. Its pictures (2.2MB) come beside that.
+
+Come True:
+
+| Part of the game                                                                    | Budget    |
+| ----------------------------------------------------------------------------------- | --------- |
+| The page and the question, before any picture                                       | <20KB gz  |
+| A first ride: three.js, the rules, the stage, one rider and what stands on page one | <750KB gz |
+| Everything: all riders, creatures, places and the sound                             | <1.6MB gz |
+
+Come True has no files for bodies or textures: all of them are made from code when they are needed. Bosses are not in the first ride. The stage asks who somebody is without having their code (`ASKED_AFTER` in `scripts/game/port/plan.mjs`).
+
+Recorded sounds are counted apart. They are fetched beside a ride, only by whoever plays with sound, and nothing waits for them:
+
+| Recorded sounds                                  | Budget |
+| ------------------------------------------------ | ------ |
+| What every place needs, the first place, a rider | <500KB |
+| The most that any other place adds               | <700KB |
+| All of them                                      | <6MB   |
+
 ## Measuring Performance
 
 ### Key Metrics

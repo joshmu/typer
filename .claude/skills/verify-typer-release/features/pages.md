@@ -8,6 +8,7 @@ Each page that the header and the footer lead to opens on the live site, by a cl
 - `pages-address` opens each page by its address, as from a bookmark.
 - `pages-library` fills the library from Standard Ebooks itself.
 - `pages-unknown` says so when there is no such page.
+- `pages-gone` answers 404 for code that isn't there, so that nothing keeps a page in its place.
 
 ## How to get to it (user POV)
 
@@ -89,9 +90,17 @@ Run with `.claude/skills/verify-typer-site/scripts/drive.mjs .claude/skills/veri
   await expect(page.getByTestId("typing-test")).toBeFocused();
   ```
 
+- **Code that is gone.** Ask for a file under `/assets/` that no build ever made. The host says 404, and doesn't answer with the home page.
+
+  ```js
+  const answer = await page.request.get("/assets/gone-00000000.js");
+  note("answer", { status: answer.status(), type: answer.headers()["content-type"] });
+  expect(answer.status()).toBe(404);
+  ```
+
 ## Gotchas
 
 - `#root > div > header + :not(footer)` is a page's content. A page whose code didn't load has none, and the header is followed by the footer.
-- Every address answers 200 with the same page, even a missing file under `/assets/`. An answer of 200 proves nothing: look at what the page shows.
-- A tab that was open during a deploy asks for files that are gone and gets that page instead. It then reloads once, at the address asked for. These steps start fresh and don't meet it; `e2e/stale-tab.spec.ts` does.
+- Every address outside `/assets/` answers 200 with the same page. An answer of 200 proves nothing: look at what the page shows.
+- A tab that was open during a deploy asks for files that are gone and gets a 404. It then reloads once, at the address asked for. These steps start fresh and don't meet it; `e2e/stale-tab.spec.ts` does.
 - The Library step needs standardebooks.org. If it fails, look there before blaming the release.

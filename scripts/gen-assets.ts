@@ -6,8 +6,8 @@
  *   pnpm gen:assets
  *
  * Outputs (committed):
- *   public/game/particle.png  64x64  radial white→transparent spark sprite
- *   public/game/ground.png    512x512 tileable dark value-noise floor + grid
+ *   public/horde/particle.png 64x64  radial white→transparent spark sprite
+ *   public/horde/ground.png   512x512 tileable dark value-noise floor + grid
  *
  * Expected sha256 (printed on every run; update here if the recipe changes):
  *   particle.png  3fbd343bb0bc63600bc4bede40af81eef7a298efc9e31fca48a60f401f6351cb
@@ -171,7 +171,7 @@ function main(): void {
 		dirname(fileURLToPath(import.meta.url)),
 		"..",
 		"public",
-		"game",
+		"horde",
 	);
 	mkdirSync(outDir, { recursive: true });
 

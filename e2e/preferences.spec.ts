@@ -93,7 +93,7 @@ test("key sound is off by default and the toggle turns it on", async ({
 }) => {
 	await watchKeySound(page, false);
 	await page.goto("/settings");
-	const toggle = page.getByRole("button", { name: "Key sound" });
+	const toggle = page.getByRole("button", { name: "Sound", exact: true });
 	await expect(toggle).toHaveAttribute("aria-pressed", "false");
 
 	await toggle.click();

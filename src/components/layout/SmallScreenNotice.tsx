@@ -1,3 +1,4 @@
+import { useLocation } from "@solidjs/router";
 import { createEffect, onCleanup, Show } from "solid-js";
 import { usePreferences } from "@/lib/preferences-context";
 
@@ -7,17 +8,18 @@ import { usePreferences } from "@/lib/preferences-context";
  */
 export default function SmallScreenNotice() {
 	const [prefs, setPrefs] = usePreferences();
+	const location = useLocation();
+	// Come True says it in its own words
+	const showing = () =>
+		!prefs.smallScreenNoticeDismissed && location.pathname !== "/game";
 	// Room below the page while the note shows, so it covers nothing for good.
 	createEffect(() => {
 		const root = document.documentElement;
-		root.toggleAttribute(
-			"data-small-notice",
-			!prefs.smallScreenNoticeDismissed,
-		);
+		root.toggleAttribute("data-small-notice", showing());
 		onCleanup(() => root.removeAttribute("data-small-notice"));
 	});
 	return (
-		<Show when={!prefs.smallScreenNoticeDismissed}>
+		<Show when={showing()}>
 			<div
 				role="note"
 				data-testid="small-screen-notice"

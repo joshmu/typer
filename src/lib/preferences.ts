@@ -1,6 +1,7 @@
 import { makePersisted } from "@solid-primitives/storage";
 import { createStore } from "solid-js/store";
 import type { StopOnError, TestMode } from "@/lib/core/types";
+import { DEFAULT_OPTIONS, type Options, optionsFrom } from "@/lib/game-options";
 import { DEFAULT_MODE, sanitizeMode } from "@/lib/last-mode";
 import { PREFERENCES_KEY } from "@/lib/theme-boot";
 import { DEFAULT_THEME } from "@/lib/themes";
@@ -13,7 +14,15 @@ export interface UserPreferences {
 	showLiveWpm: boolean;
 	stopOnError: StopOnError;
 	wordListSize: "200" | "1k" | "5k";
+	/** Sound on or off for the whole site: key clicks, and Come True's music. */
 	keySound: boolean;
+	/** Somebody has switched the sound on or off, or said that he wants none, so
+	 * Come True doesn't mention it again. */
+	soundAnswered: boolean;
+	/** Everything that can be changed about Come True: its own menu does that. */
+	gameOptions: Options;
+	/** Come True with nobody chasing. */
+	gameQuiet: boolean;
 	/** The mode a visit to "/" restores. Set it with reconcile: a plain set merges. */
 	lastMode: TestMode;
 	/** The book last picked in the library, typed yet or not. */
@@ -30,6 +39,9 @@ export const defaultPreferences: UserPreferences = {
 	stopOnError: "letter",
 	wordListSize: "200",
 	keySound: false,
+	soundAnswered: false,
+	gameOptions: DEFAULT_OPTIONS,
+	gameQuiet: false,
 	lastMode: DEFAULT_MODE,
 	lastBookId: "",
 	smallScreenNoticeDismissed: false,
@@ -45,6 +57,7 @@ export function createPreferences(storage?: Storage) {
 		createStore<UserPreferences>({
 			...defaultPreferences,
 			lastMode: { ...defaultPreferences.lastMode },
+			gameOptions: optionsFrom(undefined),
 		}),
 		{
 			name: PREFERENCES_KEY,
@@ -62,6 +75,7 @@ export function createPreferences(storage?: Storage) {
 					...defaultPreferences,
 					...stored,
 					lastMode: sanitizeMode(stored.lastMode),
+					gameOptions: optionsFrom(stored.gameOptions),
 				};
 			},
 		},

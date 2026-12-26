@@ -7,8 +7,8 @@
  * (idle + recoil), plus procedural dot/crystal cells, and packs everything into
  * ONE uniform 64x64-cell atlas for Babylon's SpriteManager:
  *
- *   public/game/sprites.png    the packed atlas (committed)
- *   public/game/sprites.json   name -> cellIndex manifest + provenance (committed)
+ *   public/horde/sprites.png   the packed atlas (committed)
+ *   public/horde/sprites.json  name -> cellIndex manifest + provenance (committed)
  *
  * Pipeline per AI cell:
  *   OpenRouter (google/gemini-3.1-flash-image) with a magenta-background prompt
@@ -40,7 +40,7 @@ import { deflateSync } from "node:zlib";
 import { chromium } from "@playwright/test";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const OUT_DIR = join(ROOT, "public", "game");
+const OUT_DIR = join(ROOT, "public", "horde");
 const CACHE_DIR = join(ROOT, ".sprites-cache");
 const KEY = process.env.OPENROUTER_API_KEY;
 const MODEL = process.env.AI_IMAGE_MODEL || "google/gemini-3.1-flash-image";

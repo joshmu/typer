@@ -1,8 +1,18 @@
 {
 	"rewrites": [
 		{
-			"source": "/(.*)",
+			"source": "/sounds/:path*",
+			"destination": "https://assets.joshmu.dev/sites/typer/sounds/:path*"
+		},
+		{
+			"source": "/((?!assets/).*)",
 			"destination": "/index.html"
+		}
+	],
+	"headers": [
+		{
+			"source": "/sounds/:path*",
+			"headers": [{ "key": "x-vercel-enable-rewrite-caching", "value": "1" }]
 		}
 	]
 }

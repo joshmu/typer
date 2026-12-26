@@ -4,8 +4,8 @@
  *   OPENROUTER_API_KEY=... node scripts/gen-ai-assets.mjs [terrain|nebula|all]
  *
  * Calls OpenRouter's image-capable Gemini model and writes the returned PNGs to
- * public/game/. This is a provenance script, NOT a build step — CI never calls
- * the network. The committed PNGs under public/game/ are the artifacts of
+ * public/horde/. This is a provenance script, NOT a build step — CI never calls
+ * the network. The committed PNGs under public/horde/ are the artifacts of
  * record; re-run + eyeball the output, keep or re-roll, then commit the PNG.
  * NEVER commit the API key.
  */
@@ -24,7 +24,7 @@ const OUT_DIR = join(
 	dirname(fileURLToPath(import.meta.url)),
 	"..",
 	"public",
-	"game",
+	"horde",
 );
 
 const ASSETS = {

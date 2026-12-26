@@ -99,3 +99,15 @@
 - [x] Enemies + hero rendered as Babylon `SpriteManager` sprites (NEAREST): enemy angle = atan2(vel), 2 walk cells by distance, boss ×1.6 + pulse, cloak alpha flutter; hero heading = last-shot only (fire/lock, never re-anchors), recoil cell; powerup = crystal sprite; deleted `enemy-models.ts` + mesh turret guts
 - [x] Pixel floor (`terrain.png` regenerated) + chunky hard-edged pixel blood splats (~2×, family-coloured), probe-verified visible after ~10 normal kills; death burst = pixel gibs
 - [x] Docs (art direction, sprite pipeline, absorb rule); darwin visual baseline rebaselined
+
+## Come True (the game at `/game`)
+
+- [x] Rules, map, finds and voice as pure, seeded code, with recorded rides that must give the same events
+- [x] Ten riders, nine places, and a body for everything on the road, bosses among them
+- [x] Music, keys, creatures and places that can be heard, recorded or made in the browser, each as loud as somebody likes
+- [x] The page: who rides, settings, the map, pause, the last page, the book, other ways to ride, today's page, quiet mode
+- [x] Progress, finds and the last 30 rides saved in the browser
+- [x] Awkward cases: no graphics card, picture lost, hidden tab, no keyboard, blocked storage, other layouts, less motion
+- [x] Budgets for its download, and a count of the work each key does
+- [ ] Played by people: so far only scripts and simulated hands have
+- [ ] The draft stops changing, and the made code becomes ordinary code ([game-move.md](game-move.md))

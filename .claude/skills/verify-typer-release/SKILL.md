@@ -6,7 +6,7 @@ description: Prove that a merged commit of Typer is really live at https://typer
 
 # Verify a Typer release
 
-Siblings: `verify-typer-site` proves a checkout of the site before a merge, and owns the scripts used here; `verify-typer-game`, which arrives with the next game, proves `/game`.
+Siblings: `verify-typer-site` proves a checkout of the site before a merge, and owns the scripts used here; `verify-typer-game` proves Come True, the game at `/game`. Horde, the game at `/horde`, has `e2e/horde.spec.ts`.
 
 Vercel builds every push to `main` and puts it live at <https://typer.joshmu.dev>. This skill only reads the live site. What it writes, it writes in throwaway browser profiles.
 
@@ -58,11 +58,12 @@ If it says that the build was not made from that commit's sources, you are on an
 
 ## Drive
 
-The [feature map](./features/README.md) has two features. Run both on the live site:
+The [feature map](./features/README.md) has three features. Run them all on the live site:
 
 ```bash
 .claude/skills/verify-typer-site/scripts/drive.mjs .claude/skills/verify-typer-release/features/pages.md --url https://typer.joshmu.dev
 .claude/skills/verify-typer-site/scripts/drive.mjs .claude/skills/verify-typer-release/features/saved-data.md --url https://typer.joshmu.dev
+.claude/skills/verify-typer-site/scripts/drive.mjs .claude/skills/verify-typer-release/features/sounds.md --url https://typer.joshmu.dev
 ```
 
 Then prove on the live site what the release changed. The steps of `verify-typer-site` run there too, but for its `books`, which needs the test book:
@@ -78,9 +79,9 @@ With `--url` nothing is stubbed.
 Everything lands under `$TYPER_PROOF`, or without it `~/code/artifacts/recordings/<branch>/`, as described in [verify-typer-site](../verify-typer-site/SKILL.md):
 
 - `live-commit/<commit>.json`: the three answers, the files compared, and the rollback command of that moment.
-- `pages/` and `saved-data/`: a report, pictures and traces.
+- `pages/`, `saved-data/` and `sounds/`: a report, pictures and traces.
 
-A release is proved when `live.mjs` says `true`, and both features passed after that, on the live address. A pass on a local build is no proof of a release. State the commit and the time with it: the next merge ends its truth.
+A release is proved when `live.mjs` says `true`, and all three features passed after that, on the live address. A pass on a local build is no proof of a release. State the commit and the time with it: the next merge ends its truth.
 
 ## Roll back
 
