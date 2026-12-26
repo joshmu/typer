@@ -1,11 +1,17 @@
 import { useLocation } from "@solidjs/router";
 import { For, type ParentProps } from "solid-js";
-import { isOverWorld, isRideLive } from "@/lib/game-chrome";
+import {
+	arenaVars,
+	isOverWorld,
+	isRideLive,
+	isRunLive,
+} from "@/lib/game-chrome";
 import { isTypingActive, returnToTyping } from "@/lib/typing-focus";
 
 const LINKS = [
 	{ href: "/", label: "type" },
 	{ href: "/library", label: "library" },
+	{ href: "/horde", label: "horde" },
 	{ href: "/game", label: "come true" },
 ] as const;
 
@@ -43,10 +49,15 @@ export default function RootLayout(props: ParentProps) {
 	const current = (href: string) =>
 		location.pathname === href ? "page" : undefined;
 
-	// /game is full-bleed: the header floats over the world instead of taking
-	// layout space, and steps away entirely while a ride is under way
-	const isGame = () => location.pathname === "/game";
-	const hidden = () => isGame() && isRideLive();
+	// Both games are full-bleed: the header floats over them instead of taking
+	// layout space, and steps away entirely while one is being played
+	const isComeTrue = () => location.pathname === "/game";
+	const isHorde = () => location.pathname === "/horde";
+	const isGame = () => isComeTrue() || isHorde();
+	const hidden = () =>
+		(isComeTrue() && isRideLive()) || (isHorde() && isRunLive());
+	const overGame = () =>
+		isComeTrue() && isOverWorld() ? OVER_WORLD : arenaVars();
 	// Mid-test the links stay usable but step back until reached for
 	const quiet =
 		"opacity-30 hover:opacity-100 focus-within:opacity-100 hover:duration-150";
@@ -59,7 +70,10 @@ export default function RootLayout(props: ParentProps) {
 	}
 
 	return (
-		<div class="min-h-screen bg-bg text-text flex flex-col">
+		<div
+			class="min-h-screen text-text flex flex-col"
+			classList={{ "bg-black": isHorde(), "bg-bg": !isHorde() }}
+		>
 			<header
 				class="flex items-center justify-between px-4 py-4 transition-[opacity,translate] duration-500 motion-reduce:transition-none sm:px-8"
 				classList={{
@@ -67,7 +81,7 @@ export default function RootLayout(props: ParentProps) {
 					[quiet]: isTypingActive(),
 					"absolute inset-x-0 top-0 z-30": isGame(),
 				}}
-				style={isGame() && isOverWorld() ? OVER_WORLD : undefined}
+				style={overGame()}
 				inert={hidden()}
 			>
 				<a

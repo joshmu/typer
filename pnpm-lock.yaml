@@ -12,6 +12,9 @@ importers:
 
   .:
     dependencies:
+      '@babylonjs/core':
+        specifier: 9.40.0
+        version: 9.40.0
       '@fontsource-variable/roboto-mono':
         specifier: ^5.3.1
         version: 5.3.1
@@ -201,6 +204,9 @@ packages:
   '@babel/types@7.29.15':
     resolution: {integrity: sha512-/XKpKDakL//LZ66bq1XsZOswuqeI5MZqPLDu18o3XdkU1fNJ7bdPtzgnc4ZNS+bBGHV0FJG8jjb8SwcC3nNVQQ==}
     engines: {node: '>=6.9.0'}
+
+  '@babylonjs/core@9.40.0':
+    resolution: {integrity: sha512-XWjjp31lrA7Oer6OmMdgoQ8Fs1Zwd9NJFhz8m4J/BX84oJ+gmzPaMQbjl2n5bQR0zwk11CFEyAleBonMw8GF3w==}
 
   '@biomejs/biome@2.6.11':
     resolution: {integrity: sha512-wq+B0OXvf8+cCQZmkkxA86PGQnzoDnfi5H3fKGMxVSR01eM9ujMHddkTbxGjt1uiUey/H7R6+7NJo7Z6HMY3uA==}
@@ -2212,6 +2218,8 @@ snapshots:
     dependencies:
       '@babel/helper-string-parser': 7.29.15
       '@babel/helper-validator-identifier': 7.29.7
+
+  '@babylonjs/core@9.40.0': {}
 
   '@biomejs/biome@2.6.11':
     optionalDependencies:

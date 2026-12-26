@@ -14,14 +14,14 @@ export interface UserPreferences {
 	showLiveWpm: boolean;
 	stopOnError: StopOnError;
 	wordListSize: "200" | "1k" | "5k";
-	/** Sound on or off for the whole site: key clicks, and the game's music. */
+	/** Sound on or off for the whole site: key clicks, and Come True's music. */
 	keySound: boolean;
 	/** Somebody has switched the sound on or off, or said that he wants none, so
-	 * the game doesn't mention it again. */
+	 * Come True doesn't mention it again. */
 	soundAnswered: boolean;
-	/** Everything that can be changed about the game: its own menu does that. */
+	/** Everything that can be changed about Come True: its own menu does that. */
 	gameOptions: Options;
-	/** The game with nobody chasing. */
+	/** Come True with nobody chasing. */
 	gameQuiet: boolean;
 	/** The mode a visit to "/" restores. Set it with reconcile: a plain set merges. */
 	lastMode: TestMode;

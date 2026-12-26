@@ -186,7 +186,7 @@ body::after {
 
 /* Lamplight atmosphere: a warm pool of lamplight behind the text, a deep falloff to the corners and a faint paper grain. One static
    fixed layer behind all content, so nothing is tinted and nothing repaints
-   per frame. Off on Come True, whose world has its own light. */
+   per frame. Off on both games, which have their own light. */
 html:is(:not([data-theme]), [data-theme="lamplight"]):not([data-surface="game"])
 	#root
 	> .bg-bg {
@@ -241,6 +241,16 @@ html:is(:not([data-theme]), [data-theme="lamplight"])
 	html:is(:not([data-theme]), [data-theme="lamplight"])
 		.caret.caret-idle::before {
 		animation: ember-halo 2.8s ease-in-out infinite;
+	}
+}
+/* Horde overdrive: the ember edge glow smoulders */
+@keyframes ember-smoulder {
+	0%,
+	100% {
+		opacity: 1;
+	}
+	50% {
+		opacity: 0.7;
 	}
 }
 /* Come True: a caption comes and goes over the world */
