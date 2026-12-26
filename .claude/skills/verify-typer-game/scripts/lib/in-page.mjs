@@ -12,7 +12,7 @@
  *                   the turn of one has come before that. And which have gone
  *                   behind something after they were seen
  *   contrast(l)     how far the ink of a letter is from what is round it
- *   ink(l)          the colour of a letter as it is drawn, and how tall it is
+ *   ink(l)          the two colours a letter is drawn in, and how tall it is
  *   outline(who)    how much of somebody's outline stands out, and where their
  *                   feet are
  *   shapes(whos)    a PNG with them in black on white
@@ -184,8 +184,11 @@ export function install({ flash, stands, comes }) {
 		numbers.toSorted((a, b) => a - b)[numbers.length >> 1];
 
 	/**
-	 * What is really drawn there: the colour of the ink, and how tall it stands
-	 * in CSS pixels. The ink is whatever is furthest from the block's own colour.
+	 * What is really drawn there: the colour of the ink and of its block, and how
+	 * tall the ink stands in CSS pixels. The block is what most of it is, and the
+	 * ink whatever is furthest from that. A heavy letter such as an "e" covers
+	 * more than half of its block, and then the two have changed places: whoever
+	 * compares letters has to try them both ways round.
 	 */
 	function ink(letter) {
 		const found = coloursRound(letter);
@@ -210,7 +213,7 @@ export function install({ flash, stands, comes }) {
 		const tall = at.length
 			? ((Math.max(...at) - Math.min(...at) + 1) * innerWidth) / width
 			: 0;
-		return { colour, tall };
+		return { colour, block, tall };
 	}
 
 	// ---- outlines

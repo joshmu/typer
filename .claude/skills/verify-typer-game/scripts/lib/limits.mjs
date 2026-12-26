@@ -10,9 +10,10 @@ export const LIMITS = {
 	stands: { outline: 0.5, looks: 0.9 },
 	/**
 	 * What the player sees against what was typed. The letter to type is lit when
-	 * its ink is this far from its neighbour's in Lab colour. That is so in 8 or 9
-	 * looks of 10, and in 4 when no letter is lit, because the names of things
-	 * have a colour of their own. The rider's feet are at that letter
+	 * its ink or its block is this far in Lab colour from those of the two letters
+	 * after it. That is so in 99 looks of 100, and in 4 or 5 of 10 when no letter
+	 * is lit, because the names of things have a colour of their own, and a narrow
+	 * letter shows what is behind it. The rider's feet are at that letter
 	 * within so many letter heights, and for each key he goes about the width of
 	 * a letter, in the world's units, over any five seconds.
 	 */

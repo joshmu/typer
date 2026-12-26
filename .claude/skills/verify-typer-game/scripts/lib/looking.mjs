@@ -275,6 +275,17 @@ export function judgeLetters({ looks, laid, hidden }) {
 	];
 }
 
+/**
+ * How differently two letters are drawn: the ink and the block of one against
+ * those of the other. Which of the two is the ink can't be told for a heavy
+ * letter, so they are held together the way round in which they are most alike.
+ */
+function unlike(a, b) {
+	const straight = [far(a.colour, b.colour), far(a.block, b.block)];
+	const crossed = [far(a.colour, b.block), far(a.block, b.colour)];
+	return Math.min(Math.max(...straight), Math.max(...crossed));
+}
+
 /** Whether the picture shows the ride that is being typed. */
 export function judgeMoves({ looks, bodies }, recording) {
 	const { lit, looks: enough, away, perKey, window } = LIMITS.moves;
@@ -287,8 +298,11 @@ export function judgeMoves({ looks, bodies }, recording) {
 	const known = rows.filter(
 		({ text, next }) => text && text[0] !== " " && next[0].ink && next[1]?.ink,
 	);
-	const colours = ({ next }) => [next[0].ink.colour, next[1].ink.colour];
-	const dark = known.filter((look) => far(...colours(look)) < lit);
+	// against two letters: the first of a name differs from the one before it,
+	// and is not lit for that
+	const dark = known.filter(({ next: [first, ...others] }) =>
+		others.slice(0, 2).some(({ ink }) => ink && unlike(first.ink, ink) < lit),
+	);
 	const share = known.length ? 1 - dark.length / known.length : 0;
 
 	const standing = rows.filter(({ outlines }) => outlines.rider);
@@ -313,7 +327,7 @@ export function judgeMoves({ looks, bodies }, recording) {
 			`${enough * 100}% of looks`,
 			`${round(share * 100, 0)}%`,
 			share >= enough ? [] : [...when(dark), 0].slice(0, dark.length || 1),
-			`${lit} apart in colour from the one after it`,
+			`${lit} apart in colour from the two after it`,
 		),
 		line(
 			"rider-near",
