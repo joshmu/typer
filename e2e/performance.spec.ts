@@ -109,6 +109,9 @@ test("horde keystroke round-trip stays within the 16ms frame budget at p95", asy
 	// each sendKeys drives a full sim step + Babylon render in test mode, so this
 	// measures the real per-keystroke round-trip a player experiences
 	await page.evaluate(() => window.__game?.stepTicks(200));
+	// until the arena is ready its meshes are skipped and its shaders are still
+	// building, so a key timed now would draw nothing and pay for the build
+	await page.waitForFunction(() => window.__game?.renderReady() === true);
 
 	const durations = await page.evaluate((count) => {
 		const letters = "etaoinshrdlucmfwypvbgkjqxz";
