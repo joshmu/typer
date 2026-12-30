@@ -1,6 +1,6 @@
 // Written by scripts/game/port. The next run writes over any change made here.
 /**
- * The music of Come True, and when everything else sounds.
+ * The music of Full Stop, and when everything else sounds.
  *
  * The player is the drummer. Nothing here keeps time but the hands: every key
  * strikes something, the first letter of a word strikes the largest, the space
@@ -329,7 +329,7 @@ const truest = (t: Someone | null | undefined): string => {
 	return "";
 };
 
-export class ComeTrueScore implements Score {
+export class FullStopScore implements Score {
 	private e!: Engine;
 	private f!: Foley;
 	private band!: Band;
@@ -3387,4 +3387,4 @@ export class ComeTrueScore implements Score {
 		}
 	}
 }
-export const createScore = (o?: Settings) => new ComeTrueScore(o);
+export const createScore = (o?: Settings) => new FullStopScore(o);

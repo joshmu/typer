@@ -1,5 +1,5 @@
 /**
- * What a player can change about Come True. Kept with the site's preferences,
+ * What a player can change about Full Stop. Kept with the site's preferences,
  * and handed whole to the game whenever anything in it changes.
  */
 export interface Options {

@@ -20,32 +20,32 @@ function lookAtSecond([frames, every, whole]) {
 	for (let i = 0; i < frames; i++) {
 		__step();
 		const frame = window.__frame;
-		__comeTrue.draw();
+		__fullStop.draw();
 		__look.read();
 		const cells = __look.changes();
 		if (cells.length) rows.flips.push([frame, cells]);
 		if (!whole) continue;
-		rows.bodies.push([frame, __comeTrue.bodies()]);
-		const { phase, view, text } = __comeTrue.inspect();
+		rows.bodies.push([frame, __fullStop.bodies()]);
+		const { phase, view, text } = __fullStop.inspect();
 		if (phase !== "riding" || view.over) continue;
-		const { next, space, options, ahead } = __comeTrue.sample();
+		const { next, space, options, ahead } = __fullStop.sample();
 		const { coming, came, blind, hidden } = __look.follow(
 			next,
 			text[0] !== " ",
 		);
 		for (const letter of came) rows.laid.push({ frame, ...letter });
 		for (const letter of hidden) rows.hidden.push({ frame, ...letter });
-		const loose = __comeTrue.inTheWay();
+		const loose = __fullStop.inTheWay();
 		if (loose.length) rows.loose.push([frame, loose]);
 		if (blind) rows.laid.push({ frame, ...blind, isBlind: true });
 		if (frame % every) continue;
 		const outlines = {};
 		// drawn again first, so that every picture has the same shadows
-		__comeTrue.draw();
+		__fullStop.draw();
 		__look.read();
 		for (const who of ["rider", "pursuer", "ahead"]) {
 			outlines[who] = __look.outline(who);
-			__comeTrue.draw();
+			__fullStop.draw();
 		}
 		rows.looks.push({
 			frame,

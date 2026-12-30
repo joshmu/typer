@@ -22,7 +22,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   ```js
   const page = await open("seed=7", { touch: true, door: false });
   await expect(page.getByText("this one needs a keyboard")).toBeVisible();
-  await page.waitForFunction(() => window.__comeTrue);
+  await page.waitForFunction(() => window.__fullStop);
   await shot("says-so");
   await expect.poll(async () => (await now()).view.ground).toBeGreaterThan(30);
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -36,7 +36,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
 
   ```js
   const page = await open("seed=7", { touch: true, door: false });
-  await page.waitForFunction(() => window.__comeTrue);
+  await page.waitForFunction(() => window.__fullStop);
   await expect.poll(async () => (await now()).view.ground).toBeGreaterThan(10);
   await press("o");
   await phase("choosing");

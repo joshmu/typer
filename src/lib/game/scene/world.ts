@@ -128,7 +128,7 @@ function hurry(renderer: THREE.WebGLRenderer) {
 			compileAsync.call(renderer, what, camera, scene),
 			"a shader",
 		).catch((error) => {
-			console.warn("Come True goes on without waiting:", error);
+			console.warn("Full Stop goes on without waiting:", error);
 			return what;
 		});
 }
@@ -332,7 +332,7 @@ export class World {
 		this.stage.options({ ...options, words: { ...words, face: "game" } });
 		fetchFace(words.face)
 			.then(() => this.asked === options && this.stage.options(options))
-			.catch((error) => console.warn("Come True keeps its letters:", error));
+			.catch((error) => console.warn("Full Stop keeps its letters:", error));
 	}
 
 	/** Counts a frame, and draws more simply when they take too long, unless a
@@ -483,7 +483,7 @@ export class World {
 			.then(() => warm(renderer, stage.scene, stage.camera))
 			// Whoever is missing is asked for again when the road gets to him.
 			.catch((error) =>
-				console.warn("Come True could not make a body:", error),
+				console.warn("Full Stop could not make a body:", error),
 			);
 	}
 
@@ -505,7 +505,7 @@ export class World {
 			await early.rest(renderer);
 		} catch (error) {
 			// the picture can go meanwhile, and everybody else is still wanted
-			console.warn("Come True:", error);
+			console.warn("Full Stop:", error);
 		} finally {
 			rested();
 		}
@@ -546,7 +546,7 @@ export class World {
 		];
 		// what fails here is made when it is met, with a stop in the picture
 		for (const step of steps) {
-			await step().catch((error) => console.warn("Come True:", error));
+			await step().catch((error) => console.warn("Full Stop:", error));
 		}
 	}
 

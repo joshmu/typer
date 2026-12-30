@@ -11,7 +11,7 @@ import {
 	openRide,
 	PATIENCE,
 	withoutPainting,
-} from "./fixtures/come-true";
+} from "./fixtures/full-stop";
 import { expect, test } from "./fixtures/se-stub";
 
 // a second try would hide a fault, and these are long
@@ -31,12 +31,12 @@ test.describe("the test handle", () => {
 		await hurry(page, 26, 0.13);
 		const { sentence, view } = await inspect(page);
 		const recording = await page.evaluate(
-			() => window.__comeTrue?.recording() as Recording,
+			() => window.__fullStop?.recording() as Recording,
 		);
 		expect(recording.keys.length).toBeGreaterThan(25);
 
 		const again = await page.evaluate(async ({ setup, keys }) => {
-			const handle = window.__comeTrue;
+			const handle = window.__fullStop;
 			if (!handle) throw new Error("the game is not open");
 			await handle.replay(setup, keys, "low");
 			while (handle.advance(1 / 60) > 0);
@@ -105,7 +105,7 @@ test.describe("the names of those who may ride", () => {
 			await expectPicture(page);
 			const letters = await page.evaluate(() => {
 				window.__paintAgain?.();
-				return window.__comeTrue?.sample().options ?? [];
+				return window.__fullStop?.sample().options ?? [];
 			});
 			const open = WHO.filter(
 				({ won, rule }) => !won || unlocks.includes(`hero:${rule}`),

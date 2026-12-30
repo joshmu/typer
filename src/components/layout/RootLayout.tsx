@@ -12,11 +12,11 @@ const LINKS = [
 	{ href: "/", label: "type" },
 	{ href: "/library", label: "library" },
 	{ href: "/horde", label: "horde" },
-	{ href: "/game", label: "come true" },
+	{ href: "/game", label: "full stop" },
 ] as const;
 
 /**
- * The header's colours over Come True, whose light runs from snow to dusk: the
+ * The header's colours over Full Stop, whose light runs from snow to dusk: the
  * cream of its letters on a dark edge that is part of the header.
  */
 const OVER_WORLD = {
@@ -51,13 +51,13 @@ export default function RootLayout(props: ParentProps) {
 
 	// Both games are full-bleed: the header floats over them instead of taking
 	// layout space, and steps away entirely while one is being played
-	const isComeTrue = () => location.pathname === "/game";
+	const isFullStop = () => location.pathname === "/game";
 	const isHorde = () => location.pathname === "/horde";
-	const isGame = () => isComeTrue() || isHorde();
+	const isGame = () => isFullStop() || isHorde();
 	const hidden = () =>
-		(isComeTrue() && isRideLive()) || (isHorde() && isRunLive());
+		(isFullStop() && isRideLive()) || (isHorde() && isRunLive());
 	const overGame = () =>
-		isComeTrue() && isOverWorld() ? OVER_WORLD : arenaVars();
+		isFullStop() && isOverWorld() ? OVER_WORLD : arenaVars();
 	// Mid-test the links stay usable but step back until reached for
 	const quiet =
 		"opacity-30 hover:opacity-100 focus-within:opacity-100 hover:duration-150";

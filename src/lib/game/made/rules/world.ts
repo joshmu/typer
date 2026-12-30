@@ -1,6 +1,6 @@
 // Written by scripts/game/port. The next run writes over any change made here.
 /**
- * The little world behind Come True. Everything on the road, the rider and the
+ * The little world behind Full Stop. Everything on the road, the rider and the
  * end are six numbers each. A word moves one number. Then the rules below run
  * over everything that touches, until nothing changes. Pure and deterministic:
  * no clock, no randomness, plain JSON state. Rules are data, so the table a

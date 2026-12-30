@@ -25,8 +25,8 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   const page = await open("seed=7");
   const look = () =>
     page.evaluate(() => {
-      const at = (name) => window.__comeTrue.bodies().find(({ who }) => who === name)?.at;
-      return { rider: at("rider"), pursuer: at("pursuer"), lead: window.__comeTrue.inspect().view.lead };
+      const at = (name) => window.__fullStop.bodies().find(({ who }) => who === name)?.at;
+      return { rider: at("rider"), pursuer: at("pursuer"), lead: window.__fullStop.inspect().view.lead };
     });
   const flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
   await ride(({ view }) => view.chapter > 0);

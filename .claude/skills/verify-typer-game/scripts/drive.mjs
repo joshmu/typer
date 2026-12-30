@@ -120,7 +120,7 @@ async function runStep({ name, code }, { url, folder }) {
 				if (runs) await makeRegular(opened.page, runs);
 				await opened.page.goto(gameAt(url, query));
 				await waitForPhase(opened.page, doorOf(query));
-				await opened.page.waitForFunction(() => window.__comeTrue);
+				await opened.page.waitForFunction(() => window.__fullStop);
 			} else if (door) {
 				opened = await openGame({ url, query, ...how });
 			} else {
@@ -143,7 +143,7 @@ async function runStep({ name, code }, { url, folder }) {
 			return ask(
 				page(),
 				(who) => {
-					__comeTrue.draw();
+					__fullStop.draw();
 					__look.read();
 					return __look.outline(who);
 				},

@@ -27,7 +27,9 @@ Names for the concepts the code is organised around. Use these terms in code, te
 - **Combo**: the kill streak that multiplies score and decays over ticks. Its decay window can be changed by perks.
 - **HUD view**: a pure projection of game state into what the HUD shows (combo fraction, multiplier, boss, wave label).
 
-## Come True (the game at `/game`)
+## Full Stop (the game at `/game`)
+
+With capitals it is the game. In small letters, a full stop is the mark, and the one that hunts the rider is **the end**. The game was first called Come True: stored rows and saved rides still carry that as their id.
 
 - **Ride**: one game, from the first letter to the last. In the code a **run** is a ride's number: run 1 is somebody's first.
 - **Road**: the sentence being typed. It is laid in **lines**: a link, a result, sometimes lanes, a setup, and a gap.

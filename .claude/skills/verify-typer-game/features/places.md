@@ -27,7 +27,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
     expect((await now()).view.place).toBe(place);
     await ride(({ view }) => view.ground > 80);
     await page.waitForTimeout(600);
-    const { next } = await page.evaluate(() => window.__comeTrue.sample());
+    const { next } = await page.evaluate(() => window.__fullStop.sample());
     smallest[place] = Math.round(Math.min(...next.map(({ px }) => px)));
     for (const letter of next.slice(0, 5)) expect(letter).toMatchObject({ onScreen: true, covered: false });
     await shot(place);
@@ -73,4 +73,4 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
 - A law is not true before a scene has shown it, so the first people of a place may not be held to it.
 - The name waits fourteen seconds for a quiet moment. Where none comes it isn't said at all, and that is meant.
 - `&place=` is only heard with `testMode`. It keeps the **picture** in a place; the rules go on through theirs. So `view.place` says the picture's, and a law can't be checked with it.
-- To hold one place to all the limits: `COME_TRUE='place=nursery' ride.mjs --for 60`, then `measure.mjs` with the same.
+- To hold one place to all the limits: `FULL_STOP='place=nursery' ride.mjs --for 60`, then `measure.mjs` with the same.

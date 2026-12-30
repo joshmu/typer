@@ -1,10 +1,10 @@
 ---
 
 name: typer-audio
-description: Make, replace and review the sound of Come True, the game at /game in typer - key sounds, blows, creatures, the air of a place, music and the mix. Says what decides when something sounds and what makes it, generates material on this machine, measures loudness and spectrum, and gets a blind listen from a model that can hear. Use for any change to src/lib/game/sound or to a recorded sound, and before calling a sound finished. Not for the site's own key clicks, and not for whether the switch works (verify-typer-game, feature sound).
+description: Make, replace and review the sound of Full Stop, the game at /game in typer - key sounds, blows, creatures, the air of a place, music and the mix. Says what decides when something sounds and what makes it, generates material on this machine, measures loudness and spectrum, and gets a blind listen from a model that can hear. Use for any change to src/lib/game/sound or to a recorded sound, and before calling a sound finished. Not for the site's own key clicks, and not for whether the switch works (verify-typer-game, feature sound).
 ---
 
-# The sound of Come True
+# The sound of Full Stop
 
 Sibling: `verify-typer-game` proves that sound is off until it is asked for, waits with the ride and does what the settings say.
 

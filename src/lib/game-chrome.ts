@@ -4,7 +4,7 @@ import { createSignal } from "solid-js";
 export const [isRideLive, setRideLive] = createSignal(false);
 
 /**
- * True while Come True's world is behind the header, which then wears the
+ * True while Full Stop's world is behind the header, which then wears the
  * world's own ink instead of the theme's.
  */
 export const [isOverWorld, setOverWorld] = createSignal(false);

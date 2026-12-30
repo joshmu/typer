@@ -20,7 +20,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
 
   ```js
   const page = await open("seed=7", { quiet: true });
-  const rider = () => page.evaluate(() => window.__comeTrue.bodies().find(({ who }) => who === "rider").at);
+  const rider = () => page.evaluate(() => window.__fullStop.bodies().find(({ who }) => who === "rider").at);
   const before = await ride(({ view, wants, options }) => view.lane && wants.length > 1 && !options.length);
   note("letters that would do", before.wants);
   await page.waitForTimeout(800);
@@ -40,7 +40,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   const to = await rider();
   note("the rider before and after", [from, to]);
   await shot("other-lane");
-  const { next } = await page.evaluate(() => window.__comeTrue.sample());
+  const { next } = await page.evaluate(() => window.__fullStop.sample());
   const { text } = await now();
   expect(next[0].letter).toBe(text.trim()[0]);
   ```

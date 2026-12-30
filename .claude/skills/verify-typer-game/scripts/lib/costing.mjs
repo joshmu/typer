@@ -37,15 +37,15 @@ function timeFrames({ count, from, row, every, dearMs }) {
 		const step = now() - began;
 		const isDear = step >= dearMs;
 		if (i % every && !isDear) continue;
-		__comeTrue.draw();
-		__comeTrue.gpu();
+		__fullStop.draw();
+		__fullStop.gpu();
 		const awake = now();
-		for (let k = 0; k < row; k++) __comeTrue.draw();
-		__comeTrue.gpu();
+		for (let k = 0; k < row; k++) __fullStop.draw();
+		__fullStop.gpu();
 		const picture = (now() - awake) / row;
 		const cost = { step, picture, whole: step + picture };
 		for (let k = 0; k < (isDear ? 1 : every); k++) costs.push(cost);
-		drawCalls = Math.max(drawCalls, __comeTrue.info().drawCalls);
+		drawCalls = Math.max(drawCalls, __fullStop.info().drawCalls);
 	}
 	return { costs, drawCalls };
 }
@@ -136,7 +136,7 @@ async function weightOf({ url }) {
 		await page.waitForLoadState("networkidle");
 		return {
 			pageMB: round(bytes / 1e6),
-			hasHandle: await page.evaluate(() => "__comeTrue" in window),
+			hasHandle: await page.evaluate(() => "__fullStop" in window),
 			requests: asked.length,
 		};
 	} finally {

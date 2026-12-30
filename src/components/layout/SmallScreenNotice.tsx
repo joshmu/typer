@@ -9,7 +9,7 @@ import { usePreferences } from "@/lib/preferences-context";
 export default function SmallScreenNotice() {
 	const [prefs, setPrefs] = usePreferences();
 	const location = useLocation();
-	// Come True says it in its own words
+	// Full Stop says it in its own words
 	const showing = () =>
 		!prefs.smallScreenNoticeDismissed && location.pathname !== "/game";
 	// Room below the page while the note shows, so it covers nothing for good.

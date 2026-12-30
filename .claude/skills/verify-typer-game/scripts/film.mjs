@@ -88,7 +88,7 @@ function develop(frames, file, slower) {
 
 /** Makes `<name>.mp4` and `<name>-quarter-speed.mp4`. Gives back both. */
 export async function film({ url, recording, parts, calm, folder, name }) {
-	const frames = mkdtempSync(join(tmpdir(), "come-true-film-"));
+	const frames = mkdtempSync(join(tmpdir(), "full-stop-film-"));
 	try {
 		const shots = shotsOf(parts);
 		const how = { url, recording, calm, folder: frames };

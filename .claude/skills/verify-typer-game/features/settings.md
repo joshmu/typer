@@ -63,7 +63,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   await press("Escape");
   await page.reload();
   await phase("choosing");
-  await page.waitForFunction(() => window.__comeTrue);
+  await page.waitForFunction(() => window.__fullStop);
   await press("Enter");
   await phase("waiting");
   await ride(({ view }) => view.ground > 40);

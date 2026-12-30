@@ -209,7 +209,7 @@ describe("a database from before both games were in it", () => {
 			version: 4,
 			tables: { gameRuns: "++id, timestamp, score, wave" },
 		},
-		"only Come True": {
+		"only Full Stop": {
 			version: 5,
 			tables: { rideProgress: "&id", rideRecords: "++id, &began" },
 		},

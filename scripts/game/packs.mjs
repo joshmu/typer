@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Prepares the recorded sounds of Come True for the place they are served from.
+ * Prepares the recorded sounds of Full Stop for the place they are served from.
  * They are not kept in git.
  *
  *   node scripts/game/packs.mjs <folder with index.json and the mp3s> <out>

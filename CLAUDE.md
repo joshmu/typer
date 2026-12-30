@@ -46,14 +46,14 @@ src/
     results/          # ResultsScreen, StatsCard, WPMChart
     settings/         # ThemePicker, TestConfig
     layout/           # Header, Footer
-    game/             # Come True's page: GameShell, Question, PausePanel, LastPage, BookPanel
+    game/             # Full Stop's page: GameShell, Question, PausePanel, LastPage, BookPanel
     horde/            # Horde's page: GameShell, StartScreen, Hud, PerkDraft, DeathScreen
   lib/core/           # Pure TypeScript — zero framework deps
     engine/           # Typing engine state machine
     calc/             # WPM, accuracy, consistency
     text/             # Text processing, word lists
     types/            # Shared types
-  lib/game/           # Come True (see docs/game-design.md); index.ts is the one lazy way in
+  lib/game/           # Full Stop (see docs/game-design.md); index.ts is the one lazy way in
     made/             # Rules, picture, bodies, sound. Written by scripts/game/port, never by hand (docs/game-move.md)
     scene/            # Where the made parts meet: renderer, who can be a creature or a rider, workers that shape bodies
     sound/            # When there is sound
@@ -70,7 +70,7 @@ e2e/                  # Playwright tests
 
 ### Key Architecture Rules
 
-Typer has two games, which share nothing but the page around them: **Come True** at `/game` (`src/lib/game/`, three.js) and **Horde** at `/horde` (`src/lib/horde/`, Babylon.js).
+Typer has two games, which share nothing but the page around them: **Full Stop** at `/game` (`src/lib/game/`, three.js) and **Horde** at `/horde` (`src/lib/horde/`, Babylon.js).
 
 - **Typing engine (`src/lib/core/`) is pure TypeScript** — no SolidJS imports, no DOM. Engine functions are deterministic and testable with Vitest alone; hot-path functions (`applyKeystroke`, `appendWords`) mutate the draft they are given so the UI can apply keystrokes path-scoped. The **Typing session** (`src/lib/core/engine/typing-session.ts`) owns each mode's end rule, the clock and refills.
 - **O(1) keystroke processing** — cursor-based, not broadcast. Only the current character's DOM node updates per keystroke.
@@ -81,7 +81,7 @@ Typer has two games, which share nothing but the page around them: **Come True**
 - **`src/lib/game/made/` is written by a tool.** Never edit a file in it: the next run writes over it, and a test fails. Change the draft, or take the file by hand (`docs/game-move.md`). Everything else in `src/lib/game/` is ordinary code.
 - **A ride is pure and seeded** (`made/rules/`, `made/rogue/`). `key` and `tick` are the only ways in. No DOM, three.js, clock or `Math.random`; `scripts/game/port/rides.test.mjs` enforces it and rides recorded rides again. The same setup, keys and times must always give the same events.
 - **Pictures and sound decide nothing.** They listen to `Happening` events and show the state they are given.
-- **`window.__comeTrue` is a contract** (`src/lib/game/testing/contract.ts`), only there with `?testMode=1` and never loaded by players. The `verify-typer-game` skill checks the game through it, so a name in it changes together with its scripts.
+- **`window.__fullStop` is a contract** (`src/lib/game/testing/contract.ts`), only there with `?testMode=1` and never loaded by players. The `verify-typer-game` skill checks the game through it, so a name in it changes together with its scripts.
 - **Horde sim (`src/lib/horde/sim/`) is pure & deterministic** — `step()` is the sole mutator, seeded rng only, no DOM/framework imports. Use the `cosR/sinR`/`math.ts` helpers (not `Math.cos/sin/hypot`) and never `Math.random`/`Date.now`; `determinism.test.ts` enforces this. A sim change that shifts the replay hash requires an intentional fixture re-record (RECORD_FIXTURE). Rendering (Babylon) is isolated in `src/lib/horde/render/` and lazy-loaded with `/horde`; the Solid shell lives in `src/components/horde/`.
 - **Nothing outside `src/lib/game/` imports three.js, and nothing outside `src/lib/horde/` Babylon.js.** Each game loads only on its own page. `pnpm check:budgets` holds this and the download sizes after a build.
 
@@ -121,7 +121,7 @@ Pure engine functions (`src/lib/core/`) are the primary TDD targets. UI componen
 ```
 type(scope): description
 ```
-Allowed scopes: `scaffold`, `engine`, `calc`, `text`, `types`, `typing`, `results`, `settings`, `layout`, `theme`, `db`, `prefs`, `ci`, `deploy`, `e2e`, `deps`, `book`, `game` (both games; of Come True also the port tool)
+Allowed scopes: `scaffold`, `engine`, `calc`, `text`, `types`, `typing`, `results`, `settings`, `layout`, `theme`, `db`, `prefs`, `ci`, `deploy`, `e2e`, `deps`, `book`, `game` (both games; of Full Stop also the port tool)
 
 ### Git Hooks (husky)
 
@@ -139,12 +139,12 @@ GitHub Actions runs on push to `main` and PRs: typecheck, lint, commitlint (PRs)
 Prove behaviour in the real app with the project skills in `.claude/skills/`. Each has a map of features with steps that run as written, and says where the evidence goes.
 
 - `verify-typer-site` — the site from this checkout: typing, books, results, settings, keyboard. Also measures time per keystroke, contrast, layout shift and downloads.
-- `verify-typer-game` — Come True, the game at `/game`, from this checkout. Also measures and films a ride, and packs it for an independent review.
+- `verify-typer-game` — Full Stop, the game at `/game`, from this checkout. Also measures and films a ride, and packs it for an independent review.
 - `verify-typer-release` — the live site after a merge.
 
 Horde, the game at `/horde`, has no skill of its own: `e2e/horde.spec.ts` plays it, and `node scripts/visual-probe.mjs` takes pictures of it from a running dev server.
 
-`typer-audio` is for making and reviewing Come True's sound.
+`typer-audio` is for making and reviewing Full Stop's sound.
 
 When a feature changes, change its steps in the map in the same pull request.
 
@@ -160,7 +160,7 @@ See `docs/` for full specifications:
 - `docs/tech-decisions.md` — ADRs with options considered and rationale
 - `docs/roadmap.md` — phased delivery plan (Phase 0–3)
 - `docs/performance-guide.md` — keystroke hot path, rendering rules, bundle budgets
-- `docs/game-design.md`: Come True, its rules, parts, storage and limits
+- `docs/game-design.md`: Full Stop, its rules, parts, storage and limits
 - `docs/horde-design.md`: Horde, its enemies, scoring, replays and pictures
-- `docs/game-move.md`: which of Come True's code a tool writes, how to bring a change in, and what is missing
+- `docs/game-move.md`: which of Full Stop's code a tool writes, how to bring a change in, and what is missing
 - `docs/competitive-analysis.md` — Monkeytype, Keybr, TypeRacer comparison

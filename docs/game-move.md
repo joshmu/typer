@@ -1,6 +1,6 @@
 # The game's made code: how it gets here, and what is left
 
-Come True was drafted elsewhere, and people still change that draft every day. This repo gets it through a tool, `scripts/game/port/port.mjs`, which writes `src/lib/game/made/`. **The game that ships is that code.** It is typed strictly and laid out like the rest, but nobody wrote it by hand here and nobody has to have read it. The tests hold it from outside: every body, recorded rides, the work done by one key, and the page in a browser. Why it is done this way is in [tech-decisions.md](tech-decisions.md), record 14, and how the game works is in [game-design.md](game-design.md).
+Full Stop was drafted elsewhere, and people still change that draft every day. This repo gets it through a tool, `scripts/game/port/port.mjs`, which writes `src/lib/game/made/`. **The game that ships is that code.** It is typed strictly and laid out like the rest, but nobody wrote it by hand here and nobody has to have read it. The tests hold it from outside: every body, recorded rides, the work done by one key, and the page in a browser. Why it is done this way is in [tech-decisions.md](tech-decisions.md), record 14, and how the game works is in [game-design.md](game-design.md).
 
 This stays so until the draft stops changing. Then the tool, its plan and this page go, and `made/` is ordinary code.
 

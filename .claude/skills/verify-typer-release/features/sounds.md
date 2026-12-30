@@ -1,6 +1,6 @@
 # Recorded sounds are there
 
-Come True's recorded sounds are not in git and not in the build. They lie in a store, and the site passes `/sounds/` on to it. If one is missing the game goes on with a sound that it makes itself, so nobody would notice.
+Full Stop's recorded sounds are not in git and not in the build. They lie in a store, and the site passes `/sounds/` on to it. If one is missing the game goes on with a sound that it makes itself, so nobody would notice.
 
 ## Sub-features
 

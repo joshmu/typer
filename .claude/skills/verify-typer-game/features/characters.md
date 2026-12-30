@@ -28,7 +28,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
     await page.waitForTimeout(2500);
     await seen("rider");
     const letters = await page.evaluate(() =>
-      __comeTrue.sample().options.map((one) => ({ ...one, contrast: __look.contrast(one) })),
+      __fullStop.sample().options.map((one) => ({ ...one, contrast: __look.contrast(one) })),
     );
     const least = (key) => Math.min(...letters.map((one) => one[key]));
     note(name, { letters: letters.length, px: least("px"), contrast: least("contrast") });
@@ -40,11 +40,11 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   };
   expect(await look(await open(""), "first-visit")).toBe(18);
   const page = await open("", { runs: 3 });
-  await page.waitForFunction(() => __comeTrue.game.choose);
+  await page.waitForFunction(() => __fullStop.game.choose);
   await page.evaluate(
     () =>
       new Promise((done) => {
-        const { all } = __comeTrue.game.choose.names;
+        const { all } = __fullStop.game.choose.names;
         const open = indexedDB.open("TyperDB");
         open.onsuccess = () => {
           const change = open.result.transaction("rideProgress", "readwrite");
@@ -60,7 +60,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   );
   await page.reload();
   await phase("choosing");
-  await page.waitForFunction(() => window.__comeTrue);
+  await page.waitForFunction(() => window.__fullStop);
   expect(await look(page, "all-ten")).toBe(53);
   ```
 
@@ -105,7 +105,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   await page.reload();
   await phase("choosing");
   await expect(page.getByTestId("game-heard")).toContainText("Enter takes Juno");
-  await page.waitForFunction(() => window.__comeTrue);
+  await page.waitForFunction(() => window.__fullStop);
   await press("Enter");
   await phase("waiting");
   expect((await now()).view.hero.id).toBe("juno");
@@ -124,4 +124,4 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
 - The rules call riders by kind: Vellum is `wizard`, Toll `machine`, Mrs Holt `fox`.
 - Any letter can change the mind, so more of a name that isn't there may begin another: the `h` in Benthe is Mrs Holt's.
 - `mrs` isn't typed: the name is `holt`.
-- `COME_TRUE='rider=toll'` puts one rider in every ride with a seed, for `ride.mjs` and `measure.mjs`.
+- `FULL_STOP='rider=toll'` puts one rider in every ride with a seed, for `ride.mjs` and `measure.mjs`.

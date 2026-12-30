@@ -224,7 +224,7 @@ export function install({ flash, stands, comes }) {
 
 	/** The cells that change when somebody is taken away: that is where they are. */
 	function whereIs(who) {
-		if (!__comeTrue.draw(who)) return null;
+		if (!__fullStop.draw(who)) return null;
 		readInto(other);
 		const mask = new Uint8Array(wide * high);
 		let count = 0;
@@ -325,7 +325,7 @@ export function install({ flash, stands, comes }) {
 	}
 
 	function shapes(whos) {
-		__comeTrue.draw();
+		__fullStop.draw();
 		readInto(picture);
 		const drawing = document.createElement("canvas");
 		Object.assign(drawing, { width: wide, height: high });
@@ -341,7 +341,7 @@ export function install({ flash, stands, comes }) {
 				context.fillRect(cell % wide, row, 1, 1);
 			});
 		}
-		__comeTrue.draw();
+		__fullStop.draw();
 		return drawing.toDataURL("image/png").split(",")[1];
 	}
 

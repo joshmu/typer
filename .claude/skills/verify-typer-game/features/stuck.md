@@ -105,7 +105,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   });
   await page.reload();
   await phase("choosing");
-  await page.waitForFunction(() => window.__comeTrue);
+  await page.waitForFunction(() => window.__fullStop);
   await expect(page.getByRole("note")).toContainText("isn't letting us save");
   await press("Enter");
   await phase("waiting");
@@ -130,7 +130,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   await shot("late");
   await page.unroute(GAME);
   await again.click();
-  await page.waitForFunction(() => window.__comeTrue);
+  await page.waitForFunction(() => window.__fullStop);
   ```
 
 - **Offline.** Pull the plug a few seconds after the picture is there. Somebody who wasn't in it is chosen and comes, letters are typed for a while, and the menu opens.
@@ -168,7 +168,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   await page.unroute(GAME);
   await Promise.all([page.waitForEvent("load"), again.click()]);
   await phase("choosing");
-  await page.waitForFunction(() => window.__comeTrue);
+  await page.waitForFunction(() => window.__fullStop);
   ```
 
 - **A rider who can't come.** Toll's body is refused, and Toll is chosen. The ride begins all the same, on his rules.

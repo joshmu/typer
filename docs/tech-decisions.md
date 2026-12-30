@@ -236,9 +236,9 @@ const [theme, setTheme] = makePersisted(createSignal("dark"), {
 
 ---
 
-## 11. Come True rendering: three.js
+## 11. Full Stop rendering: three.js
 
-**Context:** Come True's picture is a dark road under giants, laid out of a few hundred letters, with up to ten animated bodies, all restyled (ice, paper, iron, fire) while it moves. Horde, the game that was here already, uses Babylon.js, and still does: this record is about Come True only.
+**Context:** Full Stop's picture is a dark road under giants, laid out of a few hundred letters, with up to ten animated bodies, all restyled (ice, paper, iron, fire) while it moves. Horde, the game that was here already, uses Babylon.js, and still does: this record is about Full Stop only.
 
 | Option        | For                                                                                                                                            | Against                                                                                                                                                                                                                                                           |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -326,12 +326,12 @@ How the tool works:
 
 ## 15. Two games, side by side
 
-**Context:** Come True was first built to take Horde's place at `/game`. They are different games: Horde is short, loud and about speed, Come True is a long sentence with choices in it.
+**Context:** Full Stop was first built to take Horde's place at `/game`. They are different games: Horde is short, loud and about speed, Full Stop is a long sentence with choices in it.
 
-**Decision:** both stay. Come True is at `/game`, Horde at `/horde`, and both are in the header. Horde is as it was: only its folders (`src/lib/horde/`, `src/components/horde/`, `public/horde/`) and its address are new.
+**Decision:** both stay. Full Stop is at `/game`, Horde at `/horde`, and both are in the header. Horde is as it was: only its folders (`src/lib/horde/`, `src/components/horde/`, `public/horde/`) and its address are new.
 
 **Consequences:**
 
 - Two engines are in `package.json`. Each is fetched only on its own game's page.
 - They share the header, the preferences and the database, where each has tables of its own (`gameRuns`; `rideProgress` and `rideRecords`). Nothing else, so either can be changed, or go, without the other.
-- An address with `/game?seed=` from before Come True opens Come True now.
+- An address with `/game?seed=` from before Full Stop opens Full Stop now.

@@ -70,7 +70,7 @@ async function visit({ url }, opened) {
 	const ask = page.getByTestId("game-ask");
 	await ask.filter({ hasText: NAME_TAKEN }).waitFor();
 	await waitForPhase(page, "waiting");
-	await page.waitForFunction(() => window.__comeTrue);
+	await page.waitForFunction(() => window.__fullStop);
 	// It is only ready when a real key is answered.
 	const hands = new Hands({ wpm: WPM, seed: 7 });
 	const until = Date.now() + WATCHED * 1000;
@@ -89,7 +89,7 @@ async function reached(page) {
 	const look = () => {
 		const shell = document.querySelector('[data-testid="game-shell"]');
 		const { phase, picture } = shell?.dataset ?? {};
-		const letters = window.__comeTrue?.inspect().view.ground ?? 0;
+		const letters = window.__fullStop?.inspect().view.ground ?? 0;
 		return `phase ${phase}, picture ${picture}, ${letters} letters typed`;
 	};
 	return within(5, page.evaluate(look)).catch(() => "the page doesn't answer");

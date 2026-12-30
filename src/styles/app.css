@@ -253,13 +253,13 @@ html:is(:not([data-theme]), [data-theme="lamplight"])
 		opacity: 0.7;
 	}
 }
-/* Come True: a caption comes and goes over the world */
+/* Full Stop: a caption comes and goes over the world */
 @keyframes notice-in {
 	0% {
 		transform: translateY(-3rem);
 	}
 }
-/* Words over Come True, set as its road is: a stone for each letter, with its lit
+/* Words over Full Stop, set as its road is: a stone for each letter, with its lit
    upper edge, and a little out of line. */
 .stones {
 	display: inline-flex;

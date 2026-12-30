@@ -10,7 +10,7 @@ import {
 	skip,
 	typeUntil,
 	withoutPainting,
-} from "./fixtures/come-true";
+} from "./fixtures/full-stop";
 import { expect, test } from "./fixtures/se-stub";
 
 // a second try would hide a fault, and these are long
@@ -201,7 +201,7 @@ test.describe("a visit", () => {
 		await page.getByTestId("game-leave").click();
 		await eventually(page).toHaveURL(/\/$/);
 		await eventually(page.getByTestId("typing-test")).toBeVisible();
-		await page.getByRole("link", { name: "come true" }).click();
+		await page.getByRole("link", { name: "full stop" }).click();
 		await expectPicture(page);
 		await expectPhase(page, "choosing");
 		await eventually(page.locator("canvas")).toHaveCount(1);
@@ -255,7 +255,7 @@ test("the country is whole although the picture was taken away at the start", as
 	/** How much of that hangs in the world. */
 	const here = () =>
 		page.evaluate(() => {
-			const stage = window.__comeTrue?.game.world.stage;
+			const stage = window.__fullStop?.game.world.stage;
 			if (!stage) throw new Error("the game is not open");
 			const all = [stage.phys.root, stage.bits.mesh];
 			return all.filter((one) => {
@@ -297,7 +297,7 @@ test("the country is whole although the picture was taken away at the start", as
 		timeout: PATIENCE,
 	});
 	await expect(page.getByTestId("game-lost")).toBeHidden({ timeout: PATIENCE });
-	await page.evaluate(() => window.__comeTrue?.game.world.settled());
+	await page.evaluate(() => window.__fullStop?.game.world.settled());
 	expect(await here()).toBe(2);
 	await page.keyboard.type("oll");
 	await expectPhase(page, "waiting");
@@ -416,7 +416,7 @@ test("a page that is left while it opens takes nothing from the next one", async
 		await route.continue();
 	});
 	await page.goto("/");
-	await page.getByRole("link", { name: "come true" }).click();
+	await page.getByRole("link", { name: "full stop" }).click();
 	await asked.promise;
 	await page.goBack();
 	await expect(page.getByTestId("typing-test")).toBeVisible();
@@ -498,7 +498,7 @@ test.describe("without what it needs", () => {
 		await expectPicture(page);
 		expect(asked.some((url) => url.includes("/lib/game/"))).toBe(true);
 		expect(asked.filter((url) => url.includes("testing/"))).toEqual([]);
-		expect(await page.evaluate(() => typeof window.__comeTrue)).toBe(
+		expect(await page.evaluate(() => typeof window.__fullStop)).toBe(
 			"undefined",
 		);
 	});

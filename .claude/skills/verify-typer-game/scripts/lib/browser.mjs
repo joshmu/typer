@@ -112,8 +112,8 @@ export const waitForPhase = (page, phase) =>
 		.waitFor({ timeout: PATIENCE });
 
 /** More of the address for every script: a rider and a place, such as
- * `COME_TRUE='rider=toll&place=harbour'`. */
-const EXTRA = process.env.COME_TRUE ?? "";
+ * `FULL_STOP='rider=toll&place=harbour'`. */
+const EXTRA = process.env.FULL_STOP ?? "";
 
 /** The game with its test handle. */
 export const gameAt = (url, query) =>
@@ -130,7 +130,7 @@ export async function openGame({ url, query = "seed=7", ...how }) {
 	try {
 		await opened.page.goto(gameAt(url, query));
 		await waitForPhase(opened.page, doorOf(query));
-		await opened.page.waitForFunction(() => window.__comeTrue);
+		await opened.page.waitForFunction(() => window.__fullStop);
 		return opened;
 	} catch (error) {
 		await opened.close();
@@ -146,7 +146,7 @@ export const rendererOf = (page) =>
 		return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : "unknown";
 	});
 
-export const inspect = (page) => ask(page, () => __comeTrue.inspect());
+export const inspect = (page) => ask(page, () => __fullStop.inspect());
 
 /**
  * Makes this browser that of somebody who has ridden so many times: the row that

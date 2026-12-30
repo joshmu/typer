@@ -168,7 +168,7 @@ export class RideSound {
 		} catch (error) {
 			// the page may have been left meanwhile, and that has closed it
 			if (this.context !== (context ?? null)) return;
-			console.warn("Come True has no sound for now:", error);
+			console.warn("Full Stop has no sound for now:", error);
 			this.score?.end();
 			this.score = null;
 			this.context = null;

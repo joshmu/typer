@@ -1,5 +1,5 @@
 /**
- * What `window.__comeTrue` is on `/game?testMode=1`: all that a script needs to
+ * What `window.__fullStop` is on `/game?testMode=1`: all that a script needs to
  * play a ride again, step it, draw it and measure it.
  *
  * This is a contract. The verification scripts and the tests in e2e/ use these
@@ -197,6 +197,6 @@ export interface TestHandle<Inside = Game> {
 declare global {
 	interface Window {
 		/** Only with ?testMode=1. */
-		__comeTrue?: TestHandle;
+		__fullStop?: TestHandle;
 	}
 }

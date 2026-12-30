@@ -80,7 +80,7 @@ export default function LoadingScreen(props: LoadingScreenProps) {
 		>
 			<div class="flex flex-col items-center gap-6 text-center font-display">
 				<h1 class="text-6xl font-extrabold lowercase tracking-tight text-primary sm:text-7xl">
-					come true
+					full stop
 				</h1>
 				{messages[props.state]()}
 			</div>

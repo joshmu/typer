@@ -59,7 +59,7 @@ const properName = ({ id }: { id: string }) =>
 	WHO.find((who) => who.id === id)?.name ?? id;
 
 /**
- * Come True's page. It asks who rides, in plain letters that answer before
+ * Full Stop's page. It asks who rides, in plain letters that answer before
  * there is any picture, and then the world fills it. The game itself is
  * `@/lib/game`, loaded when this page opens. This decides what a key
  * means, when the ride waits, and what is kept.
@@ -267,7 +267,7 @@ export default function GameShell() {
 			if (handsOff()) game.demonstrate();
 			if (testMode) {
 				const { createTestHandle } = await import("@/lib/game/testing/handle");
-				window.__comeTrue = createTestHandle(opened);
+				window.__fullStop = createTestHandle(opened);
 			}
 			setPhase(opened.phase);
 			setMaking("ready");
@@ -516,7 +516,7 @@ export default function GameShell() {
 			resized.disconnect();
 			delete document.documentElement.dataset.surface;
 			game?.close();
-			if (testMode) window.__comeTrue = undefined;
+			if (testMode) window.__fullStop = undefined;
 		});
 	});
 
@@ -551,11 +551,11 @@ export default function GameShell() {
 			data-testid="game-shell"
 			data-phase={making() === "ready" || asking() ? phase() : making()}
 			data-picture={making() === "ready" ? "here" : "coming"}
-			aria-label="Come True"
-			aria-describedby="come-true-about"
+			aria-label="Full Stop"
+			aria-describedby="full-stop-about"
 		>
-			<h1 class="sr-only">Come True</h1>
-			<p id="come-true-about" class="sr-only">
+			<h1 class="sr-only">Full Stop</h1>
+			<p id="full-stop-about" class="sr-only">
 				A typing game. The road is a sentence, and you ride along it by typing.
 				Where it leaves a gap you choose a word, and what you say comes true. It
 				is told in moving pictures; what the road says is read out, and each
