@@ -28,7 +28,7 @@
 		"canvas-confetti": "1.9.4",
 		"dexie": "^4.4.7",
 		"motion": "^15.0.2",
-		"solid-js": "^1.9.20",
+		"solid-js": "^1.9.21",
 		"tailwindcss": "^4.3.5",
 		"three": "0.188.0"
 	},
