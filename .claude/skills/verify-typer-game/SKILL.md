@@ -1,16 +1,16 @@
 ---
 
 name: verify-typer-game
-description: Verify Come True, the three.js typing game at /game in typer, in a real browser with real keys. Ride it, measure it (readable letters, flashing, sliding feet, frame time, a cold first visit), film it, and make a blind packet for an independent review. Use for any change to src/lib/game, src/components/game or the /game page. Not for Horde, the other game (/horde, src/lib/horde), nor for the typing view, books or settings (verify-typer-site), and not for a deploy (verify-typer-release).
+description: Verify Full Stop, the three.js typing game at /game in typer, in a real browser with real keys. Ride it, measure it (readable letters, flashing, sliding feet, frame time, a cold first visit), film it, and make a blind packet for an independent review. Use for any change to src/lib/game, src/components/game or the /game page. Not for Horde, the other game (/horde, src/lib/horde), nor for the typing view, books or settings (verify-typer-site), and not for a deploy (verify-typer-release).
 ---
 
-# Verify Come True
+# Verify Full Stop
 
-Typer has two games. This skill is for Come True at `/game`; Horde at `/horde` has `e2e/horde.spec.ts`.
+Typer has two games. This skill is for Full Stop at `/game`; Horde at `/horde` has `e2e/horde.spec.ts`.
 
 Siblings: `verify-typer-site` proves the rest of the site and owns the script that starts the server; `verify-typer-release` proves what is deployed.
 
-Come True is one long sentence that is ridden by typing it. Every few seconds there is a gap with two or three words, and the one that is typed comes true. Something behind eats the sentence. How it works is in [docs/game-design.md](../../../docs/game-design.md), and what it does for a player is in the [feature map](./features/README.md).
+Full Stop is one long sentence that is ridden by typing it. Every few seconds there is a gap with two or three words, and the one that is typed comes true. Something behind eats the sentence. How it works is in [docs/game-design.md](../../../docs/game-design.md), and what it does for a player is in the [feature map](./features/README.md).
 
 All commands run from the root of the checkout, with these two in every new shell:
 
@@ -94,14 +94,14 @@ $G/packet.mjs 7
 $G/packet.mjs 7 --against before=<address>
 ```
 
-**Any rider, any place.** Every script here adds `COME_TRUE` to the address:
+**Any rider, any place.** Every script here adds `FULL_STOP` to the address:
 
 ```bash
-COME_TRUE='rider=toll' $G/ride.mjs --for 60        # vellum toll juno benthe holt crake pavane nobody atrament ione
-COME_TRUE='place=harbour' $G/ride.mjs --for 60     # field library harbour winter nursery circus valley mirror last
+FULL_STOP='rider=toll' $G/ride.mjs --for 60        # vellum toll juno benthe holt crake pavane nobody atrament ione
+FULL_STOP='place=harbour' $G/ride.mjs --for 60     # field library harbour winter nursery circus valley mirror last
 ```
 
-`place` keeps the picture in one place while the rules go on through theirs. Measure and film a ride with the same `COME_TRUE` that it was ridden with. After a change to a body, ride as that body; after a change to a place, in that place.
+`place` keeps the picture in one place while the rules go on through theirs. Measure and film a ride with the same `FULL_STOP` that it was ridden with. After a change to a body, ride as that body; after a change to a place, in that place.
 
 Which to use: a rule or a page changed, drive its feature. A picture or a body changed, `measure.mjs` and `film.mjs`. A look, a new body, place or way to play, or anything big: all of it, and an independent review.
 
@@ -182,7 +182,7 @@ It stops the server that you started here, and nothing else. It refuses one that
 
 ## The contract
 
-`/game?testMode=1` puts a small handle on `window.__comeTrue`. Its types and what each name means are in [src/lib/game/testing/contract.ts](../../../src/lib/game/testing/contract.ts), and `e2e/game-handle.spec.ts` holds it. Players never load it. These scripts use nothing else of the game's inside, so they go on working whatever changes in it, if it keeps:
+`/game?testMode=1` puts a small handle on `window.__fullStop`. Its types and what each name means are in [src/lib/game/testing/contract.ts](../../../src/lib/game/testing/contract.ts), and `e2e/game-handle.spec.ts` holds it. Players never load it. These scripts use nothing else of the game's inside, so they go on working whatever changes in it, if it keeps:
 
 - `/game`, with `?testMode=1` and `?seed=`, and `data-testid="game-shell"` with `data-phase` going `choosing` (left out with a seed), `waiting`, `riding`, `ended`, and `data-picture` going `coming`, `here`; the canvas inside `data-testid="game-world"`
 - `inspect()`: `phase`, `wants`, `text`, `options`, `quality`, `sentence`, `finds`, and of `view` at least `time`, `wpm`, `ground`, `place`, `chapter`, `run`, `lead`, `danger`, `streak`, `hat`, `over`, `why`, `ahead`, `behind`, `hero`, `lane` and `hops`

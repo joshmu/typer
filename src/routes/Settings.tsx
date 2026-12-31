@@ -208,7 +208,7 @@ export default function Settings() {
 				<Section title="Sound">
 					<Row
 						label="Sound"
-						description="A soft click on every keystroke, and music in Come True. Try it in the preview."
+						description="A soft click on every keystroke, and music in Full Stop. Try it in the preview."
 					>
 						<Toggle
 							label="Sound"
@@ -218,7 +218,7 @@ export default function Settings() {
 					</Row>
 				</Section>
 
-				<Section title="Come True">
+				<Section title="Full Stop">
 					<Row
 						label="The game"
 						description="Its sound, picture, words and pace have settings of their own, in the game."

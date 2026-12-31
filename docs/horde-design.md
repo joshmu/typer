@@ -4,7 +4,7 @@ Status: complete (spec: `docs/superpowers/specs/2026-07-11-horde-typing-game-des
 
 Horde is a first-class Typer mode: a seeded, deterministic wave-survival arcade
 game where you type the word floating above each enemy to shoot it. Reachable
-from the header nav (`/horde`). Typer has a second game, Come True, at `/game`:
+from the header nav (`/horde`). Typer has a second game, Full Stop, at `/game`:
 [game-design.md](game-design.md). They share no code but the page around them.
 
 ## Layers

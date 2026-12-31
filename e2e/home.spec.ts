@@ -10,9 +10,9 @@ test("about page is accessible", async ({ page }) => {
 	await expect(page.locator("text=About Typer")).toBeVisible();
 });
 
-test("the header's come true link opens the game", async ({ page }) => {
+test("the header's full stop link opens the game", async ({ page }) => {
 	await page.goto("/");
-	await page.getByRole("link", { name: "come true" }).click();
+	await page.getByRole("link", { name: "full stop" }).click();
 	await expect(page).toHaveURL(/\/game$/);
 	await expect(page.getByTestId("game-shell")).toBeVisible();
 });
@@ -43,7 +43,7 @@ test("the header marks the current page", async ({ page }) => {
 		["/", "type"],
 		["/library", "library"],
 		["/horde", "horde"],
-		["/game", "come true"],
+		["/game", "full stop"],
 		["/settings", "Settings"],
 	] as const) {
 		await page.goto(path);

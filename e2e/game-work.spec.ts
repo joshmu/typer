@@ -5,7 +5,7 @@ import {
 	PATIENCE,
 	typeUntil,
 	withoutPainting,
-} from "./fixtures/come-true";
+} from "./fixtures/full-stop";
 import { expect, test } from "./fixtures/se-stub";
 
 // a second try would hide a fault, and these are long
@@ -48,9 +48,9 @@ test("a key does a small, steady amount of work", async ({ page }) => {
 	await openRide(page);
 	await typeUntil(page, (now) => now.view.ground > 20);
 	// what the first picture could do without still comes at the start
-	await page.evaluate(() => window.__comeTrue?.game.world.settled());
+	await page.evaluate(() => window.__fullStop?.game.world.settled());
 	await page.evaluate(() => {
-		const road = window.__comeTrue?.game.world.stage.road;
+		const road = window.__fullStop?.game.world.stage.road;
 		if (!road) throw new Error("no road");
 		for (const change of ["add", "set", "remove"] as const) {
 			const does = road[change].bind(road) as (...args: unknown[]) => unknown;
@@ -70,7 +70,7 @@ test("a key does a small, steady amount of work", async ({ page }) => {
 		const { wants } = await inspect(page);
 		const work = await page.evaluate((letter) => {
 			const count = window.__work;
-			const game = window.__comeTrue?.game;
+			const game = window.__fullStop?.game;
 			if (!count || !game) throw new Error("nothing to count with");
 			count.letters = 0;
 			count.shaders = 0;

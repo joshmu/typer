@@ -52,7 +52,7 @@ export class TyperDB extends Dexie {
 			cachedBooks: "&bookId, cachedAt",
 			// Horde: runs by score for the best one, by time for the latest.
 			gameRuns: "++id, timestamp, score, wave",
-			// Come True: one row of progress, and the last few rides key by key.
+			// Full Stop: one row of progress, and the last few rides key by key.
 			rideProgress: "&id",
 			rideRecords: "++id, &began",
 		});

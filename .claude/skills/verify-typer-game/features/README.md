@@ -1,12 +1,12 @@
-# Come True verification map
+# Full Stop verification map
 
-This folder is the maintained source for checking what a player can do in Come True, the game at `/game`. Read this page, then the feature's own file, and run its steps with `drive.mjs`. The words the game uses are in [CONTEXT.md](../../../../CONTEXT.md).
+This folder is the maintained source for checking what a player can do in Full Stop, the game at `/game`. Read this page, then the feature's own file, and run its steps with `drive.mjs`. The words the game uses are in [CONTEXT.md](../../../../CONTEXT.md).
 
 ## Baseline preconditions
 
 - `typer.mjs up --built --as <name>` has been run for this checkout, no source has been touched since, and `typer.mjs doctor` says `"ok": true`.
 - Every step opens the game in a fresh browser profile, so there is no progress, no book and no choice left over from anything else. A step that needs an earlier ride makes one.
-- `/game?testMode=1&seed=7`: the seed always begins the same ride and asks nobody who rides: it is Vellum, or `&rider=toll`. `&choose` asks after all. `testMode` puts the test handle on `window.__comeTrue`.
+- `/game?testMode=1&seed=7`: the seed always begins the same ride and asks nobody who rides: it is Vellum, or `&rider=toll`. `&choose` asks after all. `testMode` puts the test handle on `window.__fullStop`.
 - Without a seed the page asks who rides, as it asks a player. The question is there long before the picture, so `open("")` waits for both.
 - Lanes, finds and most of the map are for people who have ridden before. `open(query, { runs: 6 })` makes the browser of somebody who has ridden six times: a first visit writes its row, and the step changes the count in it. Say so in a report. With `quiet: true` nobody is behind, for steps that are about something further on.
 - Never point these steps at a server that somebody else started.

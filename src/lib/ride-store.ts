@@ -21,6 +21,7 @@ export interface RideStore {
 	records(): Promise<RideRecord[]>;
 }
 
+/** The game's first name. Rows already kept are found by it, so it stays. */
 const ID = "come-true";
 /** Seconds. A browser that neither keeps nor refuses isn't waited for, and
  * hardly at all once it has failed. */
@@ -28,7 +29,7 @@ const ANSWERS = 5;
 const ANSWERS_AGAIN = 1;
 
 /**
- * Where Come True keeps what a person has done. A browser that blocks storage,
+ * Where Full Stop keeps what a person has done. A browser that blocks storage,
  * or has no room, only makes it forget when the page closes: everything works
  * from memory until then, and `keeping` says so. It can also have been one bad
  * moment, so whatever is written next is tried again, with what was missed.
@@ -59,7 +60,7 @@ export function createRideStore(database: TyperDB = db): RideStore {
 			return done;
 		} catch (error) {
 			isLate = true;
-			if (kept) console.warn("Come True cannot save in this browser:", error);
+			if (kept) console.warn("Full Stop cannot save in this browser:", error);
 			kept = false;
 			return otherwise();
 		}

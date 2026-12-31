@@ -100,7 +100,7 @@
 - [x] Pixel floor (`terrain.png` regenerated) + chunky hard-edged pixel blood splats (~2×, family-coloured), probe-verified visible after ~10 normal kills; death burst = pixel gibs
 - [x] Docs (art direction, sprite pipeline, absorb rule); darwin visual baseline rebaselined
 
-## Come True (the game at `/game`)
+## Full Stop (the game at `/game`)
 
 - [x] Rules, map, finds and voice as pure, seeded code, with recorded rides that must give the same events
 - [x] Ten riders, nine places, and a body for everything on the road, bosses among them

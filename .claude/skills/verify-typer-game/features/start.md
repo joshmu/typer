@@ -14,7 +14,7 @@ The page asks who rides, in letters that can be typed before there is any pictur
 
 ## How to get to it (user POV)
 
-- Choose `come true` in the site's header.
+- Choose `full stop` in the site's header.
 - Open `/game`.
 - Open a link with `?page=` that a friend sent.
 
@@ -35,7 +35,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   note("the picture when the name was typed", await shell.getAttribute("data-picture"));
   await shot("named");
   await phase("waiting");
-  await page.waitForFunction(() => window.__comeTrue);
+  await page.waitForFunction(() => window.__fullStop);
   expect((await now()).view.hero.id).toBe("machine");
   await shot("rides");
   ```
@@ -53,12 +53,12 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   await shot("riding");
   ```
 
-- **From the site.** Open the typing view and choose `come true` in the header. The address is `/game`, and it asks who rides.
+- **From the site.** Open the typing view and choose `full stop` in the header. The address is `/game`, and it asks who rides.
 
   ```js
   const page = await open("seed=7");
   await page.goto(new URL("/", page.url()).href);
-  await page.getByRole("link", { name: "come true" }).click();
+  await page.getByRole("link", { name: "full stop" }).click();
   await expect(page).toHaveURL(/\/game$/);
   await phase("choosing");
   await expect(page.getByTestId("game-ask")).toBeVisible();
@@ -75,7 +75,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   await expect(quiet).toHaveText("nobody is behind you");
   await page.reload();
   await phase("choosing");
-  await page.waitForFunction(() => window.__comeTrue);
+  await page.waitForFunction(() => window.__fullStop);
   await expect(quiet).toHaveText("nobody is behind you");
   await press("Enter");
   await phase("waiting");
@@ -102,7 +102,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   const hint = (await first.getAttribute("aria-label")).split("A hint: ")[1];
   note("spines", await spines.count());
   await first.hover();
-  await expect(page.getByRole("navigation", { name: "Come True" })).toContainText(hint);
+  await expect(page.getByRole("navigation", { name: "Full Stop" })).toContainText(hint);
   await shot("hint");
   const before = (await now()).text;
   await first.click({ force: true });

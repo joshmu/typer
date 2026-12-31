@@ -81,7 +81,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   await shot("hidden");
   ```
 
-- **Leave and come back.** Press Esc and choose `Leave`, then `come true` in the header. The typing view is there in between, and the game is ready again with one picture and not two.
+- **Leave and come back.** Press Esc and choose `Leave`, then `full stop` in the header. The typing view is there in between, and the game is ready again with one picture and not two.
 
   ```js
   const page = await open("seed=7");
@@ -91,7 +91,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   await expect(page.getByTestId("typing-test")).toBeVisible();
   await shot("left");
   const from = Date.now();
-  await page.getByRole("link", { name: "come true" }).click();
+  await page.getByRole("link", { name: "full stop" }).click();
   await phase("choosing");
   await expect(page.getByTestId("game-shell")).toHaveAttribute("data-picture", "here");
   note("milliseconds to come back", Date.now() - from);

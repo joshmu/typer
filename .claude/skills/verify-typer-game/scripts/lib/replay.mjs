@@ -15,7 +15,7 @@ export function readRecording(file) {
 
 /** The ride that is on now, with how it stands, to be written to a file. */
 export async function record(page, made) {
-	const { setup, keys, steps } = await ask(page, () => __comeTrue.recording());
+	const { setup, keys, steps } = await ask(page, () => __fullStop.recording());
 	const outcome = outcomeOf(await inspect(page));
 	return { kind: KIND, version: 1, made, outcome, setup, keys, steps };
 }
@@ -47,7 +47,7 @@ export async function openReplay({ url, recording, ...how }) {
 }
 
 async function lay(page, { setup, keys }) {
-	await ask(page, ([setup, keys]) => __comeTrue.replay(setup, keys), [
+	await ask(page, ([setup, keys]) => __fullStop.replay(setup, keys), [
 		setup,
 		keys,
 	]);
@@ -56,7 +56,7 @@ async function lay(page, { setup, keys }) {
 		// What is written over the world moves by the browser's clock, so that
 		// has to be stepped as well.
 		window.__step = () => {
-			__comeTrue.advance(1 / 60);
+			__fullStop.advance(1 / 60);
 			window.__frame++;
 			for (const animation of document.getAnimations()) {
 				animation.pause();
@@ -81,7 +81,7 @@ export async function stepTo(page, frame) {
 		);
 	}
 	await ask(page, () => {
-		__comeTrue.draw();
-		__comeTrue.gpu();
+		__fullStop.draw();
+		__fullStop.gpu();
 	});
 }

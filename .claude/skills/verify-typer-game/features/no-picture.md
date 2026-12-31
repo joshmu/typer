@@ -26,7 +26,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   await expect(page.getByTestId("game-wait")).toContainText("without a graphics card");
   await shot("says-so-early");
   await expect(page.locator('[data-picture="here"]')).toBeVisible({ timeout: 180_000 });
-  await page.waitForFunction(() => window.__comeTrue);
+  await page.waitForFunction(() => window.__fullStop);
   await expect(page.getByRole("note")).toContainText("without a graphics card");
   expect((await now()).quality).toBe("low");
   await shot("says-so");

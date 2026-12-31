@@ -1,6 +1,6 @@
 /**
  * Fails when the site's downloads outgrow their limits, when a page would load
- * a game that is not its own (Come True is at /game, Horde at /horde), or a
+ * a game that is not its own (Full Stop is at /game, Horde at /horde), or a
  * player the test handle. Run after a build:
  *
  *   pnpm build && pnpm check:budgets
@@ -204,7 +204,7 @@ for (const entry of [SHELL, PAGE, HORDE_PAGE, ...OTHER_PAGES]) {
 const has = (mark) => (chunk) =>
 	readFileSync(join(DIST, manifest[chunk].file), "utf8").includes(mark);
 for (const [who, chunks, engine, mark] of [
-	["Come True", [...page, ...everything], "Babylon.js", BABYLON],
+	["Full Stop", [...page, ...everything], "Babylon.js", BABYLON],
 	["Horde", [...horde], "three.js", THREE],
 	...[SHELL, HORDE_PAGE, ...OTHER_PAGES].map((entry) => [
 		entry,

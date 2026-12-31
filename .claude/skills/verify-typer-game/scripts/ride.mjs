@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Rides Come True with real keys, by hands that type like a person's, and keeps
+ * Rides Full Stop with real keys, by hands that type like a person's, and keeps
  * the ride so that it can be played again exactly.
  *
  *   ride.mjs                          seed 7 at 70 words a minute, to the end

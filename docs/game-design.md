@@ -1,6 +1,6 @@
-# Come True: game design and architecture
+# Full Stop: game design and architecture
 
-Come True is the game at `/game`. Typer has another one, Horde, at `/horde`: [horde-design.md](horde-design.md). The road is one long sentence, and you ride along it by typing. Every few seconds it leaves a gap: _into a bear that is_ **[iron / wet / tiny]**. The word you type comes true, first of the bear, then of you when you meet it, then of the end, the full stop with arms that is eating the sentence behind you.
+Full Stop is the game at `/game`. Typer has another one, Horde, at `/horde`: [horde-design.md](horde-design.md). The road is one long sentence, and you ride along it by typing. Every few seconds it leaves a gap: _into a bear that is_ **[iron / wet / tiny]**. The word you type comes true, first of the bear, then of you when you meet it, then of the end, the full stop with arms that is eating the sentence behind you.
 
 This page says how the game works, where its parts are, and what must stay true when it changes. Words in the code are in [CONTEXT.md](../CONTEXT.md). Most of the game's code is written here by a tool from a draft that is still changing: which files those are, how to bring a change in, and what is still missing is in [game-move.md](game-move.md). **Never edit a file in `made/`.** Why it is built this way is in [tech-decisions.md](tech-decisions.md), records 11, 12 and 14.
 
@@ -94,6 +94,6 @@ One key is one letter: it may change that letter, the next one and, at a choice,
 
 ## Looking at it
 
-`/game?seed=7` always begins the same ride, and asks nobody who rides: `&rider=toll` says it. `/game?testMode=1` puts a test handle on `window.__comeTrue`: `inspect()` says what is there, `replay(setup, keys)` with `advance(seconds)` plays a recorded ride again on a clock of its own, and `sample()` and `bodies()` say what is in the picture. With it, `&place=harbour` keeps the picture in one place. The handle is a contract, written down in `src/lib/game/testing/contract.ts`: the scripts that check, measure and film the game use nothing else of its inside. Players never load it.
+`/game?seed=7` always begins the same ride, and asks nobody who rides: `&rider=toll` says it. `/game?testMode=1` puts a test handle on `window.__fullStop`: `inspect()` says what is there, `replay(setup, keys)` with `advance(seconds)` plays a recorded ride again on a clock of its own, and `sample()` and `bodies()` say what is in the picture. With it, `&place=harbour` keeps the picture in one place. The handle is a contract, written down in `src/lib/game/testing/contract.ts`: the scripts that check, measure and film the game use nothing else of its inside. Players never load it.
 
 To prove a change, use the project skill `verify-typer-game`.

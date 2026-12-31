@@ -61,7 +61,7 @@ export default function Shelf(props: ShelfProps) {
 	return (
 		<div class="pointer-events-none absolute inset-0 font-display">
 			<nav
-				aria-label="Come True"
+				aria-label="Full Stop"
 				class="pointer-events-auto absolute top-16 right-4 flex flex-col items-end gap-2 text-sm max-sm:hidden sm:right-8"
 			>
 				<div

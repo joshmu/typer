@@ -4,10 +4,10 @@ import {
 	expectPicture,
 	PATIENCE,
 	withoutPainting,
-} from "./fixtures/come-true";
+} from "./fixtures/full-stop";
 import { expect, test } from "./fixtures/se-stub";
 
-const OF_COME_TRUE = /\/lib\/game\/|\/components\/game\/|three/;
+const OF_FULL_STOP = /\/lib\/game\/|\/components\/game\/|three/;
 const OF_HORDE = /\/horde\/|babylon/;
 
 const surface = (page: Page) =>
@@ -19,22 +19,22 @@ function pathsAsked(page: Page) {
 	return (what: RegExp) => asked.filter((path) => what.test(path));
 }
 
-test("Horde loads nothing of Come True", async ({ page }) => {
+test("Horde loads nothing of Full Stop", async ({ page }) => {
 	const asked = pathsAsked(page);
 	await page.goto("/horde");
 	await expect(page.getByText("Loading arena")).toBeHidden();
 	await page.waitForLoadState("networkidle");
 	expect(asked(OF_HORDE).length).toBeGreaterThan(0);
-	expect(asked(OF_COME_TRUE)).toEqual([]);
+	expect(asked(OF_FULL_STOP)).toEqual([]);
 });
 
-test("Come True loads nothing of Horde", async ({ page }) => {
+test("Full Stop loads nothing of Horde", async ({ page }) => {
 	test.setTimeout(PATIENCE);
 	const asked = pathsAsked(page);
 	await withoutPainting(page);
 	await page.goto("/game?testMode=1");
 	await expectPicture(page);
-	expect(asked(OF_COME_TRUE).length).toBeGreaterThan(0);
+	expect(asked(OF_FULL_STOP).length).toBeGreaterThan(0);
 	expect(asked(OF_HORDE)).toEqual([]);
 });
 
@@ -56,7 +56,7 @@ test("the header goes from one game to the other and back", async ({
 		await expect(shell).toHaveCount(1);
 		expect(await surface(page)).toBe("game");
 
-		await link("come true").click();
+		await link("full stop").click();
 		await expect(page).toHaveURL(/\/game$/);
 		await expect(shell).toHaveAttribute("data-phase", "choosing");
 		await expect(shell).toHaveCount(1);
@@ -75,7 +75,7 @@ test("after a click on the header, Enter takes the name that is offered", async 
 	test.setTimeout(PATIENCE);
 	await withoutPainting(page);
 	await page.goto("/horde");
-	await page.getByRole("link", { name: "come true" }).click();
+	await page.getByRole("link", { name: "full stop" }).click();
 	await expectPhase(page, "choosing");
 	await page.keyboard.press("Enter");
 	await expectPhase(page, "waiting");

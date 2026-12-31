@@ -1,6 +1,6 @@
 // Written by scripts/game/port. The next run writes over any change made here.
 /**
- * Come True, whole, with no pictures. `key` and `tick` are the only ways in;
+ * Full Stop, whole, with no pictures. `key` and `tick` are the only ways in;
  * `road`, `view` and the events they return are the only ways out. Everything
  * is one plain object, so a ride can be saved in the middle and played again
  * exactly from its setup, its keys and their times.

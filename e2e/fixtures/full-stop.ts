@@ -70,21 +70,21 @@ export async function expectPhase(page: Page, phase: string) {
 
 export function inspect(page: Page) {
 	return page.evaluate(() => {
-		if (!window.__comeTrue) throw new Error("the game is not open");
-		return window.__comeTrue.inspect();
+		if (!window.__fullStop) throw new Error("the game is not open");
+		return window.__fullStop.inspect();
 	});
 }
 
 /** What the last picture cost. */
 export function info(page: Page) {
 	return page.evaluate(() => {
-		if (!window.__comeTrue) throw new Error("the game is not open");
-		return window.__comeTrue.info();
+		if (!window.__fullStop) throw new Error("the game is not open");
+		return window.__fullStop.info();
 	});
 }
 
 export function skip(page: Page, seconds: number) {
-	return page.evaluate((s) => window.__comeTrue?.skip(s), seconds);
+	return page.evaluate((s) => window.__fullStop?.skip(s), seconds);
 }
 
 /** Types what the road wants with real keys until `done` says so. */
@@ -112,7 +112,7 @@ export async function typeUntil(
 export function hurry(page: Page, letters: number, seconds = 0.1) {
 	return page.evaluate(
 		([count, seconds]) => {
-			const handle = window.__comeTrue;
+			const handle = window.__fullStop;
 			if (!handle) throw new Error("the game is not open");
 			for (let typed = 0; typed < count; typed++) {
 				const { wants, view } = handle.inspect();

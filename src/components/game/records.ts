@@ -28,7 +28,7 @@ export function saveRecords(records: readonly RideRecord[]): string {
 	);
 	const link = document.createElement("a");
 	link.href = url;
-	link.download = `come-true-rides-${new Date().toISOString().slice(0, 10)}.json`;
+	link.download = `full-stop-rides-${new Date().toISOString().slice(0, 10)}.json`;
 	link.click();
 	setTimeout(() => URL.revokeObjectURL(url), 1000);
 	return "saved";

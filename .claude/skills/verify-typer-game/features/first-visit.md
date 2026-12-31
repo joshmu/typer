@@ -53,7 +53,7 @@ Then run `node .claude/skills/verify-typer-game/scripts/drive.mjs first-visit` f
   await ride(({ view }) => view.ground > before.view.ground + 20);
   const after = await now();
   expect(after.quality).toBe(before.quality);
-  const { next } = await page.evaluate(() => window.__comeTrue.sample());
+  const { next } = await page.evaluate(() => window.__fullStop.sample());
   expect(next.every(({ x, y }) => Number.isFinite(x) && Number.isFinite(y))).toBe(true);
   await shot("goes-on");
   ```

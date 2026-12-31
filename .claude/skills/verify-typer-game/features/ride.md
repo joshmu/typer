@@ -65,7 +65,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   ```js
   const page = await open("seed=7");
   await ride(({ view }) => view.ground >= 10);
-  const rider = () => page.evaluate(() => window.__comeTrue.bodies().find(({ who }) => who === "rider").at);
+  const rider = () => page.evaluate(() => window.__fullStop.bodies().find(({ who }) => who === "rider").at);
   const settled = async () => {
     await page.waitForTimeout(1500);
     return rider();
@@ -83,7 +83,7 @@ Preconditions: the baseline. Run `node .claude/skills/verify-typer-game/scripts/
   note("units for each key", went / keys);
   expect(went / keys).toBeGreaterThan(0.35);
   expect(went / keys).toBeLessThan(0.9);
-  const { next } = await page.evaluate(() => window.__comeTrue.sample());
+  const { next } = await page.evaluate(() => window.__fullStop.sample());
   expect(next[0].letter).toBe((await now()).text.trim()[0]);
   const later = await settled();
   expect(Math.hypot(later[0] - end[0], later[2] - end[2])).toBeLessThan(0.05);
