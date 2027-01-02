@@ -183,12 +183,16 @@ export async function fetchChapter(
 	return { index: chapterIndex, title, text, wordCount };
 }
 
+const hasText = (chapter: BookChapter): boolean => chapter.wordCount > 0;
+
 /**
- * Fetch all chapters of a book and cache in IndexedDB.
+ * Fetch all chapters of a book and cache in IndexedDB. Pages with nothing to
+ * type (prefaces, part titles) are left out, and a book with no others throws
+ * BookUnsupportedError.
  */
 export async function fetchAndCacheBook(bookId: string): Promise<CachedBook> {
 	const cached = await getCachedBook(bookId);
-	if (cached) return cached;
+	if (cached?.chapters.some(hasText)) return cached;
 
 	const meta = await loadBookDetail(bookId);
 	if (meta.chapters.length === 0) {
@@ -202,14 +206,16 @@ export async function fetchAndCacheBook(bookId: string): Promise<CachedBook> {
 		if (meta.chapters.length === 0) throw new BookUnsupportedError(bookId);
 	}
 
-	const chapters = await Promise.all(
+	const pages = await Promise.all(
 		meta.chapters.map((file, index) => fetchChapter(bookId, file, index)),
 	);
+	const typed = pages.filter(hasText);
+	if (typed.length === 0) throw new BookUnsupportedError(bookId);
 
 	const cachedBook: CachedBook = {
 		bookId,
-		meta,
-		chapters,
+		meta: { ...meta, chapters: typed.map((page) => meta.chapters[page.index]) },
+		chapters: typed.map((page, index) => ({ ...page, index })),
 		cachedAt: Date.now(),
 	};
 

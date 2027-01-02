@@ -1,31 +1,37 @@
 import { normalizeText } from "./normalizer";
 
+/** Standard Ebooks marks a chapter with an epub:type containing "chapter". */
+const CHAPTER =
+	/<section[^>]*epub:type="[^"]*chapter[^"]*"[^>]*>([\s\S]*?)<\/section>/gi;
+/** The text of the book on a page, without the site's own header and footer. */
+const BODY_MATTER =
+	/<main[^>]*epub:type="[^"]*bodymatter[^"]*"[^>]*>([\s\S]*?)<\/main>/i;
+
 /**
- * Extract clean plain text from Standard Ebooks chapter XHTML.
- *
- * Only extracts content from <section ... epub:type="chapter"> elements,
- * ignoring navigation, colophons, imprints, and other non-chapter content.
+ * The parts of a page to type: its chapters, or the whole page when it has
+ * none, since stories, poems and the parts of some books carry other marks.
+ * Front and back matter (prefaces, notes, the colophon) gives nothing.
+ */
+function typedParts(xhtml: string): string[] {
+	const chapters = [...xhtml.matchAll(CHAPTER)].map((match) => match[1]);
+	if (chapters.length > 0) return chapters;
+	const body = BODY_MATTER.exec(xhtml);
+	return body ? [body[1]] : [];
+}
+
+/**
+ * Extract clean plain text from a page of a Standard Ebooks book, or "" when
+ * the page has nothing to type.
  *
  * Uses regex-based parsing to avoid DOM/namespace issues across environments.
  */
 export function extractTextFromXHTML(xhtml: string): string {
-	// Find chapter sections — SE marks them with epub:type containing "chapter"
-	const chapterRegex =
-		/<section[^>]*epub:type="[^"]*chapter[^"]*"[^>]*>([\s\S]*?)<\/section>/gi;
-	const chapters: string[] = [];
-
-	for (const match of xhtml.matchAll(chapterRegex)) {
-		chapters.push(match[1]);
-	}
-
-	if (chapters.length === 0) return "";
-
 	const paragraphs: string[] = [];
 
-	for (const chapter of chapters) {
+	for (const part of typedParts(xhtml)) {
 		// Extract text from <p> and <blockquote> elements (not headings for body text)
 		const pRegex = /<p[^>]*>([\s\S]*?)<\/p>/gi;
-		for (const pMatch of closeTitle(chapter).matchAll(pRegex)) {
+		for (const pMatch of closeTitle(part).matchAll(pRegex)) {
 			const text = stripTags(pMatch[1]).trim();
 			if (text) {
 				paragraphs.push(text);
@@ -62,18 +68,12 @@ function closeTitle(chapter: string): string {
 }
 
 /**
- * Extract the chapter title from Standard Ebooks chapter XHTML.
- * Looks for h2/h3 elements within a chapter section.
+ * Extract the chapter title from a page of a Standard Ebooks book: the first
+ * h2, or else h3, in the text to type.
  */
 export function extractChapterTitle(xhtml: string): string {
-	// Find chapter section
-	const chapterMatch =
-		/<section[^>]*epub:type="[^"]*chapter[^"]*"[^>]*>([\s\S]*?)<\/section>/i.exec(
-			xhtml,
-		);
-	if (!chapterMatch) return "Untitled Chapter";
-
-	const content = chapterMatch[1];
+	const [content] = typedParts(xhtml);
+	if (content === undefined) return "Untitled Chapter";
 
 	// Try h2 first, then h3
 	const headingMatch =
@@ -82,7 +82,7 @@ export function extractChapterTitle(xhtml: string): string {
 
 	if (!headingMatch) return "Untitled Chapter";
 
-	const title = stripTags(headingMatch[1]).trim();
+	const title = stripTags(headingMatch[1]).replace(/\s+/g, " ").trim();
 	return title || "Untitled Chapter";
 }
 

@@ -31,7 +31,7 @@ export function describeBookError(
 	if (err instanceof BookUnsupportedError) {
 		return {
 			title: "This book can't be typed here yet",
-			body: "Its contents list has no chapters or stories we can read. Pick another from the library.",
+			body: "It has no chapters or stories we can read. Pick another from the library.",
 			retryable: false,
 		};
 	}

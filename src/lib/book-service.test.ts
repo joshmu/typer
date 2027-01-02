@@ -323,9 +323,17 @@ describe("fetchBookDetail timing", () => {
 	});
 
 	it("fetchAndCacheBook reuses the detail the modal already loaded", async () => {
+		const chapter = `<section epub:type="chapter"><p>It was a quiet day.</p></section>`;
 		const fetchMock = vi.fn((url: string) =>
 			Promise.resolve(
-				new Response(url.endsWith("/text") ? toc : detail, { status: 200 }),
+				new Response(
+					url.endsWith("/text")
+						? toc
+						: url.endsWith("/chapter-1")
+							? chapter
+							: detail,
+					{ status: 200 },
+				),
 			),
 		);
 		globalThis.fetch = fetchMock as never;
@@ -499,5 +507,78 @@ describe("Retry-After within the time limit", () => {
 
 		expect(err).toMatchObject({ kind: "book-service", status: 429 });
 		expect(fetchMock).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe("books whose pages are not chapters", () => {
+	const originalFetch = globalThis.fetch;
+	const files = ["preface", "part-1", "the-first-story", "the-second-story"];
+	const toc = files.map((f) => `<a href="text/${f}">${f}</a>`).join("");
+	const matter = (kind: string, content: string) =>
+		`<main epub:type="${kind} z3998:fiction">${content}</main>`;
+	const PAGES: Record<string, string> = {
+		preface: matter("frontmatter", "<section><p>A note.</p></section>"),
+		"part-1": matter("bodymatter", "<section><h2>Part I</h2></section>"),
+		"the-first-story": matter(
+			"bodymatter",
+			"<article><h2>The First Story</h2><p>It rained.</p></article>",
+		),
+		"the-second-story": matter(
+			"bodymatter",
+			"<article><h2>The Second Story</h2><p>It rained again.</p></article>",
+		),
+	};
+
+	function serve(pages: Record<string, string>) {
+		globalThis.fetch = vi.fn((url: string) => {
+			const file = url.split("/text/")[1];
+			const body = file
+				? pages[file]
+				: url.endsWith("/text")
+					? toc
+					: `<h1 property="schema:name">Stories</h1>`;
+			return Promise.resolve(new Response(body, { status: 200 }));
+		}) as never;
+	}
+
+	afterEach(() => {
+		globalThis.fetch = originalFetch;
+	});
+
+	it("opens at the first page with text, without the empty ones", async () => {
+		serve(PAGES);
+
+		const book = await fetchAndCacheBook("s/stories");
+
+		expect(
+			book.chapters.map(({ index, title, text }) => [index, title, text]),
+		).toEqual([
+			[0, "The First Story", "It rained."],
+			[1, "The Second Story", "It rained again."],
+		]);
+		expect(book.meta.chapters).toEqual(["the-first-story", "the-second-story"]);
+		expect((await loadResumableBook("s/stories"))?.chapterTitle).toBe(
+			"The First Story",
+		);
+	});
+
+	it("refuses a book with no text on any page, and does not cache it", async () => {
+		serve(Object.fromEntries(files.map((f) => [f, PAGES.preface])));
+
+		await expect(fetchAndCacheBook("s/blank")).rejects.toBeInstanceOf(
+			BookUnsupportedError,
+		);
+		expect(await db.cachedBooks.get("s/blank")).toBeUndefined();
+	});
+
+	it("fetches a book again when its cached copy has no text", async () => {
+		serve(PAGES);
+		const book = await fetchAndCacheBook("s/again");
+		await db.cachedBooks.put({
+			...book,
+			chapters: [{ index: 0, title: "", text: "", wordCount: 0 }],
+		});
+
+		expect((await fetchAndCacheBook("s/again")).chapters).toHaveLength(2);
 	});
 });
