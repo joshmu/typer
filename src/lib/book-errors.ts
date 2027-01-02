@@ -31,7 +31,7 @@ export function describeBookError(
 	if (err instanceof BookUnsupportedError) {
 		return {
 			title: "This book can't be typed here yet",
-			body: "Its contents list has no chapters or stories we can read. Pick another from the library.",
+			body: "It has no chapters or stories we can read. Pick another from the library.",
 			retryable: false,
 		};
 	}
@@ -50,8 +50,9 @@ export function describeBookError(
 					retryable: true,
 				}
 			: {
+					// Its rate-limit page can't be told from a lost connection.
 					title: "Couldn't reach Standard Ebooks",
-					body: "Check your connection, then try again.",
+					body: "It may be limiting requests, or your connection dropped. Try again in a few minutes.",
 					retryable: true,
 				};
 	}

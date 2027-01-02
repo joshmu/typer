@@ -50,7 +50,7 @@ export class BookServiceError extends AppError {
 	}
 }
 
-/** The book loaded, but its contents list has nothing this app can type. */
+/** The book loaded, but has nothing this app can type. */
 export class BookUnsupportedError extends AppError {
 	readonly kind: AppErrorKind = "book-unsupported";
 

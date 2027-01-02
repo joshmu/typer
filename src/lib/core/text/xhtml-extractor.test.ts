@@ -123,6 +123,69 @@ describe("extractTextFromXHTML", () => {
 	});
 });
 
+describe("pages not marked as chapters", () => {
+	/** A page as the site serves it: its own links around the book's text. */
+	const page = (matter: string, content: string) =>
+		`<html><body><header><nav><ul><li><a href="/">Standard Ebooks</a></li></ul></nav><p>Site notice</p></header><main epub:type="${matter} z3998:fiction">${content}</main><footer><ul><li><a href="next">Next</a></li></ul></footer></body></html>`;
+
+	it("reads a book split into parts, with every division inside them", () => {
+		const xhtml = page(
+			"bodymatter",
+			`<section id="book-1" epub:type="part">
+				<h2>
+					<span epub:type="se:label">Book</span>
+					<span epub:type="z3998:ordinal z3998:roman">I</span>
+				</h2>
+				<section id="part-1-1" epub:type="division"><h3>1</h3><p>The good is one thing.</p></section>
+				<section id="part-1-2" epub:type="division"><h3>2</h3><p>The pleasant is another.</p></section>
+			</section>`,
+		);
+		expect(extractTextFromXHTML(xhtml)).toBe(
+			"The good is one thing. The pleasant is another.",
+		);
+		expect(extractChapterTitle(xhtml)).toBe("Book I");
+	});
+
+	it("reads a short story", () => {
+		const xhtml = page(
+			"bodymatter",
+			`<article id="the-stolen-bacillus" epub:type="se:short-story"><h2 epub:type="title">The Stolen Bacillus</h2><p>\u201CThis again,\u201D said he.</p></article>`,
+		);
+		expect(extractTextFromXHTML(xhtml)).toBe('"This again," said he.');
+		expect(extractChapterTitle(xhtml)).toBe("The Stolen Bacillus");
+	});
+
+	it("reads every poem on a page", () => {
+		const xhtml = page(
+			"bodymatter",
+			`<article epub:type="z3998:poem"><h2>I</h2><p><span>I thought once how</span><br/>
+			<span>Theocritus had sung</span></p></article>
+			<article epub:type="z3998:poem"><h2>II</h2><p><span>But only three</span></p></article>`,
+		);
+		expect(extractTextFromXHTML(xhtml)).toBe(
+			"I thought once how Theocritus had sung But only three",
+		);
+	});
+
+	it("ends the title of a part before its first sentence", () => {
+		const xhtml = page(
+			"bodymatter",
+			`<section epub:type="part"><hgroup><h2>Part I</h2><p epub:type="title">Esther Happy</p></hgroup><p>In 1824.</p></section>`,
+		);
+		expect(extractTextFromXHTML(xhtml)).toBe("Esther Happy. In 1824.");
+	});
+
+	it("leaves out prefaces and other front and back matter", () => {
+		for (const matter of ["frontmatter", "backmatter"]) {
+			const xhtml = page(
+				matter,
+				`<section epub:type="preface"><h2>Preface</h2><p>A note.</p></section>`,
+			);
+			expect(extractTextFromXHTML(xhtml)).toBe("");
+		}
+	});
+});
+
 describe("chapter headings in the typed text", () => {
 	const chapter = (heading: string, body = "<p>Alice was beginning.</p>") =>
 		`<section id="chapter-1" epub:type="chapter">${heading}${body}</section>`;

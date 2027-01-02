@@ -319,7 +319,11 @@ export default function BookDetail(props: BookDetailProps) {
 									)
 								}
 							>
-								{props.progress ? "Continue reading" : "Start reading"}
+								{!props.progress
+									? "Start reading"
+									: props.percent === 100
+										? "Read again"
+										: "Continue reading"}
 								<svg
 									viewBox="0 0 24 24"
 									class="size-4"

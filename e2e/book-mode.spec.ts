@@ -1,5 +1,6 @@
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 import { expect, test } from "./fixtures/se-stub";
+import { SE_BOOK_ID } from "./fixtures/standardebooks";
 
 async function clearIndexedDb(page: Page): Promise<void> {
 	await page.evaluate(async () => {
@@ -115,6 +116,12 @@ test.describe("book mode", () => {
 		// A finished book goes back to the library for the next one
 		await page.getByRole("button", { name: /back to library/i }).click();
 		await expect(page).toHaveURL(/\/library$/);
+
+		// Picked again, it opens at its first word
+		await page.getByText("Test Book").first().click();
+		await page.getByRole("button", { name: /read again/i }).click();
+		await expect(page.getByTestId("book-header")).toContainText("0%");
+		await expect(display).toContainText("the quick brown fox");
 	});
 
 	test("a returning visit resumes the book at the committed position", async ({
@@ -203,5 +210,66 @@ test.describe("book mode", () => {
 		await page.getByRole("button", { name: /continue reading/i }).click();
 
 		await expect(page.getByTestId("book-header")).not.toContainText(/(^|\D)0%/);
+	});
+
+	/** Serves the fixture book with these pages in place of its chapters. */
+	async function servePages(
+		context: BrowserContext,
+		pages: Record<string, string>,
+	): Promise<void> {
+		const text = `https://standardebooks.org/ebooks/${SE_BOOK_ID}/text`;
+		const headers = { "access-control-allow-origin": "*" };
+		const toc = Object.keys(pages)
+			.map((file) => `<a href="text/${file}">${file}</a>`)
+			.join("");
+		await context.route(text, (route) => route.fulfill({ headers, body: toc }));
+		await context.route(`${text}/*`, (route) =>
+			route.fulfill({
+				headers,
+				body: pages[
+					route
+						.request()
+						.url()
+						.slice(text.length + 1)
+				],
+			}),
+		);
+	}
+
+	test("a book of stories opens at its first story", async ({
+		page,
+		context,
+	}) => {
+		await servePages(context, {
+			preface: `<main epub:type="frontmatter"><section epub:type="preface"><p>A note by the editor.</p></section></main>`,
+			"the-first-story": `<main epub:type="bodymatter"><article epub:type="se:short-story"><h2>The First Story</h2><p>Rain fell on the empty harbor all that night.</p></article></main>`,
+		});
+		await page.goto("/library");
+		await page.getByText("Test Book").first().click();
+		await page.getByRole("button", { name: /start reading/i }).click();
+
+		await expect(page.getByTestId("book-header")).toContainText(
+			"The First Story",
+		);
+		await expect(page.getByTestId("typing-test")).toContainText("Rain");
+	});
+
+	test("a book with nothing to type says so and stays in the library", async ({
+		page,
+		context,
+	}) => {
+		await servePages(context, {
+			preface: `<main epub:type="frontmatter"><section epub:type="preface"><p>A note by the editor.</p></section></main>`,
+		});
+		await page.goto("/library");
+		await page.getByText("Test Book").first().click();
+		await page.getByRole("button", { name: /start reading/i }).click();
+
+		await expect(page.getByRole("alert")).toContainText(
+			"This book can't be typed here yet",
+		);
+		await expect(page).toHaveURL(/\/library$/);
+		await page.getByRole("button", { name: /back to library/i }).click();
+		await expect(page.getByRole("dialog")).toHaveCount(0);
 	});
 });
