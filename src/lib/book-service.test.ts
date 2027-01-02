@@ -557,6 +557,7 @@ describe("books whose pages are not chapters", () => {
 			[1, "The Second Story", "It rained again."],
 		]);
 		expect(book.meta.chapters).toEqual(["the-first-story", "the-second-story"]);
+		expect((await loadBookDetail("s/stories")).chapters).toHaveLength(2);
 		expect((await loadResumableBook("s/stories"))?.chapterTitle).toBe(
 			"The First Story",
 		);

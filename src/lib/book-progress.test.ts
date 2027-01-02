@@ -4,6 +4,7 @@ import {
 	loadAverageWpm,
 	loadBookPercents,
 	loadResumableBook,
+	rewindFinishedBook,
 } from "./book-progress";
 import { openBookReader } from "./core/engine/book-reader";
 import type { BookProgress, CachedBook } from "./core/types/book";
@@ -259,5 +260,53 @@ describe("loadResumableBook", () => {
 		expect((await loadResumableBook("a/gone", db))?.book.bookId).toBe(
 			"a/recent",
 		);
+	});
+});
+
+describe("rewindFinishedBook", () => {
+	let db: TyperDB;
+
+	beforeEach(() => {
+		db = new TyperDB(`Rewind_${Date.now()}_${Math.random()}`);
+	});
+
+	afterEach(async () => {
+		db.close();
+		await db.delete();
+	});
+
+	it("opens a finished book at its first word again, keeping its stats", async () => {
+		const book = makeBook("a/done", [4, 6]);
+		await db.cachedBooks.put(book);
+		await db.bookProgress.put(
+			makeProgress(book, {
+				chapterIndex: 1,
+				wordOffset: 6,
+				completedChapters: [0],
+				sessionCount: 7,
+			}),
+		);
+		expect(await loadResumableBook("a/done", db)).toBeNull();
+
+		await rewindFinishedBook("a/done", db);
+
+		const again = await loadResumableBook("a/done", db);
+		expect(again).toMatchObject({ chapterIndex: 0, percent: 0 });
+		expect(again?.progress).toMatchObject({ wordOffset: 0, sessionCount: 7 });
+	});
+
+	it("leaves a book still being read at its place", async () => {
+		const book = makeBook("a/half", [4, 6]);
+		await db.cachedBooks.put(book);
+		await db.bookProgress.put(
+			makeProgress(book, { chapterIndex: 1, wordOffset: 2 }),
+		);
+
+		await rewindFinishedBook("a/half", db);
+
+		expect(await db.bookProgress.get({ bookId: "a/half" })).toMatchObject({
+			chapterIndex: 1,
+			wordOffset: 2,
+		});
 	});
 });

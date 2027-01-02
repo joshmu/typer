@@ -2,7 +2,7 @@ import { useNavigate } from "@solidjs/router";
 import { createSignal, onCleanup } from "solid-js";
 import { reconcile } from "solid-js/store";
 import BookBrowser from "@/components/books/BookBrowser";
-import { useAllBookProgress } from "@/lib/book-progress";
+import { rewindFinishedBook, useAllBookProgress } from "@/lib/book-progress";
 import { fetchAndCacheBook } from "@/lib/book-service";
 import { createBookStarter } from "@/lib/book-start";
 import { usePreferences } from "@/lib/preferences-context";
@@ -15,9 +15,14 @@ export default function Library() {
 
 	/**
 	 * Caches the book, then opens it in book mode on "/", which resumes it at
-	 * its committed position. Leaving the library drops a start still loading.
+	 * its committed position, or at its start when it was finished. Leaving the
+	 * library drops a start still loading.
 	 */
-	const starter = createBookStarter(fetchAndCacheBook, (bookId) => {
+	async function load(bookId: string): Promise<void> {
+		await fetchAndCacheBook(bookId);
+		await rewindFinishedBook(bookId);
+	}
+	const starter = createBookStarter(load, (bookId) => {
 		setPrefs("lastBookId", bookId);
 		setPrefs("lastMode", reconcile({ type: "book", bookId, chapterIndex: 0 }));
 		navigate("/");

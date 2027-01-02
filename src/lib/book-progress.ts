@@ -93,6 +93,25 @@ export async function loadResumableBook(
 }
 
 /**
+ * Puts the reader of a finished book back at its first word, so picking it
+ * again opens it. Its typing stats stay.
+ */
+export async function rewindFinishedBook(
+	bookId: string,
+	database: TyperDB = db,
+): Promise<void> {
+	const progress = await database.bookProgress.get({ bookId });
+	const book = progress && (await database.cachedBooks.get(bookId));
+	if (!book || !openBookReader(book, progress).finished) return;
+	await database.bookProgress.put({
+		...progress,
+		chapterIndex: 0,
+		wordOffset: 0,
+		completedChapters: [],
+	});
+}
+
+/**
  * Reactive query: the book to resume (the given one first), wrapped so
  * "none" (null) is distinct from "not read yet" (undefined).
  */

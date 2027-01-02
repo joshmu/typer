@@ -50,8 +50,9 @@ export function describeBookError(
 					retryable: true,
 				}
 			: {
+					// Its rate-limit page can't be told from a lost connection.
 					title: "Couldn't reach Standard Ebooks",
-					body: "Check your connection, then try again.",
+					body: "It may be limiting requests, or your connection dropped. Try again in a few minutes.",
 					retryable: true,
 				};
 	}

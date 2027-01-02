@@ -218,6 +218,8 @@ export async function fetchAndCacheBook(bookId: string): Promise<CachedBook> {
 		chapters: typed.map((page, index) => ({ ...page, index })),
 		cachedAt: Date.now(),
 	};
+	// The next look at its details reads the chapter list kept here.
+	detailLoads.delete(bookId);
 
 	try {
 		await db.cachedBooks.put(cachedBook);

@@ -116,6 +116,12 @@ test.describe("book mode", () => {
 		// A finished book goes back to the library for the next one
 		await page.getByRole("button", { name: /back to library/i }).click();
 		await expect(page).toHaveURL(/\/library$/);
+
+		// Picked again, it opens at its first word
+		await page.getByText("Test Book").first().click();
+		await page.getByRole("button", { name: /read again/i }).click();
+		await expect(page.getByTestId("book-header")).toContainText("0%");
+		await expect(display).toContainText("the quick brown fox");
 	});
 
 	test("a returning visit resumes the book at the committed position", async ({
